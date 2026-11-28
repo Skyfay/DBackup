@@ -11,6 +11,8 @@ import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
 import { registry } from "@/lib/core/registry";
 import { runAdapterTest } from "@/lib/transport/adapter-invoke";
 import { runAsTenant } from "@/lib/tenant/context";
+import { STORAGE_ROLES } from "@/lib/core/storage-roles";
+import { testSource } from "@/services/adapters/source-test";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 
 export interface CheckResult {
@@ -64,7 +66,10 @@ export async function checkConnection(row: AdapterConfig): Promise<CheckResult> 
     if (!adapter) return { name: row.name, ok: false, message: `unknown adapter ${row.adapterId}` };
     try {
         const config = await resolveAdapterConfig(row);
-        const result = await runAdapterTest(adapter, config, { timeoutMs: 60_000, label: row.name });
+        // A directory source is tested like the button tests it, without writing to it.
+        const result = row.type === "storage" && row.storageRole === STORAGE_ROLES.SOURCE
+            ? await testSource(adapter, config)
+            : await runAdapterTest(adapter, config, { timeoutMs: 60_000, label: row.name });
         if (!result) return { name: row.name, ok: true, message: "has no connection test" };
         return { name: row.name, ok: result.success, message: [result.message, result.version].filter(Boolean).join(", ") };
     } catch (error) {

@@ -1,8 +1,9 @@
-import { StorageAdapter, FileInfo, DirectoryBrowseEntry, ListTreeOptions, ListTreeResult, PrunedDirectory, StorageReadOptions, UploadOptions } from "@/lib/core/interfaces";
+import { StorageAdapter, ConnectivityContext, FileInfo, DirectoryBrowseEntry, ListTreeOptions, ListTreeResult, PrunedDirectory, StorageReadOptions, UploadOptions } from "@/lib/core/interfaces";
 import { canPruneDirectory } from "@/lib/exclude-patterns";
 import { calculateFileChecksum } from "@/lib/crypto/checksum";
 import { LogLevel, LogType } from "@/lib/core/logs";
 import { LocalStorageSchema } from "@/lib/adapters/definitions";
+import { STORAGE_ROLES } from "@/lib/core/storage-roles";
 import fs from "fs/promises";
 import path from "path";
 import { createReadStream, createWriteStream } from "fs";
@@ -538,10 +539,12 @@ export const LocalFileSystemAdapter: StorageAdapter = {
         }
     },
 
-    async ping(config: { basePath: string }): Promise<{ success: boolean; message: string }> {
+    async ping(config: { basePath: string }, _host?: unknown, context?: ConnectivityContext): Promise<{ success: boolean; message: string }> {
+        // A directory source is only read, and is often mounted read-only on purpose.
+        const readOnly = context?.role === STORAGE_ROLES.SOURCE;
         try {
-            await fs.access(config.basePath, fs.constants.R_OK | fs.constants.W_OK);
-            return { success: true, message: `Access to ${config.basePath} verified` };
+            await fs.access(config.basePath, readOnly ? fs.constants.R_OK : fs.constants.R_OK | fs.constants.W_OK);
+            return { success: true, message: readOnly ? `Read access to ${config.basePath} verified` : `Access to ${config.basePath} verified` };
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             return { success: false, message: `Access failed: ${message}` };

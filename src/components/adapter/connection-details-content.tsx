@@ -71,6 +71,8 @@ async function testConnection(config: AdapterConfig) {
                 configId: config.id,
                 primaryCredentialId: config.primaryCredentialId ?? undefined,
                 sshCredentialId: config.sshCredentialId ?? undefined,
+                // A directory source is tested without writing to it.
+                storageRole: config.type === "storage" ? config.storageRole : undefined,
             }),
         });
         const outcome = await res.json();

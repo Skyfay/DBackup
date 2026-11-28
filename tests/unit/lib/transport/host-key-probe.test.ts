@@ -5,13 +5,14 @@ import { Server, utils } from "ssh2";
 
 import { findHostKey } from "@/lib/transport/host-key-probe";
 import { hostKeyFingerprint } from "@/lib/transport/host-key";
+import { fullEd25519Pair } from "./ed25519-pair";
 
 /**
  * Trusting a changed host key reads the key in a handshake that ends before any login, so a server
  * that answers in place of the real one never receives the saved password or key.
  */
 
-const ed25519 = utils.generateKeyPairSync("ed25519");
+const ed25519 = fullEd25519Pair();
 const hostKey = utils.parseKey(ed25519.private);
 if (hostKey instanceof Error) throw hostKey;
 const fingerprint = hostKeyFingerprint(Buffer.from(hostKey.getPublicSSH()));

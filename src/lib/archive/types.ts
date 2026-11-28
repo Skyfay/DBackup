@@ -462,6 +462,17 @@ export interface CreateArchiveResult {
      * compression configured, since then nothing was skipped.
      */
     skippedCompression: { files: number; bytes: number };
+    /**
+     * SHA-256 and MD5 of the whole archive file, taken from the bytes on their way to the disk.
+     * Saves the upload a second read of the archive just to checksum it.
+     */
+    checksums: ArchiveChecksums;
+}
+
+/** SHA-256 and MD5 of a whole archive file, as `.meta.json` records them. */
+export interface ArchiveChecksums {
+    sha256: string;
+    md5: string;
 }
 
 // ── Reader ────────────────────────────────────────────────────────────────

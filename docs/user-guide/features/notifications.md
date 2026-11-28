@@ -22,6 +22,7 @@ Both layers share the same notification channels that you configure under **Noti
 | [Microsoft Teams](/user-guide/notifications/teams) | Enterprise environments, Microsoft 365 |
 | [Gotify](/user-guide/notifications/gotify) | Self-hosted push notifications |
 | [ntfy](/user-guide/notifications/ntfy) | Topic-based push (self-hosted or public) |
+| [Pushover](/user-guide/notifications/pushover) | Hosted push with emergency alerts that repeat until acknowledged |
 | [Generic Webhook](/user-guide/notifications/generic-webhook) | Custom integrations (PagerDuty, etc.) |
 | [Telegram](/user-guide/notifications/telegram) | Instant push to chats, groups, and channels |
 | [SMS (Twilio)](/user-guide/notifications/twilio-sms) | Critical alerts to any mobile phone |

@@ -10,6 +10,7 @@ import { DiscordAdapter } from "@/lib/adapters/notification/discord";
 import { TelegramAdapter } from "@/lib/adapters/notification/telegram";
 import { GotifyAdapter } from "@/lib/adapters/notification/gotify";
 import { NtfyAdapter } from "@/lib/adapters/notification/ntfy";
+import { PushoverAdapter } from "@/lib/adapters/notification/pushover";
 import { TeamsAdapter } from "@/lib/adapters/notification/teams";
 import { GenericWebhookAdapter } from "@/lib/adapters/notification/generic-webhook";
 
@@ -90,6 +91,18 @@ describe("a notification with a name that looks like markup", () => {
         expect(sent.parse_mode).toBe("HTML");
         expect(sent.text).toContain("&lt;a href=\"https://evil\"&gt;x&lt;/a&gt;");
         expect(sent.text).not.toContain("<a ");
+    });
+
+    it("is escaped for HTML on Pushover, title and fields included", async () => {
+        await PushoverAdapter.send({ appToken: "t", userKey: "u", priority: "normal", failurePriority: "high", retry: 60, expire: 3600 }, `<a href="https://evil">x</a>`, context());
+
+        const sent = new URLSearchParams(mockFetch.mock.calls[0][1].body as string);
+        expect(sent.get("html")).toBe("1");
+        expect(sent.get("message")).toContain("&lt;a href=\"https://evil\"&gt;x&lt;/a&gt;");
+        expect(sent.get("message")).toContain(`<b>Job:</b> ${JOB.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}`);
+        expect(sent.get("message")).not.toContain("<a ");
+        // The title is plain text on Pushover, it shows as written.
+        expect(sent.get("title")).toBe(`Backup of ${JOB}`);
     });
 
     it("is escaped for Markdown on Telegram when the channel sends Markdown, with no HTML tag in it", async () => {

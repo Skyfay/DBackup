@@ -677,6 +677,7 @@
       "telegram": "Bot API",
       "gotify": "Self-hosted push",
       "ntfy": "Push, self-hosted or public",
+      "pushover": "Push that wakes you up",
       "generic-webhook": "Any HTTP endpoint",
       "twilio-sms": "Text message",
       "email": "Your mail server"

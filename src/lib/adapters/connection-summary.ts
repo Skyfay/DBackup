@@ -78,6 +78,8 @@ export function connectionAddress(adapterId: string, configJson: string): string
             return text(config.serverUrl) || null;
         case "ntfy":
             return `${text(config.serverUrl)}/${text(config.topic)}`;
+        case "pushover":
+            return text(config.device) ? `Devices ${text(config.device)}` : "All devices";
         case "telegram":
             return `Chat ${text(config.chatId)}`;
         case "twilio-sms":

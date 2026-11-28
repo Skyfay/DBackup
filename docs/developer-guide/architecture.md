@@ -161,7 +161,7 @@ src/lib/adapters/
 ├── index.ts             # Registration
 ├── database/            # mysql, postgresql, mongodb, mariadb, sqlite, mssql, redis
 ├── storage/             # local, s3, sftp, ftp, smb, webdav, rsync, dropbox, gdrive, onedrive
-├── notification/        # discord, email, slack, teams, telegram, ntfy, gotify, twilio, webhook
+├── notification/        # discord, email, slack, teams, telegram, ntfy, gotify, pushover, twilio, webhook
 └── oidc/                # authentik, pocket-id, keycloak, generic
 ```
 

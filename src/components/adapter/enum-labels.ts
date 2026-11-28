@@ -22,6 +22,9 @@ const ENUM_LABELS: Record<string, Record<string, string>> = {
         apac: "Asia-Pacific (hint)",
         oc: "Oceania (hint)",
     },
+    // Pushover
+    priority: { lowest: "Lowest (no alert)", low: "Low (no sound)", normal: "Normal", high: "High (bypasses quiet hours)" },
+    failurePriority: { normal: "Normal", high: "High (bypasses quiet hours)", emergency: "Emergency (repeats until acknowledged)" },
     // Email
     secure: { none: "None (insecure)", ssl: "SSL / TLS", starttls: "STARTTLS" },
 };

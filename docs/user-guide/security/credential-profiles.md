@@ -30,7 +30,7 @@ which type they accept, and the credential picker filters the list accordingly.
 | `USERNAME_PASSWORD` | `username`, `password`, neither with a line break, and no NUL in the password, which the MySQL tools would read as options of their own | MySQL, MariaDB, Postgres, MongoDB, MSSQL, Redis, FTP, SMB, WebDAV |
 | `SSH_KEY` | `username`, `authType` (`password` / `privateKey` / `agent`), and `password` / `privateKey` / `passphrase` depending on `authType` | SFTP, Rsync, and the SSH tunnel slot of any DB adapter |
 | `ACCESS_KEY` | `accessKeyId`, `secretAccessKey` | S3 (AWS, generic, R2, Hetzner) |
-| `TOKEN` | `token` | Gotify, ntfy, Telegram, Twilio |
+| `TOKEN` | `token` | Gotify, ntfy, Pushover, Telegram, Twilio |
 | `SMTP` | `user`, `password` | Email |
 | `WEBHOOK` | `url`, `authHeader` (optional) | Discord, Slack, Microsoft Teams, Generic Webhook |
 | `OAUTH` | `clientId`, `clientSecret`, `refreshToken` (managed automatically after authorization) | Google Drive, Dropbox, Microsoft OneDrive |

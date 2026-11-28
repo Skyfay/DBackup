@@ -5488,7 +5488,7 @@ components:
         - `USERNAME_PASSWORD`: MySQL, MariaDB, Postgres, MongoDB, MSSQL, Redis, FTP, SMB, WebDAV
         - `SSH_KEY`: SFTP, Rsync, and the SSH tunnel slot of any DB adapter
         - `ACCESS_KEY`: S3 (AWS, generic, R2, Hetzner)
-        - `TOKEN`: Gotify, ntfy, Telegram
+        - `TOKEN`: Gotify, ntfy, Pushover, Telegram
         - `SMTP`: Email
 
     CredentialProfile:
@@ -6468,7 +6468,7 @@ components:
 
             **Storage:** `local-filesystem`, `s3-aws`, `s3-generic`, `s3-r2`, `s3-hetzner`, `google-drive`, `dropbox`, `onedrive`, `sftp`, `ftp`, `webdav`, `smb`, `rsync`
 
-            **Notification:** `discord`, `slack`, `teams`, `generic-webhook`, `gotify`, `ntfy`, `telegram`, `twilio-sms`, `email`
+            **Notification:** `discord`, `slack`, `teams`, `generic-webhook`, `gotify`, `ntfy`, `pushover`, `telegram`, `twilio-sms`, `email`
         config:
           type: object
           description: Adapter-specific configuration. See adapter documentation for fields.

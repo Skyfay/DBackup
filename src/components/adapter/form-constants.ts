@@ -42,9 +42,10 @@ export const NOTIFICATION_CONNECTION_KEYS = [
     'serverUrl', 'appToken', 'accessToken', 'topic',
     'botToken', 'chatId', 'messageThreadId',
     'accountSid', 'authToken',
+    'userKey', 'device',
 ];
 
-export const NOTIFICATION_CONFIG_KEYS = ['from', 'to', 'username', 'avatarUrl', 'channel', 'iconEmoji', 'customHeaders', 'payloadTemplate', 'priority', 'parseMode', 'disableNotification'];
+export const NOTIFICATION_CONFIG_KEYS = ['from', 'to', 'username', 'avatarUrl', 'channel', 'iconEmoji', 'customHeaders', 'payloadTemplate', 'priority', 'failurePriority', 'retry', 'expire', 'sound', 'parseMode', 'disableNotification'];
 
 export const PLACEHOLDERS: Record<string, string> = {
     "email.from": "\"Backup Service\" <backup@example.com>",
@@ -183,6 +184,13 @@ export const PLACEHOLDERS: Record<string, string> = {
     "generic-webhook.authHeader": "Bearer your-token-here",
     "generic-webhook.customHeaders": "X-Custom: value",
     "generic-webhook.payloadTemplate": "{\"text\": \"{{title}}: {{message}}\"}",
+
+    // Pushover
+    "pushover.userKey": "uQiRzpo4DXghDmr9QzzfQu27cmVRsG",
+    "pushover.device": "iphone, desktop",
+    "pushover.sound": "siren",
+    "pushover.retry": "60",
+    "pushover.expire": "3600",
 
     // Gotify
     "gotify.serverUrl": "https://gotify.example.com",

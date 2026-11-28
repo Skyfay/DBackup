@@ -677,6 +677,7 @@
       "telegram": "Bot-API",
       "gotify": "Selbst gehosteter Push",
       "ntfy": "Push, selbst gehostet oder öffentlich",
+      "pushover": "Push, der Sie weckt",
       "generic-webhook": "Jeder HTTP-Endpunkt",
       "twilio-sms": "SMS",
       "email": "Ihr Mailserver"

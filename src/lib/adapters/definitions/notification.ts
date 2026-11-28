@@ -39,6 +39,18 @@ export const NtfySchema = z.object({
     priority: z.coerce.number().min(1).max(5).default(3).describe("Default message priority (1-5)"),
 });
 
+// Priorities are stored by name, so the form shows them as a choice. The adapter maps them to -2 to 2.
+export const PushoverSchema = z.object({
+    appToken: z.string().min(1, "API token is required").describe("API token of the application (from pushover.net/apps)"),
+    userKey: z.string().min(1, "User key is required").describe("User key or delivery group key"),
+    device: z.string().optional().describe("Device names, comma-separated (leave empty for all devices)"),
+    priority: z.enum(["lowest", "low", "normal", "high"]).default("normal").describe("Priority of every message that reports no failure"),
+    failurePriority: z.enum(["normal", "high", "emergency"]).default("high").describe("Priority of a failure"),
+    sound: z.string().optional().describe("Sound name, like siren (leave empty for the default of the device)"),
+    retry: z.coerce.number().int().min(30).max(10800).default(60).describe("Emergency only: seconds between repeats (at least 30)"),
+    expire: z.coerce.number().int().min(30).max(10800).default(3600).describe("Emergency only: seconds until it stops repeating (at most 10800)"),
+});
+
 export const TelegramSchema = z.object({
     botToken: z.string().min(1, "Bot Token is required").describe("Telegram Bot API token (from @BotFather)"),
     chatId: z.string().min(1, "Chat ID is required").describe("Chat, group, or channel ID"),
@@ -74,6 +86,7 @@ export type TeamsConfig = z.infer<typeof TeamsSchema>;
 export type GenericWebhookConfig = z.infer<typeof GenericWebhookSchema>;
 export type GotifyConfig = z.infer<typeof GotifySchema>;
 export type NtfyConfig = z.infer<typeof NtfySchema>;
+export type PushoverConfig = z.infer<typeof PushoverSchema>;
 export type TelegramConfig = z.infer<typeof TelegramSchema>;
 export type TwilioSmsConfig = z.infer<typeof TwilioSmsSchema>;
 export type EmailConfig = z.infer<typeof EmailSchema>;

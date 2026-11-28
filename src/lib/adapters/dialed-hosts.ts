@@ -276,6 +276,7 @@ export const DIALED_HOSTS: Readonly<Record<string, HostsOf>> = {
     "generic-webhook": webhook,
     gotify: server,
     ntfy: server,
+    pushover: none,
     telegram: none,
     "twilio-sms": none,
     email: host,

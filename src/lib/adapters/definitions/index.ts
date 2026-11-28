@@ -13,7 +13,7 @@ import {
 } from "./storage";
 import {
     DiscordSchema, SlackSchema, TeamsSchema, GenericWebhookSchema,
-    GotifySchema, NtfySchema, TelegramSchema, TwilioSmsSchema, EmailSchema,
+    GotifySchema, NtfySchema, PushoverSchema, TelegramSchema, TwilioSmsSchema, EmailSchema,
 } from "./notification";
 
 // Re-export everything for backward compatibility
@@ -120,6 +120,7 @@ export const ADAPTER_DEFINITIONS: AdapterDefinition[] = [
     { id: "generic-webhook", type: "notification", group: "Webhook", name: "Generic Webhook", configSchema: GenericWebhookSchema },
     { id: "gotify", type: "notification", group: "Push", name: "Gotify", configSchema: GotifySchema },
     { id: "ntfy", type: "notification", group: "Push", name: "ntfy", configSchema: NtfySchema },
+    { id: "pushover", type: "notification", group: "Push", name: "Pushover", configSchema: PushoverSchema },
     { id: "telegram", type: "notification", group: "Chat", name: "Telegram", configSchema: TelegramSchema },
     { id: "twilio-sms", type: "notification", group: "Email and SMS", name: "SMS (Twilio)", configSchema: TwilioSmsSchema },
     { id: "email", type: "notification", group: "Email and SMS", name: "Email (SMTP)", configSchema: EmailSchema },

@@ -58,6 +58,7 @@ export const ADAPTER_CREDENTIAL_REQUIREMENTS: Record<
     email: { primary: "SMTP" },
     gotify: { primary: "TOKEN" },
     ntfy: { primary: "TOKEN" },
+    pushover: { primary: "TOKEN" }, // token = API token of the application; userKey stays structural
     telegram: { primary: "TOKEN" },
     "twilio-sms": { primary: "TOKEN" }, // token = Twilio Auth Token; accountSid stays structural
 

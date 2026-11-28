@@ -70,7 +70,7 @@ describe("the hosts DBackup dials for a connection", () => {
     });
 
     it("dials nothing for fixed public endpoints and for what reaches the server itself", () => {
-        for (const adapterId of ["s3-aws", "google-drive", "dropbox", "onedrive", "telegram", "twilio-sms", "local-filesystem"]) {
+        for (const adapterId of ["s3-aws", "google-drive", "dropbox", "onedrive", "telegram", "twilio-sms", "pushover", "local-filesystem"]) {
             expect(dialedHosts(adapterId, { host: "10.0.0.5", url: "http://10.0.0.5", endpoint: "http://10.0.0.5" }), adapterId).toEqual([]);
         }
     });

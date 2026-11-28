@@ -231,6 +231,10 @@
       }
     },
     "shipped": {
+      "cloudflare-d1-and-pushover": {
+        "title": "Cloudflare D1 and Pushover",
+        "description": "Cloudflare D1 joins the sources, backed up and restored through the API of the account with an API token and nothing to install. Pushover sends push alerts with a priority for failures, backups take the checksums of their archive while they write it, and directory sources on a read-only mount stay online."
+      },
       "multi-tenancy-for-msps": {
         "title": "Multi-Tenancy for MSPs",
         "description": "One instance for many customers, each with its own connections, jobs, backups, keys, people and audit log, plus platform groups for the team of the MSP. Single databases of a shared server can be given to their customer, SSH connections pin the host key of the server, and PostgreSQL 19 is supported."

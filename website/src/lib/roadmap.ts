@@ -163,6 +163,12 @@ export interface ShippedItem {
 
 export const SHIPPED_ITEMS: ShippedItem[] = [
   {
+    slug: "cloudflare-d1-and-pushover",
+    version: "v5.1.0",
+    releaseDate: "2026-11-28",
+    changelogAnchor: "v5-1-0-cloudflare-d1-backups-pushover-notification-security-fixes",
+  },
+  {
     slug: "multi-tenancy-for-msps",
     version: "v5.0.0",
     releaseDate: "2026-11-23",

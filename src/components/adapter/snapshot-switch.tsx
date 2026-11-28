@@ -18,7 +18,7 @@ export function SnapshotSwitch({ enabled, onChange, adapterId, getConfig }: {
     enabled: boolean;
     onChange: (enabled: boolean) => void;
     adapterId: string;
-    getConfig: () => { config: Record<string, unknown>; primaryCredentialId: string | null; sshCredentialId: string | null };
+    getConfig: () => { config: Record<string, unknown>; primaryCredentialId: string | null; sshCredentialId: string | null; configId?: string };
 }) {
     const id = useId();
     const [checking, setChecking] = useState(false);
@@ -31,11 +31,11 @@ export function SnapshotSwitch({ enabled, onChange, adapterId, getConfig }: {
         setChecking(true);
         setMessage(null);
         try {
-            const { config, primaryCredentialId, sshCredentialId } = getConfig();
+            const { config, primaryCredentialId, sshCredentialId, configId } = getConfig();
             const res = await fetch("/api/adapters/check-snapshot", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ adapterId, config, primaryCredentialId, sshCredentialId }),
+                body: JSON.stringify({ adapterId, config, primaryCredentialId, sshCredentialId, configId }),
             });
             const data = await res.json();
             setAvailable(!!data.supported);

@@ -11,6 +11,7 @@ import { logger } from "@/lib/logging/logger";
 import { browseLocation } from "@/services/adapters/location-browse-service";
 import { auditedProbe } from "@/services/adapters/probe-audit";
 import { savedLoginRefusal, storedSecretsRefusal } from "@/lib/server/config-backup-target-guard";
+import { assertMayApplySavedLogin } from "@/lib/auth/saved-login-access";
 
 registerAdapters();
 
@@ -50,6 +51,8 @@ export async function POST(req: NextRequest) {
 
     try {
         checkPermissionWithContext(ctx, permission);
+        // A saved login only from someone who may change every connection that signs in with it.
+        if (primaryCredentialId) await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [primaryCredentialId]);
         // The secrets of the destination of the configuration backup never go to a host of the form.
         const locked = await storedSecretsRefusal(ctx, configId) ?? await savedLoginRefusal(ctx, primaryCredentialId);
         if (locked) return locked;

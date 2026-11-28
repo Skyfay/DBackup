@@ -200,6 +200,7 @@ function OptionsPart({ keys, ...props }: ConnectionSectionProps & { keys: string
                         config: (getValues("config") ?? {}) as Record<string, unknown>,
                         primaryCredentialId: props.primaryCredentialId,
                         sshCredentialId: props.sshCredentialId,
+                        configId: props.configId,
                     })}
                 />
             )}
@@ -320,7 +321,7 @@ export function StorageSection({ id, keys, ...props }: ConnectionSectionProps & 
 }
 
 /** The control on the right of a part's heading. */
-export function StorageSectionAction({ id, adapter, sshCredentialId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null }) {
+export function StorageSectionAction({ id, adapter, sshCredentialId, configId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null; configId?: string }) {
     if (id !== "ssh") return null;
-    return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} />;
+    return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} configId={configId} />;
 }

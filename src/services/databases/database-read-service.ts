@@ -15,7 +15,7 @@ import { hostLocalReason } from "@/lib/adapters/host-local";
 import { ValidationError } from "@/lib/logging/errors";
 import type { DatabaseAdapter, DatabaseInfo, TableDataOptions, TableDataResult, TableInfo } from "@/lib/core/interfaces";
 import { registry } from "@/lib/core/registry";
-import { withHost } from "@/lib/transport";
+import { withHost, type ExecutionHost } from "@/lib/transport";
 import { answerOf } from "@/lib/adapters/adapter-answer";
 
 registerAdapters();
@@ -121,7 +121,10 @@ export async function listTables(target: DatabaseTarget, database: string): Prom
     const getTables = adapter.getTables;
     if (!getTables) return refused("unsupported");
 
-    const tables = await answerOf(adapter.id, "list tables", () => withHost(adapter, config, (host) => getTables(config, database, host)));
+    const tables = await answerOf(adapter.id, "list tables", () => withHost(adapter, config, async (host) => {
+        await assertListedDatabase(adapter, config, database, host);
+        return getTables(config, database, host);
+    }));
     return { ok: true, value: tables };
 }
 
@@ -134,8 +137,42 @@ export async function readTableData(target: DatabaseTarget, options: TableDataOp
     const getTableData = adapter.getTableData;
     if (!getTableData) return refused("unsupported");
 
-    const result = await answerOf(adapter.id, "read table data", () => withHost(adapter, config, (host) => getTableData(config, options, host)));
+    const result = await answerOf(adapter.id, "read table data", () => withHost(adapter, config, async (host) => {
+        await assertListedDatabase(adapter, config, options.database, host);
+        await assertListedTable(adapter, config, options.database, options.table, host);
+        return getTableData(config, options, host);
+    }));
     return { ok: true, value: result };
+}
+
+/**
+ * Refuses a database the adapter does not list. A read takes the name from the request and runs it
+ * with the login of the source, which often reads every database of the server, the system ones
+ * too, like `mysql` with the password hashes of every account. The explorer leaves those out, so a
+ * read stays inside what it lists, the way `getDatabases` answers.
+ *
+ * @throws ValidationError for a database the adapter does not list.
+ */
+async function assertListedDatabase(adapter: DatabaseAdapter, config: unknown, database: string, host: ExecutionHost): Promise<void> {
+    if (!adapter.getDatabases) return;
+    const databases = await adapter.getDatabases(config, host);
+    if (!databases.includes(database)) {
+        throw new ValidationError("This database is not one the connection lists.", { field: "database" });
+    }
+}
+
+/**
+ * Refuses a table the adapter does not list for the database, like a table of a system schema such
+ * as `pg_catalog.pg_authid` that a bare name would reach.
+ *
+ * @throws ValidationError for a table the adapter does not list.
+ */
+async function assertListedTable(adapter: DatabaseAdapter, config: unknown, database: string, table: string, host: ExecutionHost): Promise<void> {
+    if (!adapter.getTables) return;
+    const tables = await adapter.getTables(config, database, host);
+    if (!tables.some((listed) => listed.name === table)) {
+        throw new ValidationError("This table does not exist in the database.", { field: "table" });
+    }
 }
 
 /**

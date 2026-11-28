@@ -179,6 +179,11 @@ export interface RunnerContext {
      */
     indexFile?: string;
     /**
+     * SHA-256 and MD5 of the archive at `tempFile`, taken while it was written. The upload uses
+     * them instead of reading the archive once more, see `createArchive`.
+     */
+    archiveChecksums?: { sha256: string; md5: string };
+    /**
      * Incremental chain decision for this run, set only for jobs with directory sources.
      * Determines the remote directory and the archive's `full-`/`inc-` prefix, and is
      * recorded on the Execution so retention can reason about chains.

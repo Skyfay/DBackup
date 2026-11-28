@@ -159,7 +159,7 @@ export async function executeCombinedDump(ctx: RunnerContext): Promise<void> {
         ctx.log(hasDirectories
             ? `Creating combined archive with ${dbNames.length} database(s) and ${ctx.sources.length} directory source(s)...`
             : `Creating archive with ${dbNames.length} database(s)...`);
-        const { manifest, index, indexBytes, skippedCompression } = await createArchive(entries, tempFile, {
+        const { manifest, index, indexBytes, skippedCompression, checksums } = await createArchive(entries, tempFile, {
             sourceType: job.source ? job.source.adapterId : DIRECTORY_ONLY_SOURCE_TYPE,
             engineVersion,
             compression: (job.compression as "NONE" | "GZIP" | "BROTLI" | undefined) ?? "NONE",
@@ -212,6 +212,7 @@ export async function executeCombinedDump(ctx: RunnerContext): Promise<void> {
         // The sidecar is a byte-identical copy of the archive's own index member. Uploading
         // it separately is what lets browsing, restore and download read the table of
         // contents without pulling the archive down.
+        ctx.archiveChecksums = checksums;
         ctx.indexFile = tempFile + INDEX_SIDECAR_SUFFIX;
         await fs.writeFile(ctx.indexFile, indexBytes);
         ctx.log(hasDirectories

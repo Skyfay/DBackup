@@ -42,7 +42,7 @@ import {
 } from "./format";
 import { buildUstarHeader, tarPadding, walkTarHeaders, TAR_TRAILER } from "./tar-blocks";
 import { serializeIndex } from "./index-file";
-import { hashingStream } from "./hashing";
+import { archiveHasher, hashingStream } from "./hashing";
 import { databaseDumpFileName } from "./dump-names";
 import { collectedFileSize, readSmallCollectedFile, streamCollectedFile } from "./collected-file";
 import {
@@ -458,7 +458,11 @@ export async function createArchive(
     // finalize() is deliberately not called - the index member is appended in pass 3,
     // once the header walk has produced exact offsets for everything written here.
     const tarPack = pack();
-    const writePromise = pipeline(tarPack, createWriteStream(destinationPath));
+    // Every byte of the archive passes the hasher on its way to the disk, in file order, so the
+    // checksums of the whole file come without a second read of it. Pass 2 only reads, and
+    // pass 3 hands it what it appends.
+    const archiveHash = archiveHasher();
+    const writePromise = pipeline(tarPack, archiveHash.tap, createWriteStream(destinationPath));
     const materializedByOrdinal = new Map<number, { storedSize: number; parts?: MaterializedEntry["parts"]; digest?: string; plainSize?: number }>();
 
     // Compressing an entry is independent work, so it runs ahead of the writer; appending to
@@ -640,15 +644,13 @@ export async function createArchive(
     );
 
     // ── Pass 3: append the index member and close the archive ─────────────
-    await fs.appendFile(
-        destinationPath,
-        Buffer.concat([
-            buildUstarHeader(INDEX_MEMBER, indexBytes.length),
-            indexBytes,
-            tarPadding(indexBytes.length),
-            TAR_TRAILER,
-        ])
-    );
+    const tail = Buffer.concat([
+        buildUstarHeader(INDEX_MEMBER, indexBytes.length),
+        indexBytes,
+        tarPadding(indexBytes.length),
+        TAR_TRAILER,
+    ]);
+    await fs.appendFile(destinationPath, tail);
 
-    return { manifest, index, indexBytes, skippedCompression };
+    return { manifest, index, indexBytes, skippedCompression, checksums: archiveHash.finish(tail) };
 }

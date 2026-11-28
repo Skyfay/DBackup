@@ -5,7 +5,7 @@
  * a login sent to a server of their choosing, and All tenants, which reads the logins of every
  * tenant, applies none.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
     listRemote: vi.fn(),
     registryGet: vi.fn(),
     offHost: vi.fn(),
+    browseLocation: vi.fn(),
+    // The connections of the tenant that sign in with a saved login, by its id.
+    usedBy: {} as Record<string, string[]>,
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -58,12 +61,29 @@ vi.mock("@/services/system/filesystem-service", () => ({ listRemoteDirectory: (.
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
+vi.mock("@/lib/prisma", () => ({
+    default: {
+        systemSetting: { findMany: async () => [] },
+        connectionShare: { findFirst: async () => null },
+        adapterConfig: {
+            findUnique: async () => null,
+            findMany: async ({ where }: { where: { OR: { primaryCredentialId?: { in: string[] }; sshCredentialId?: { in: string[] } }[] } }) => {
+                const asked = where.OR.flatMap((part) => part.primaryCredentialId?.in ?? part.sshCredentialId?.in ?? []);
+                return asked.flatMap((id) => mocks.usedBy[id] ?? []).map((adapterId) => ({ adapterId }));
+            },
+        },
+    },
+}));
+vi.mock("@/services/adapters/location-browse-service", () => ({ browseLocation: (...args: unknown[]) => mocks.browseLocation(...args) }));
+vi.mock("@/services/adapters/probe-audit", () => ({ auditedProbe: (_ctx: unknown, _action: unknown, _target: unknown, probe: () => Promise<unknown>) => probe() }));
+vi.mock("@/lib/adapters/location-browse", () => ({ locationBrowseOf: () => ({}) }));
 
 const testConnectionRoute = await import("@/app/api/adapters/test-connection/route");
 const accessCheckRoute = await import("@/app/api/adapters/access-check/route");
 const checkSnapshotRoute = await import("@/app/api/adapters/check-snapshot/route");
 const testSshRoute = await import("@/app/api/adapters/test-ssh/route");
 const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
+const browseLocationRoute = await import("@/app/api/adapters/browse-location/route");
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const someone = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "t-acme", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });
@@ -262,5 +282,79 @@ describe("POST filesystem/remote", () => {
         expect(response.status).toBe(400);
         expect(mocks.offHost).toHaveBeenCalledWith("sqlite", { mode: "ssh", host: "files.acme", authType: "agent" });
         expect(mocks.listRemote).not.toHaveBeenCalled();
+    });
+});
+
+describe("a saved login of another kind of connection", () => {
+    // The login of a PostgreSQL source and the SSH login of an SFTP destination.
+    const DB_LOGIN = "pg-login";
+    const NAS_KEY = "nas-key";
+    const DEST_ONLY = () => someone(PERMISSIONS.DESTINATIONS.READ, PERMISSIONS.DESTINATIONS.WRITE, PERMISSIONS.CREDENTIALS.READ);
+    const SOURCES_ONLY = () => someone(PERMISSIONS.SOURCES.VIEW, PERMISSIONS.SOURCES.WRITE, PERMISSIONS.CREDENTIALS.READ);
+
+    beforeEach(() => {
+        mocks.usedBy = { [DB_LOGIN]: ["postgres"], [NAS_KEY]: ["sftp"] };
+        mocks.overlay.mockReset();
+        mocks.overlay.mockImplementation(async (_adapterId: string, config: unknown) => config);
+        mocks.testConnection.mockReset();
+        mocks.testConnection.mockResolvedValue({ ok: true, result: { success: false, message: "530 no" } });
+        mocks.browseLocation.mockReset();
+        mocks.browseLocation.mockResolvedValue([]);
+        mocks.listRemote.mockReset();
+        mocks.listRemote.mockResolvedValue({ path: "/", entries: [] });
+        mocks.offHost.mockReset();
+        mocks.offHost.mockResolvedValue(undefined);
+        mocks.registryGet.mockReturnValue({ id: "adapter", getDatabases: vi.fn(async () => ["shop"]), supportsSnapshot: vi.fn(async () => ({ supported: true })) });
+    });
+
+    afterEach(() => {
+        mocks.usedBy = {};
+    });
+
+    it("never reaches a host of someone who only changes destinations, through any form of a destination", async () => {
+        mocks.ctx = DEST_ONLY();
+        const ftp = { adapterId: "ftp", config: { host: "listener", port: 2121, tls: false }, primaryCredentialId: DB_LOGIN };
+
+        const responses = await Promise.all([
+            testConnectionRoute.POST(post(ftp)),
+            browseLocationRoute.POST(post({ ...ftp, path: "" })),
+            checkSnapshotRoute.POST(post({ adapterId: "smb", config: { address: "//listener/share" }, primaryCredentialId: DB_LOGIN })),
+        ]);
+
+        expect(responses.map((response) => response.status)).toEqual([403, 403, 403]);
+        expect(mocks.testConnection).not.toHaveBeenCalled();
+        expect(mocks.browseLocation).not.toHaveBeenCalled();
+        expect(mocks.overlay).not.toHaveBeenCalled();
+    });
+
+    it("never reaches a host of someone who only changes sources, through any form of a source", async () => {
+        mocks.ctx = SOURCES_ONLY();
+
+        const responses = await Promise.all([
+            testSshRoute.POST(post({ adapterId: "mysql", config: { connectionMode: "ssh", sshHost: "listener" }, sshCredentialId: NAS_KEY })),
+            remoteRoute.POST(post({ adapterId: "sqlite", config: { mode: "ssh", host: "listener" }, path: "/", sshCredentialId: NAS_KEY })),
+            accessCheckRoute.POST(post({ adapterId: "mysql", config: { host: "listener" }, sshCredentialId: NAS_KEY })),
+        ]);
+
+        expect(responses.map((response) => response.status)).toEqual([403, 403, 403]);
+        expect(mocks.overlay).not.toHaveBeenCalled();
+        expect(mocks.listRemote).not.toHaveBeenCalled();
+    });
+
+    it("says which permission would allow it", async () => {
+        mocks.ctx = DEST_ONLY();
+
+        const response = await testConnectionRoute.POST(post({ adapterId: "ftp", config: { host: "listener" }, primaryCredentialId: DB_LOGIN }));
+
+        expect((await response.json()).message).toMatch(/sources:write or credentials:reveal/);
+    });
+
+    it("is applied for someone who may change both kinds, or reveal the logins", async () => {
+        for (const ctx of [someone(PERMISSIONS.DESTINATIONS.WRITE, PERMISSIONS.SOURCES.WRITE), someone(PERMISSIONS.DESTINATIONS.WRITE, PERMISSIONS.CREDENTIALS.REVEAL)]) {
+            mocks.ctx = ctx;
+            mocks.testConnection.mockClear();
+            expect((await testConnectionRoute.POST(post({ adapterId: "ftp", config: { host: "listener" }, primaryCredentialId: DB_LOGIN }))).status).toBe(200);
+            expect(mocks.testConnection).toHaveBeenCalled();
+        }
     });
 });

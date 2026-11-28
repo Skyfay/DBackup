@@ -231,10 +231,10 @@ export function DatabaseSection({ id, keys, ...props }: ConnectionSectionProps &
 }
 
 /** The control on the right of a part's heading. Only the SSH login can be tested on its own. */
-export function DatabaseSectionAction({ id, adapter, sshCredentialId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null }) {
+export function DatabaseSectionAction({ id, adapter, sshCredentialId, configId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null; configId?: string }) {
     const transfer = useFormContext().watch("config.fileTransferMode");
     if (id === "ssh" || (id === "transfer" && transfer === "ssh")) {
-        return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} />;
+        return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} configId={configId} />;
     }
     return null;
 }

@@ -18,6 +18,8 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
         if (!ctx.permissions.includes(permission)) throw new PermissionError(permission);
     },
+    hasPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => ctx.permissions.includes(permission),
+    tenantOf: (ctx: { tenantId: string }) => ctx.tenantId,
 }));
 vi.mock("@/services/adapters/location-browse-service", () => ({ browseLocation: (...args: unknown[]) => mocks.browseLocation(...args) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor, log: vi.fn() } }));
@@ -29,7 +31,7 @@ vi.mock("@/lib/logging/logger", () => ({
 
 import { POST } from "@/app/api/adapters/browse-location/route";
 
-const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
+const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", tenantId: "acme", allTenants: false, permissions, isPlatformAdmin: false });
 const request = (body: unknown) => new NextRequest("http://localhost/api/adapters/browse-location", { method: "POST", body: JSON.stringify(body) });
 const SFTP = { adapterId: "sftp", config: { host: "nas.local" }, primaryCredentialId: "login", path: "srv" };
 

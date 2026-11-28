@@ -10,6 +10,7 @@ import { logger } from "@/lib/logging/logger";
 import { permissionRefusal } from "@/lib/server/permission-refusal";
 import { connectionNotFound, seesConnectionType } from "@/lib/server/connection-access";
 import { configBackupTargetResponse, savedLoginRefusal } from "@/lib/server/config-backup-target-guard";
+import { assertMayUseSavedLogins } from "@/lib/auth/saved-login-access";
 import { wrapError, ValidationError, NotFoundError, ConflictError } from "@/lib/logging/errors";
 import { registerAdapters } from "@/lib/adapters";
 import { deleteAdapter } from "@/services/adapters/adapter-service";
@@ -94,6 +95,9 @@ export async function PUT(
         const kept = config !== undefined ? await getConnectionLoginIds(params.id) : [];
         const loginLocked = await savedLoginRefusal(ctx, primaryCredentialId, sshCredentialId, ...kept);
         if (loginLocked) return loginLocked;
+        // Nor with a saved login of connections of another kind the caller may not change, unless
+        // the connection holds it already and keeps its address.
+        await assertMayUseSavedLogins(ctx, [primaryCredentialId, sshCredentialId, ...kept], { configId: params.id, config });
 
         let result;
         try {

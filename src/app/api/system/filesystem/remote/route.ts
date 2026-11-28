@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
         if (!manage) return NextResponse.json({ success: false, error: "Unknown connection type" }, { status: 400 });
         checkPermissionWithContext(ctx, manage);
         tenantOf(ctx);
-        if (sshCredentialId) assertMayApplySavedLogin(ctx, adapterId);
+        if (sshCredentialId) await assertMayApplySavedLogin(ctx, { adapterId, config }, [sshCredentialId]);
         // The logins of the destination of the configuration backup never sign in to a host of the form.
         const locked = await savedLoginRefusal(ctx, sshCredentialId);
         if (locked) return locked;

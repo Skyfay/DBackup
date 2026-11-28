@@ -11,6 +11,8 @@ import { hostLocalReason } from "@/lib/adapters/host-local";
 import { sameAddress } from "@/lib/adapters/stored-secrets";
 import { decryptConfig } from "@/lib/crypto";
 import { runAdapterTest } from "@/lib/transport/adapter-invoke";
+import { STORAGE_ROLES, type StorageRole } from "@/lib/core/storage-roles";
+import { testSource } from "./source-test";
 import { markHostKey } from "@/lib/transport/host-key";
 import { hostKeyMismatchMessage } from "@/lib/logging/errors";
 import { formHostKeyProbe, mergeAdapterMetadata } from "./ssh-host-key-service";
@@ -34,6 +36,8 @@ export interface ConnectionTestInput {
     configId?: string;
     primaryCredentialId?: string | null;
     sshCredentialId?: string | null;
+    /** The role of a storage connection. A directory source is tested without writing to it. */
+    storageRole?: StorageRole;
 }
 
 export interface ConnectionTestResult {
@@ -83,7 +87,9 @@ export async function testConnection(input: ConnectionTestInput): Promise<Connec
     markHostKey(mergedConfig, hostKey.policy);
 
     const tested = await Promise.race([
-        runAdapterTest(adapter, mergedConfig).then((r) => r!),
+        ((adapter as { type?: string }).type === "storage" && input.storageRole === STORAGE_ROLES.SOURCE
+            ? testSource(adapter, mergedConfig)
+            : runAdapterTest(adapter, mergedConfig).then((r) => r!)),
         new Promise<{ success: false; message: string }>((resolve) =>
             setTimeout(
                 () => resolve({ success: false, message: "Connection test timed out after 10s. Check the host and port settings." }),

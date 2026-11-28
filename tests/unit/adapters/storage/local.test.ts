@@ -38,6 +38,7 @@ vi.mock("fs/promises", () => ({
         lstat: (...args: unknown[]) => mockFsAccess(...args),
         // No links in these folders, every path is its own real path.
         realpath: async (target: string) => target,
+        constants: { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1 },
     },
     stat: (...args: unknown[]) => mockFsStat(...args),
     access: (...args: unknown[]) => mockFsAccess(...args),
@@ -381,6 +382,39 @@ describe("LocalFileSystemAdapter", () => {
             const result = await LocalFileSystemAdapter.delete!(config, "Job/backup.sql");
 
             expect(result).toBe(false);
+        });
+    });
+
+    // ===== ping() =====
+
+    describe("ping()", () => {
+        const readOnlyMount = (_path: string, mode: number) =>
+            mode & 2 /* W_OK */ ? Promise.reject(new Error("EROFS: read-only file system")) : Promise.resolve();
+
+        it("asks a destination for write access, so a read-only mount fails", async () => {
+            mockFsAccess.mockImplementation(readOnlyMount);
+
+            const result = await LocalFileSystemAdapter.ping!(config);
+
+            expect(result.success).toBe(false);
+            expect(result.message).toContain("EROFS");
+        });
+
+        it("passes a directory source on a read-only mount", async () => {
+            mockFsAccess.mockImplementation(readOnlyMount);
+
+            const result = await LocalFileSystemAdapter.ping!(config, undefined, { role: "SOURCE" });
+
+            expect(result.success).toBe(true);
+            expect(result.message).toContain("Read access");
+        });
+
+        it("fails a directory source it cannot read", async () => {
+            mockFsAccess.mockRejectedValue(new Error("EACCES: permission denied"));
+
+            const result = await LocalFileSystemAdapter.ping!(config, undefined, { role: "SOURCE" });
+
+            expect(result.success).toBe(false);
         });
     });
 

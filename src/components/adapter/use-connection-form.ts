@@ -154,6 +154,8 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
                 configId: initialData?.id,
                 primaryCredentialId,
                 sshCredentialId,
+                // A directory source is tested without writing to it.
+                ...(adapter.type === "storage" ? { storageRole } : {}),
             }),
         });
         return (await res.json()) as TestResponse;

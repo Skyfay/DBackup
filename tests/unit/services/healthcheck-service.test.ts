@@ -86,6 +86,20 @@ describe('HealthCheckService', () => {
         }));
     });
 
+    it('checks a directory source for read access alone and a destination as before', async () => {
+        prismaMock.adapterConfig.findMany.mockResolvedValue([
+            { id: 'src', name: 'Docker data', adapterId: 'local-filesystem', config: '{}', consecutiveFailures: 0, type: 'storage', storageRole: 'SOURCE' },
+            { id: 'dst', name: 'Backups', adapterId: 'local-filesystem', config: '{}', consecutiveFailures: 0, type: 'storage', storageRole: 'DESTINATION' },
+        ] as any);
+        const ping = vi.fn().mockResolvedValue({ success: true, message: 'OK' });
+        (registry.get as any).mockReturnValue({ id: 'local-filesystem', ping });
+
+        await service.performHealthCheck();
+
+        expect(ping).toHaveBeenCalledWith(expect.anything(), expect.anything(), { role: 'SOURCE' });
+        expect(ping).toHaveBeenCalledWith(expect.anything(), expect.anything(), { role: 'DESTINATION' });
+    });
+
     it('should transition to DEGRADED on first failure', async () => {
         // Arrange
         const mockAdapters = [

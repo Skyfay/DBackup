@@ -180,6 +180,20 @@ credentials to adapters without exposing the raw secrets to them. **Reveal
 secret** shows each field of the profile with a copy button, and every reveal
 is recorded in the audit log before the secret leaves the server.
 
+A connection form can send a saved login to a host the person filling it in chooses, for
+example with **Test connection**. So without `CREDENTIALS.REVEAL` a login is only applied by
+someone who may change every kind of connection that already signs in with it. Someone who only
+manages destinations cannot test an FTP form with the login of a database source.
+
+::: warning A login no connection uses yet
+Until a profile is assigned to its first connection, anyone who may change a kind of connection
+that accepts its type can apply it to a form of that kind and send it to a host of their own.
+Database sources share `USERNAME_PASSWORD` with FTP, SMB and WebDAV, and `SSH_KEY` sits in the
+SSH mode of a source and in SFTP and Rsync. Assign a new profile right after creating it, and
+grant `CREDENTIALS.READ`, which lists the profiles, only to people you also trust with changing
+connections.
+:::
+
 The logins of the destination the [configuration backup](/user-guide/features/system-backup)
 writes to are revealed, changed and authorized again only by a platform admin, since
 they lead to a file with every secret of the instance. Everyone else may still pick

@@ -153,6 +153,7 @@ export default defineConfig({
             { text: 'Microsoft Teams', link: '/user-guide/notifications/teams' },
             { text: 'Gotify', link: '/user-guide/notifications/gotify' },
             { text: 'ntfy', link: '/user-guide/notifications/ntfy' },
+            { text: 'Pushover', link: '/user-guide/notifications/pushover' },
             { text: 'Generic Webhook', link: '/user-guide/notifications/generic-webhook' },
             { text: 'Telegram', link: '/user-guide/notifications/telegram' },
             { text: 'SMS (Twilio)', link: '/user-guide/notifications/twilio-sms' },

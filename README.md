@@ -74,7 +74,7 @@ Nothing locks you in. Every database backup is a standard dump and every file ba
 
 **Destinations**: local filesystem, Amazon S3 and S3-compatible storage like Cloudflare R2, Hetzner, MinIO or Wasabi, Google Drive, Dropbox, OneDrive, SFTP, FTP/FTPS, WebDAV, SMB and rsync over SSH. Each of them can also be a source for file backups, and so can Docker volumes.
 
-**Notifications**: Discord, Slack, Microsoft Teams, Telegram, Gotify, ntfy, webhooks, SMS through Twilio and email.
+**Notifications**: Discord, Slack, Microsoft Teams, Telegram, Gotify, ntfy, Pushover, webhooks, SMS through Twilio and email.
 
 Every one of them has a setup guide in the [documentation](https://docs.dbackup.app).
 

@@ -28,4 +28,5 @@ export const SENSITIVE_KEYS = [
   'appToken', // Gotify application token
   'botToken', // Telegram bot token
   'accessToken', // ntfy access token
+  'userKey', // Pushover user or delivery group key
 ];

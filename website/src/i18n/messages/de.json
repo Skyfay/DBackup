@@ -73,7 +73,7 @@
     "q1": "Was passiert, wenn DBackup nicht mehr verfügbar ist? Kann ich trotzdem wiederherstellen?",
     "a1": "Ja. Jedes Backup ist ein normaler Datenbank-Dump, verschlüsselt mit dem offenen AES-256-GCM. Mit dem Schlüssel aus Ihrem Recovery Kit und einem eigenständigen Node.js-Skript entschlüsseln Sie es und stellen es wieder her, ganz ohne laufendes DBackup.",
     "q2": "Welche Datenbanken werden unterstützt?",
-    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
+    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta), Cloudflare D1 (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
     "q3": "Kann DBackup auch Dateien und Ordner sichern, nicht nur Datenbanken?",
     "a3": "Ja. Jeder Speicher-Adapter kann als Verzeichnisquelle dienen: lokale Pfade, SFTP, SMB, FTP, WebDAV, S3, Google Drive, Dropbox, OneDrive, rsync über SSH oder Docker-Volumes, gelesen über den Daemon. Dateien und Datenbanken können sich einen Job teilen, sodass der Dump und das zugehörige Datenverzeichnis im selben Archiv und im selben Wiederherstellungspunkt landen. Einen Agenten müssen Sie nicht installieren, DBackup liest, was diese Protokolle erreichen. Dieses agentenlose Design ist zugleich seine Grenze. Ein vollständiger Lauf holt den Verzeichnisbaum auf den DBackup-Host und legt ihn dort vor dem Packen ab. Er braucht also etwa die doppelte Quellgröße an freiem Speicher, und jedes Byte geht zweimal über das Netzwerk. Gebaut ist es für die Dateien der Anwendungen, deren Datenbanken Sie ohnehin sichern, nicht für große Medienbibliotheken. Dafür laufen restic oder Borg direkt auf dem Rechner und sind das bessere Werkzeug.",
     "q4": "Kann DBackup Docker-Volumes sichern?",
@@ -677,6 +677,7 @@
       "telegram": "Bot-API",
       "gotify": "Selbst gehosteter Push",
       "ntfy": "Push, selbst gehostet oder öffentlich",
+      "pushover": "Push, der Sie weckt",
       "generic-webhook": "Jeder HTTP-Endpunkt",
       "twilio-sms": "SMS",
       "email": "Ihr Mailserver"

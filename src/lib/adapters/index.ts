@@ -31,6 +31,7 @@ import { TeamsAdapter } from "./notification/teams";
 import { GenericWebhookAdapter } from "./notification/generic-webhook";
 import { GotifyAdapter } from "./notification/gotify";
 import { NtfyAdapter } from "./notification/ntfy";
+import { PushoverAdapter } from "./notification/pushover";
 import { TelegramAdapter } from "./notification/telegram";
 import { TwilioSmsAdapter } from "./notification/twilio-sms";
 import { EmailAdapter } from "./notification/email";
@@ -85,6 +86,7 @@ export function registerAdapters() {
     registry.register(GenericWebhookAdapter);
     registry.register(GotifyAdapter);
     registry.register(NtfyAdapter);
+    registry.register(PushoverAdapter);
     registry.register(TelegramAdapter);
     registry.register(TwilioSmsAdapter);
     registry.register(EmailAdapter);

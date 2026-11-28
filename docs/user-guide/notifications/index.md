@@ -13,6 +13,7 @@ DBackup supports multiple notification channels to keep you informed about backu
 | [Telegram](/user-guide/notifications/telegram) | Bot API | Mobile push notifications, small teams |
 | [Gotify](/user-guide/notifications/gotify) | REST API | Self-hosted setups, home labs |
 | [ntfy](/user-guide/notifications/ntfy) | HTTP/Topic | Push notifications, self-hosted or public |
+| [Pushover](/user-guide/notifications/pushover) | REST API | Hosted push that wakes someone up, with emergency alerts |
 | [SMS (Twilio)](/user-guide/notifications/twilio-sms) | SMS | Critical failure alerts, on-call escalation |
 | [Generic Webhook](/user-guide/notifications/generic-webhook) | HTTP | Custom integrations (PagerDuty, etc.) |
 

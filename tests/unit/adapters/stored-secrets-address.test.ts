@@ -151,7 +151,8 @@ describe("a notification channel", () => {
         expect(merge("gotify", { serverUrl: "https://push.example.com", priority: 8 }, { serverUrl: "https://push.example.com", appToken: "tok" }).appToken).toBe("tok");
     });
 
-    it("keeps the tokens of Telegram and Twilio, whose endpoint the adapter fixes", () => {
+    it("keeps the tokens of Telegram, Twilio and Pushover, whose endpoint the adapter fixes", () => {
+        expect(merge("pushover", { device: "phone" }, { appToken: "tok", userKey: "u" })).toMatchObject({ appToken: "tok", userKey: "u" });
         expect(merge("telegram", { chatId: "42" }, { chatId: "1", botToken: "bot" }).botToken).toBe("bot");
         expect(merge("twilio-sms", { from: "+1", to: "+2" }, { from: "+1", to: "+3", accountSid: "AC", authToken: "tok" })).toMatchObject({ accountSid: "AC", authToken: "tok" });
     });

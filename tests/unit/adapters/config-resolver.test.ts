@@ -353,6 +353,7 @@ describe("Adapter credential declarations", () => {
         expect(registry.get("discord")?.credentials).toEqual({ primary: "WEBHOOK" });
         expect(registry.get("generic-webhook")?.credentials).toEqual({ primary: "WEBHOOK" });
         expect(registry.get("twilio-sms")?.credentials).toEqual({ primary: "TOKEN" });
+        expect(registry.get("pushover")?.credentials).toEqual({ primary: "TOKEN" });
         expect(registry.get("google-drive")?.credentials).toEqual({ primary: "OAUTH" });
     });
 });

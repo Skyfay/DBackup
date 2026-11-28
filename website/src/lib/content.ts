@@ -72,6 +72,7 @@ export const NOTIFICATION_CHANNELS: AdapterItem[] = [
   { id: "telegram", label: "Telegram" },
   { id: "gotify", label: "Gotify" },
   { id: "ntfy", label: "ntfy" },
+  { id: "pushover", label: "Pushover" },
   { id: "generic-webhook", label: "Webhook" },
   { id: "twilio-sms", label: "SMS (Twilio)" },
   { id: "email", label: "Email (SMTP)", labelKey: "adapters.email" },

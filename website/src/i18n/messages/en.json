@@ -73,7 +73,7 @@
     "q1": "What happens if DBackup becomes unavailable - can I still restore?",
     "a1": "Yes. Every backup is a standard database dump encrypted with open AES-256-GCM. With the key from your Recovery Kit and a standalone Node.js script, you can decrypt and restore without DBackup running at all.",
     "q2": "Which databases are supported?",
-    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (beta), and Firebird (beta), with more engines added regularly. <all>See every integration</all>.",
+    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (beta), Cloudflare D1 (beta), and Firebird (beta), with more engines added regularly. <all>See every integration</all>.",
     "q3": "Can DBackup back up files and folders, not just databases?",
     "a3": "Yes. Any storage adapter can serve as a directory source - local paths, SFTP, SMB, FTP, WebDAV, S3, Google Drive, Dropbox, OneDrive, rsync over SSH, or Docker volumes read through the daemon. Files and databases can share one job, so the dump and the data directory that belongs to it land in the same archive and the same restore point. There is no agent to install: DBackup reads whatever those protocols reach. That agentless design is also its limit - a full run pulls the tree to the DBackup host and stages it there before packing, so it wants roughly twice the source size in free space and every byte crosses the network twice. It is built for the files that belong to the applications you already back up databases for, not for bulk media libraries; for those, restic or Borg run on the machine itself and are the better tool.",
     "q4": "Can DBackup back up Docker volumes?",
@@ -677,6 +677,7 @@
       "telegram": "Bot API",
       "gotify": "Self-hosted push",
       "ntfy": "Push, self-hosted or public",
+      "pushover": "Push that wakes you up",
       "generic-webhook": "Any HTTP endpoint",
       "twilio-sms": "Text message",
       "email": "Your mail server"

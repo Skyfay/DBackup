@@ -68,6 +68,8 @@ Tests use `createFakeHost` from `@/lib/testing/fake-host` and assert on argv arr
 | `test()` | Full write and delete verification, roughly 15 s timeout | Manual "Test connection" in the UI |
 | `ping()` | Lightweight reachability check, writes nothing | Health check system (every minute) |
 
+A directory source is only ever read and may be mounted or shared read-only. Its Test connection (`src/services/adapters/source-test.ts`) runs `ping()` with `{ role: "SOURCE" }` and lists the root with `browseDirectories()` instead of `test()`, and the health check passes the role to `ping()` too. A `ping()` that checks write access (like Local Filesystem) checks read access alone for that role.
+
 `ping()` is optional. The health check falls back to `test()` when it is missing - but a `test()` running every minute against every adapter is expensive, so implement `ping()` for anything that can answer cheaply.
 
 ## Backup format

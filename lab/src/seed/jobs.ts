@@ -21,6 +21,8 @@ interface JobSpec {
     retentionPolicyId?: string;
     notify?: string[];
     incremental?: boolean;
+    /** The databases the job backs up, all of the source when left out. */
+    databases?: string[];
 }
 
 const JOBS: JobSpec[] = [
@@ -33,6 +35,8 @@ const JOBS: JobSpec[] = [
     { name: "Lab Firebird 5 to Rsync", source: "firebird-5", destinations: ["rsync"] },
     { name: "Lab PostgreSQL 12 over SSH to Local", source: "postgres-12-ssh", destinations: ["local"] },
     { name: "Lab SQLite to Local", source: "sqlite", destinations: ["local"] },
+    // Only the database of the lab, the test account may hold others.
+    { name: "Lab Cloudflare D1 to Local", source: "cloudflare-d1", destinations: ["local"], databases: ["dbackup-lab-shop"] },
     { name: "Lab Files incremental to Local", source: "files", destinations: ["local"], incremental: true },
 ];
 
@@ -42,11 +46,15 @@ async function ensureVaultKey(): Promise<string> {
     return (await createEncryptionProfile("Lab key", "Created by the dev lab seed")).id;
 }
 
-/** Two jobs for each native host: PostgreSQL to SFTP, and MySQL through the mysqldump of Ubuntu. */
+/**
+ * Three jobs for each native host: PostgreSQL to SFTP, MySQL through the mysqldump of Ubuntu, and
+ * MongoDB, the only source of the lab that runs mongodump over SSH.
+ */
 function nativeJobs(hosts: string[]): JobSpec[] {
     return hosts.flatMap((host) => [
         { name: `Lab ${host} PostgreSQL to SFTP`, source: `${host}-postgres`, destinations: ["sftp"], encrypted: true },
         { name: `Lab ${host} MySQL to Local`, source: `${host}-mysql`, destinations: ["local"] },
+        { name: `Lab ${host} MongoDB to S3`, source: `${host}-mongodb`, destinations: ["s3"], encrypted: true },
     ]);
 }
 
@@ -72,7 +80,7 @@ export async function seedJobs(connections: SeededConnections, nativeHosts: stri
             enabled: false,
             ...(job.incremental
                 ? { sources: [{ configId: sourceId, priority: 0, path: "/" }], backupMode: "INCREMENTAL", fullEveryDays: 7 }
-                : { sourceId, databases: [] }),
+                : { sourceId, databases: job.databases ?? [] }),
             destinations: destinationIds.map((configId, priority) => ({
                 configId: configId!,
                 priority,

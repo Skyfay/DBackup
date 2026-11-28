@@ -15,6 +15,9 @@ import { createTranslator } from "@/i18n/translate";
 /** The release the New pill above the title links to, the latest one on the roadmap. */
 const LATEST_RELEASE = SHIPPED_ITEMS.find((item) => item.version) ?? SHIPPED_ITEMS[0];
 
+/** The version of that release the way the pill writes it, 5.0 for v5.0.0. */
+const LATEST_VERSION = (LATEST_RELEASE.version ?? "").replace(/^v/, "").replace(/\.0$/, "");
+
 // The rolling name in the headline. The first entry comes again at the end,
 // so the loop back to the top cannot be seen.
 // Each tile takes the color of its logo, and the two red ones never follow
@@ -98,7 +101,10 @@ export function Hero({ locale }: { locale: Locale }) {
               </span>
               {t("hero.new")}
             </span>
-            {t("hero.news")}
+            {t("hero.news", {
+              version: LATEST_VERSION,
+              title: t(`roadmap.shipped.${LATEST_RELEASE.slug}.title`),
+            })}
             <ChevronRight className="size-3.5 text-muted-foreground" />
           </span>
         </a>

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Server, utils, type Connection } from "ssh2";
+import { Server, type Connection } from "ssh2";
 
 vi.mock("@/lib/logging/logger", () => {
     const child = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -11,6 +11,7 @@ import { HostKeyMismatchError } from "@/lib/logging/errors";
 import { markHostKey, type SeenHostKey, type SshHostKeyPolicy } from "@/lib/transport/host-key";
 import { openSshClient } from "@/lib/transport/ssh-connection";
 import { connectSFTP, endSftpClient } from "@/lib/adapters/storage/sftp";
+import { fullEd25519Pair } from "./ed25519-pair";
 
 /**
  * A real SSH handshake against an ssh2 server on the loopback, with made-up host keys and a made-up
@@ -26,7 +27,7 @@ interface Fixture {
 const servers: Fixture[] = [];
 
 async function startServer(): Promise<Fixture> {
-    const hostKey = utils.generateKeyPairSync("ed25519").private;
+    const hostKey = fullEd25519Pair().private;
     const logins: Fixture["logins"] = [];
     const clients = new Set<Connection>();
     const server = new Server({ hostKeys: [hostKey] }, (client) => {

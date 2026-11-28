@@ -9,7 +9,8 @@ DBackup has **two notification layers** that share the same adapters:
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        Notification Adapters                            │
-│  Discord · Slack · Teams · Telegram · Gotify · ntfy · SMS (Twilio) · Generic Webhook · Email     │
+│      Discord · Slack · Teams · Telegram · Gotify · ntfy · Pushover       │
+│                  SMS (Twilio) · Generic Webhook · Email                  │
 └────────────────────┬──────────────────────────────┬─────────────────────┘
                      │                              │
          ┌───────────┴──────┐            ┌──────────┴──────────┐
@@ -34,6 +35,7 @@ Both layers use `renderTemplate()` from `src/lib/notifications/templates/` to ge
 | Microsoft Teams | `teams` | `src/lib/adapters/notification/teams.ts` | Teams webhook with Adaptive Cards |
 | Gotify | `gotify` | `src/lib/adapters/notification/gotify.ts` | Self-hosted push via REST API |
 | ntfy | `ntfy` | `src/lib/adapters/notification/ntfy.ts` | Topic-based push (public or self-hosted) |
+| Pushover | `pushover` | `src/lib/adapters/notification/pushover.ts` | Hosted push with emergency alerts |
 | Generic Webhook | `generic-webhook` | `src/lib/adapters/notification/generic-webhook.ts` | Custom JSON payloads to any HTTP endpoint |
 | Telegram | `telegram` | `src/lib/adapters/notification/telegram.ts` | Telegram Bot API push notifications |
 | SMS (Twilio) | `twilio-sms` | `src/lib/adapters/notification/twilio-sms.ts` | SMS text messages via Twilio API |
@@ -251,6 +253,31 @@ const NtfySchema = z.object({
   topic: z.string().min(1, "Topic is required").describe("Notification topic name"),
   accessToken: z.string().optional().describe("Access token (required for protected topics)"),
   priority: z.coerce.number().min(1).max(5).default(3).describe("Default message priority (1-5)"),
+});
+```
+
+## Pushover Adapter
+
+Sends push notifications through the Pushover API at the fixed endpoint `https://api.pushover.net/1/messages.json`, as a form-encoded POST:
+
+- **Priorities** stored by name and mapped to -2 to 2: tests go out as low, failures take `failurePriority`, everything else `priority`
+- **Emergency** (2) adds `retry` and `expire`, which the API requires
+- HTML (`html=1`) with every text escaped, title as plain text, both cut to the limits of the API (250 and 1024 characters)
+- The first action of the payload becomes `url` and `url_title` when the instance has an address
+- The API token comes from a `TOKEN` profile into `appToken`, `userKey` is a sensitive key of the config
+
+### Pushover Schema
+
+```typescript
+const PushoverSchema = z.object({
+  appToken: z.string().min(1, "API token is required"),
+  userKey: z.string().min(1, "User key is required"),
+  device: z.string().optional(),
+  priority: z.enum(["lowest", "low", "normal", "high"]).default("normal"),
+  failurePriority: z.enum(["normal", "high", "emergency"]).default("high"),
+  sound: z.string().optional(),
+  retry: z.coerce.number().int().min(30).max(10800).default(60),
+  expire: z.coerce.number().int().min(30).max(10800).default(3600),
 });
 ```
 
@@ -800,6 +827,7 @@ Return a plain string. The table styles it, and `null` shows a dash.
 | Generic Webhook | `POST webhook`, the URL is a secret and never reaches the browser |
 | Gotify | `https://gotify.example.com` |
 | ntfy | `https://ntfy.sh/my-topic` |
+| Pushover | `All devices` or `Devices iphone` |
 | Telegram | `Chat 123456789` |
 | Twilio SMS | `+1234... → +5678...` |
 | Email | `from@... → to@...` |

@@ -112,6 +112,11 @@ export interface DumpState {
     bytes: number | null;
     startedAt: string | null;
     endedAt: string | null;
+    /**
+     * The fetch of a dump the engine wrote on its server first, like a SQL Server .bak, with the
+     * size it has there. While it is set, `bytes` counts what has arrived of `total`.
+     */
+    transfer?: { total: number; startedAt: string } | null;
 }
 
 export interface RunnerContext {
@@ -173,6 +178,11 @@ export interface RunnerContext {
      * to download the archive itself.
      */
     indexFile?: string;
+    /**
+     * SHA-256 and MD5 of the archive at `tempFile`, taken while it was written. The upload uses
+     * them instead of reading the archive once more, see `createArchive`.
+     */
+    archiveChecksums?: { sha256: string; md5: string };
     /**
      * Incremental chain decision for this run, set only for jobs with directory sources.
      * Determines the remote directory and the archive's `full-`/`inc-` prefix, and is

@@ -4,7 +4,7 @@ import { DEFAULT_S3_UPLOAD_TUNING, type AdapterDefinition } from "./shared";
 import { STORAGE_ROLES } from "@/lib/core/storage-roles";
 import {
     MySQLSchema, MariaDBSchema, PostgresSchema, MongoDBSchema,
-    SQLiteSchema, MSSQLSchema, AzureSQLSchema, RedisSchema, FirebirdSchema,
+    SQLiteSchema, MSSQLSchema, AzureSQLSchema, RedisSchema, FirebirdSchema, CloudflareD1Schema,
 } from "./database";
 import {
     LocalStorageSchema, S3GenericSchema, S3AWSSchema, S3R2Schema, S3HetznerSchema,
@@ -13,7 +13,7 @@ import {
 } from "./storage";
 import {
     DiscordSchema, SlackSchema, TeamsSchema, GenericWebhookSchema,
-    GotifySchema, NtfySchema, TelegramSchema, TwilioSmsSchema, EmailSchema,
+    GotifySchema, NtfySchema, PushoverSchema, TelegramSchema, TwilioSmsSchema, EmailSchema,
 } from "./notification";
 
 // Re-export everything for backward compatibility
@@ -33,6 +33,7 @@ export const ADAPTER_DEFINITIONS: AdapterDefinition[] = [
     { id: "redis", type: "database", group: "Key value", name: "Redis", sharesSingleDatabases: false, configSchema: RedisSchema },
     { id: "valkey", type: "database", group: "Key value", name: "Valkey", sharesSingleDatabases: false, configSchema: RedisSchema },
     { id: "firebird", type: "database", group: "Relational", name: "Firebird", beta: true, sharesSingleDatabases: true, customerRestores: false, configSchema: FirebirdSchema },
+    { id: "cloudflare-d1", type: "database", group: "Relational", name: "Cloudflare D1", beta: true, sharesSingleDatabases: true, customerRestores: false, configSchema: CloudflareD1Schema },
 
     { id: "local-filesystem", type: "storage", group: "Local", name: "Local Filesystem", configSchema: LocalStorageSchema },
     {
@@ -119,6 +120,7 @@ export const ADAPTER_DEFINITIONS: AdapterDefinition[] = [
     { id: "generic-webhook", type: "notification", group: "Webhook", name: "Generic Webhook", configSchema: GenericWebhookSchema },
     { id: "gotify", type: "notification", group: "Push", name: "Gotify", configSchema: GotifySchema },
     { id: "ntfy", type: "notification", group: "Push", name: "ntfy", configSchema: NtfySchema },
+    { id: "pushover", type: "notification", group: "Push", name: "Pushover", configSchema: PushoverSchema },
     { id: "telegram", type: "notification", group: "Chat", name: "Telegram", configSchema: TelegramSchema },
     { id: "twilio-sms", type: "notification", group: "Email and SMS", name: "SMS (Twilio)", configSchema: TwilioSmsSchema },
     { id: "email", type: "notification", group: "Email and SMS", name: "Email (SMTP)", configSchema: EmailSchema },

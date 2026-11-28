@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
         checkPermissionWithContext(ctx, requiredPermission);
         // A config of a form runs in one tenant, All tenants belongs to none.
         tenantOf(ctx);
-        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) assertMayApplySavedLogin(ctx, adapterId);
+        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [primaryCredentialId, sshCredentialId]);
         // The secrets of the destination of the configuration backup never go to a host of the form.
         const locked = await storedSecretsRefusal(ctx, configId) ?? await savedLoginRefusal(ctx, primaryCredentialId, sshCredentialId);
         if (locked) return locked;

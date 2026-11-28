@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json();
-        const { config, adapterId, sshCredentialId } = body as { config: Record<string, any>; adapterId?: string; sshCredentialId?: string | null };
+        const { config, adapterId, sshCredentialId, configId } = body as { config: Record<string, any>; adapterId?: string; sshCredentialId?: string | null; configId?: unknown };
 
         // The config of a form opens SSH to any host with the login it names, and for SQL Server
         // writes a probe file there. So it is for someone who may change connections of its kind,
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
         // profile do not need to include these fields inline.
         let resolvedConfig = { ...config };
         if (adapterId && sshCredentialId) {
-            assertMayApplySavedLogin(ctx, adapterId);
+            await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [sshCredentialId]);
             // The logins of the destination of the configuration backup never sign in to a host of the form.
             const locked = await savedLoginRefusal(ctx, sshCredentialId);
             if (locked) return locked;

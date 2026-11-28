@@ -73,7 +73,7 @@
     "q1": "Was passiert, wenn DBackup nicht mehr verfügbar ist? Kann ich trotzdem wiederherstellen?",
     "a1": "Ja. Jedes Backup ist ein normaler Datenbank-Dump, verschlüsselt mit dem offenen AES-256-GCM. Mit dem Schlüssel aus Ihrem Recovery Kit und einem eigenständigen Node.js-Skript entschlüsseln Sie es und stellen es wieder her, ganz ohne laufendes DBackup.",
     "q2": "Welche Datenbanken werden unterstützt?",
-    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
+    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta), Cloudflare D1 (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
     "q3": "Kann DBackup auch Dateien und Ordner sichern, nicht nur Datenbanken?",
     "a3": "Ja. Jeder Speicher-Adapter kann als Verzeichnisquelle dienen: lokale Pfade, SFTP, SMB, FTP, WebDAV, S3, Google Drive, Dropbox, OneDrive, rsync über SSH oder Docker-Volumes, gelesen über den Daemon. Dateien und Datenbanken können sich einen Job teilen, sodass der Dump und das zugehörige Datenverzeichnis im selben Archiv und im selben Wiederherstellungspunkt landen. Einen Agenten müssen Sie nicht installieren, DBackup liest, was diese Protokolle erreichen. Dieses agentenlose Design ist zugleich seine Grenze. Ein vollständiger Lauf holt den Verzeichnisbaum auf den DBackup-Host und legt ihn dort vor dem Packen ab. Er braucht also etwa die doppelte Quellgröße an freiem Speicher, und jedes Byte geht zweimal über das Netzwerk. Gebaut ist es für die Dateien der Anwendungen, deren Datenbanken Sie ohnehin sichern, nicht für große Medienbibliotheken. Dafür laufen restic oder Borg direkt auf dem Rechner und sind das bessere Werkzeug.",
     "q4": "Kann DBackup Docker-Volumes sichern?",
@@ -141,10 +141,6 @@
   },
   "roadmap": {
     "items": {
-      "tenants": {
-        "title": "Mandanten für MSPs",
-        "description": "Eine Instanz für viele Kunden, jeder mit eigenen Verbindungen, Jobs, Backups, Schlüsseln, Personen und Audit-Log. Plattformgruppen für das Team des MSP, Einladungslinks, Anmeldeanbieter pro Mandant, einzelne Datenbanken eines geteilten Servers für ihren Kunden, geteilte Speicherziele und Kanäle sowie eine Sperre des lokalen Netzwerks pro Mandant."
-      },
       "dbackup-agent": {
         "title": "DBackup Agent",
         "description": "Ein kleiner Container auf dem Zielhost, mit dem DBackup spricht, statt eine SSH-Sitzung zu öffnen, für Hosts, auf denen SSH-Zugang nicht infrage kommt. Dumps strömen weiterhin zu DBackup zurück und werden dort komprimiert und verschlüsselt. So verlassen der Schlüssel und die Zugangsdaten zum Speicher DBackup nie."
@@ -235,6 +231,14 @@
       }
     },
     "shipped": {
+      "cloudflare-d1-and-pushover": {
+        "title": "Cloudflare D1 und Pushover",
+        "description": "Cloudflare D1 kommt zu den Quellen dazu und wird über die API des Kontos mit einem API-Token gesichert und wiederhergestellt, ohne etwas zu installieren. Pushover sendet Push-Meldungen mit einer eigenen Priorität für Fehler, Backups bilden die Prüfsummen ihres Archivs schon beim Schreiben, und Verzeichnisquellen auf einem schreibgeschützten Mount bleiben online."
+      },
+      "multi-tenancy-for-msps": {
+        "title": "Mandanten für MSPs",
+        "description": "Eine Instanz für viele Kunden, jeder mit eigenen Verbindungen, Jobs, Backups, Schlüsseln, Personen und Audit-Log, dazu Plattformgruppen für das Team des MSP. Einzelne Datenbanken eines geteilten Servers lassen sich ihrem Kunden geben, SSH-Verbindungen pinnen den Host-Schlüssel des Servers, und PostgreSQL 19 wird unterstützt."
+      },
       "redesigned-interface": {
         "title": "Neu gestaltete Oberfläche",
         "description": "Jede Seite ist in einem neuen Design neu gebaut, das auch auf Handys und Tablets funktioniert, mit einer Suche über alle Jobs, Verbindungen, Backups und Läufe. Neue Seiten für die Backups, die Datenbanken und den Verlauf jedes Laufs, ein Quick Setup, das das erste Backup an einem Ort einrichtet, und Benachrichtigungs-E-Mails im selben Look."
@@ -376,7 +380,7 @@
   "hero": {
     "intro": "Einleitung",
     "new": "Neu",
-    "news": "Version 4.0, mit neu gestalteter Oberfläche",
+    "news": "Version {version} mit {title}",
     "backupsFor": "Backups für",
     "line2": "und die Dateien, die dazugehören.",
     "lead": "Selbst gehostete Backup-Automatisierung mit Verschlüsselung, Kompression und Aufbewahrungsregeln. Ein Docker-Image, kein Agent, kein Lock-in.",
@@ -647,6 +651,10 @@
         "versions": "Einzeldatenbank, Pool für elastische Datenbanken",
         "text": "Ein BACPAC-Export per SqlPackage. Eine Wiederherstellung ersetzt die Zieldatenbank."
       },
+      "cloudflare-d1": {
+        "versions": "Jede D1-Datenbank eines Accounts",
+        "text": "Der SQL-Export von Cloudflare über die API, mit einem API-Token und ohne Installation. Eine Wiederherstellung ersetzt die Tabellen und behält die ID der Datenbank."
+      },
       "firebird": {
         "versions": "Versionen 3, 4 und 5",
         "text": "Backups mit gbak, wiederhergestellt über Aliase, die Sie auf dem Server einrichten."
@@ -673,6 +681,7 @@
       "telegram": "Bot-API",
       "gotify": "Selbst gehosteter Push",
       "ntfy": "Push, selbst gehostet oder öffentlich",
+      "pushover": "Push, der Sie weckt",
       "generic-webhook": "Jeder HTTP-Endpunkt",
       "twilio-sms": "SMS",
       "email": "Ihr Mailserver"

@@ -225,7 +225,7 @@ export function ConnectionForm({
                                         <TabsContent key={section.id} value={section.id} forceMount className="space-y-5 p-5 data-[state=inactive]:hidden">
                                             <SectionHeading
                                                 section={section}
-                                                action={<SectionAction id={section.id} adapter={adapter} sshCredentialId={connection.sshCredentialId} />}
+                                                action={<SectionAction id={section.id} adapter={adapter} sshCredentialId={connection.sshCredentialId} configId={sectionProps.configId} />}
                                             />
                                             <Section id={section.id} keys={section.keys} {...sectionProps} />
                                         </TabsContent>

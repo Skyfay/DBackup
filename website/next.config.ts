@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "export",
+  // `next dev` would write an AGENTS.md for coding assistants, see `CLAUDE.md` instead.
+  agentRules: false,
   images: {
     unoptimized: true,
   },

@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json();
-        const { adapterId, config, primaryCredentialId, sshCredentialId } = body;
+        const { adapterId, config, configId, primaryCredentialId, sshCredentialId } = body;
 
         if (!adapterId || !config) {
             return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         // The config of a form reaches a server of the caller's choosing, so it is for someone who
         // may change connections of its kind, in one tenant, never All tenants.
         assertMayReadFormConfig(ctx, adapterId);
-        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) assertMayApplySavedLogin(ctx, adapterId);
+        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [primaryCredentialId, sshCredentialId]);
         // The logins of the destination of the configuration backup never sign in to a host of the form.
         const locked = await savedLoginRefusal(ctx, primaryCredentialId, sshCredentialId);
         if (locked) return locked;

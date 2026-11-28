@@ -11,6 +11,7 @@ import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 import { logger } from "@/lib/logging/logger";
 import { permissionRefusal } from "@/lib/server/permission-refusal";
 import { savedLoginRefusal } from "@/lib/server/config-backup-target-guard";
+import { assertMayUseSavedLogins } from "@/lib/auth/saved-login-access";
 import { wrapError, ValidationError, NotFoundError, ConflictError } from "@/lib/logging/errors";
 import { registerAdapters } from "@/lib/adapters";
 import { createAdapter } from "@/services/adapters/adapter-create";
@@ -105,6 +106,8 @@ export async function POST(req: NextRequest) {
         // A new connection never signs in with the logins of the destination of the configuration backup.
         const locked = await savedLoginRefusal(ctx, primaryCredentialId, sshCredentialId);
         if (locked) return locked;
+        // Nor with a saved login of connections of another kind the caller may not change.
+        await assertMayUseSavedLogins(ctx, [primaryCredentialId, sshCredentialId]);
 
         let newAdapter;
         try {

@@ -60,6 +60,19 @@ describe("a database source", () => {
     });
 });
 
+describe("a Cloudflare D1 source", () => {
+    const account = "0123456789abcdef0123456789abcdef";
+    const stored = { accountId: account, token: "cf-token" };
+
+    it("keeps its token for the same account, also written in capitals", () => {
+        expect(merge("cloudflare-d1", { accountId: account.toUpperCase(), checkValues: false }, stored).token).toBe("cf-token");
+    });
+
+    it("never sends the saved token to another account, which the fixed API host alone does not tell apart", () => {
+        refused("cloudflare-d1", { accountId: "fedcba9876543210fedcba9876543210" }, stored, LOGIN_FOR_NEW_ADDRESS);
+    });
+});
+
 describe("a source over SSH", () => {
     const stored = {
         host: "127.0.0.1", port: 3306, password: "db-pw",
@@ -138,7 +151,8 @@ describe("a notification channel", () => {
         expect(merge("gotify", { serverUrl: "https://push.example.com", priority: 8 }, { serverUrl: "https://push.example.com", appToken: "tok" }).appToken).toBe("tok");
     });
 
-    it("keeps the tokens of Telegram and Twilio, whose endpoint the adapter fixes", () => {
+    it("keeps the tokens of Telegram, Twilio and Pushover, whose endpoint the adapter fixes", () => {
+        expect(merge("pushover", { device: "phone" }, { appToken: "tok", userKey: "u" })).toMatchObject({ appToken: "tok", userKey: "u" });
         expect(merge("telegram", { chatId: "42" }, { chatId: "1", botToken: "bot" }).botToken).toBe("bot");
         expect(merge("twilio-sms", { from: "+1", to: "+2" }, { from: "+1", to: "+3", accountSid: "AC", authToken: "tok" })).toMatchObject({ accountSid: "AC", authToken: "tok" });
     });

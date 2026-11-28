@@ -46,7 +46,7 @@ features:
     details: Cron-based job scheduling with reusable Retention Policy Templates (GFS), Naming Templates with date/time tokens, and Schedule Presets for consistent job configuration.
   - icon: 🔔
     title: Notifications
-    details: 9 notification adapters including Discord, Slack, Teams, Telegram, Gotify, ntfy, Webhook, SMS, and Email (SMTP).
+    details: 10 notification adapters including Discord, Slack, Teams, Telegram, Gotify, ntfy, Pushover, Webhook, SMS, and Email (SMTP).
   - icon: 🔄
     title: Restore
     details: Restore a whole backup, a single database, a folder, or a single file - fetching just that file's bytes instead of the whole archive. Supports database remapping and standalone offline recovery.
@@ -189,6 +189,7 @@ Every storage adapter can also be a **directory source**, and one backend exists
 | **Microsoft Teams** | Adaptive Card notifications via Power Automate webhooks |
 | **Gotify** | Self-hosted push notifications with priority levels |
 | **ntfy** | Topic-based push notifications (self-hosted or ntfy.sh) |
+| **Pushover** | Hosted push notifications with emergency alerts |
 | **Generic Webhook** | JSON payloads to any HTTP endpoint (PagerDuty, etc.) |
 | **Telegram** | Bot API push notifications to chats, groups, and channels |
 | **SMS (Twilio)** | SMS text message alerts via Twilio API |

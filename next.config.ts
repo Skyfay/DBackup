@@ -32,6 +32,8 @@ const PROXY_BODY_BYTES = CONFIG_UPLOAD_MAX_BYTES + 1024 * 1024;
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // `next dev` would write an AGENTS.md for coding assistants into every checkout, see `CLAUDE.md` instead.
+  agentRules: false,
   allowedDevOrigins: devOrigins(),
   experimental: {
     proxyClientMaxBodySize: PROXY_BODY_BYTES,

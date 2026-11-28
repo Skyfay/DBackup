@@ -23,6 +23,7 @@ export const DB_FORMAT_BY_ADAPTER: Record<string, DumpFormat> = {
     firebird: "fbk",
     mssql: "bak",
     "azure-sql": "bacpac",
+    "cloudflare-d1": "sql",
     redis: "rdb",
     valkey: "rdb",
     sqlite: "sqlite",
@@ -201,7 +202,11 @@ export async function dumpDatabases(ctx: RunnerContext, workDir: string): Promis
                     dbName,
                     dest,
                     host,
-                    (msg, level, type, details) => ctx.log(msg, level, type, details)
+                    (msg, level, type, details) => ctx.log(msg, level, type, details),
+                    (total) => {
+                        dump.transfer = { total, startedAt: new Date().toISOString() };
+                        report();
+                    }
                 );
             } catch (error) {
                 dump.state = "failed";

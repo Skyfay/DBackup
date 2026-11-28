@@ -10,6 +10,7 @@ import { withoutBinaryPaths } from "@/lib/adapters/config-resolver";
 import { requestRefusal } from "@/lib/server/permission-refusal";
 import { savedLoginRefusal, storedSecretsRefusal } from "@/lib/server/config-backup-target-guard";
 import { testConnection } from "@/services/adapters/connection-test";
+import { isStorageRole } from "@/lib/core/storage-roles";
 import { connectionName } from "@/services/adapters/adapter-audit";
 import { auditService } from "@/services/audit-service";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json();
-        const { adapterId, config, configId, primaryCredentialId, sshCredentialId } = body;
+        const { adapterId, config, configId, primaryCredentialId, sshCredentialId, storageRole } = body;
 
         if (!adapterId || !config) {
             return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
         }
         checkPermissionWithContext(ctx, requiredPermission);
         tenantOf(ctx);
-        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) assertMayApplySavedLogin(ctx, adapterId);
+        if (namesSavedLogin(primaryCredentialId, sshCredentialId)) await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [primaryCredentialId, sshCredentialId]);
         // The secrets of the destination of the configuration backup never go to a host of the form.
         const locked = await storedSecretsRefusal(ctx, configId) ?? await savedLoginRefusal(ctx, primaryCredentialId, sshCredentialId);
         if (locked) return locked;
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
             configId: savedId,
             primaryCredentialId,
             sshCredentialId,
+            storageRole: isStorageRole(storageRole) ? storageRole : undefined,
         });
         if (!outcome.ok) {
             return outcome.reason === "adapter-missing"

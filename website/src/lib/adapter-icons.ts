@@ -35,6 +35,7 @@ import emailIcon from "@iconify-icons/mdi/email";
 import webhookIcon from "@iconify-icons/mdi/webhook";
 import bellRingIcon from "@iconify-icons/mdi/bell-ring";
 import messageTextIcon from "@iconify-icons/mdi/message-text";
+import bellAlertIcon from "@iconify-icons/mdi/bell-alert";
 import cellphoneMessageIcon from "@iconify-icons/mdi/cellphone-message";
 import discIcon from "@iconify-icons/mdi/disc";
 
@@ -65,6 +66,7 @@ const ADAPTER_ICON_MAP: Record<string, IconifyIcon> = {
   valkey: valkeyIcon,
   mssql: mssqlIcon,
   "azure-sql": azureIcon,
+  "cloudflare-d1": cloudflareIcon,
   firebird: firebirdIcon,
   // Storage
   "local-filesystem": harddiskIcon,
@@ -88,6 +90,7 @@ const ADAPTER_ICON_MAP: Record<string, IconifyIcon> = {
   "generic-webhook": webhookIcon,
   gotify: bellRingIcon,
   ntfy: messageTextIcon,
+  pushover: bellAlertIcon,
   telegram: telegramIcon,
   "twilio-sms": cellphoneMessageIcon,
   email: emailIcon,

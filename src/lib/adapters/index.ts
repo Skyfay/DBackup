@@ -6,6 +6,7 @@ import { MongoDBAdapter } from "./database/mongodb";
 import { SQLiteAdapter } from "./database/sqlite";
 import { MSSQLAdapter } from "./database/mssql";
 import { AzureSQLAdapter } from "./database/azure-sql";
+import { CloudflareD1Adapter } from "./database/cloudflare-d1";
 import { RedisAdapter } from "./database/redis";
 import { ValkeyAdapter } from "./database/valkey";
 import { FirebirdAdapter } from "./database/firebird";
@@ -30,6 +31,7 @@ import { TeamsAdapter } from "./notification/teams";
 import { GenericWebhookAdapter } from "./notification/generic-webhook";
 import { GotifyAdapter } from "./notification/gotify";
 import { NtfyAdapter } from "./notification/ntfy";
+import { PushoverAdapter } from "./notification/pushover";
 import { TelegramAdapter } from "./notification/telegram";
 import { TwilioSmsAdapter } from "./notification/twilio-sms";
 import { EmailAdapter } from "./notification/email";
@@ -55,6 +57,8 @@ export function registerAdapters() {
     registry.register(SQLiteAdapter);
     registry.register(MSSQLAdapter);
     registry.register(AzureSQLAdapter);
+    // Reaches only the fixed API of Cloudflare, so there is no host of the customer to pin.
+    registry.register(CloudflareD1Adapter);
     registry.register(withPinnedDatabaseHost(RedisAdapter));
     registry.register(withPinnedDatabaseHost(ValkeyAdapter));
     registry.register(withPinnedDatabaseHost(FirebirdAdapter));
@@ -82,6 +86,7 @@ export function registerAdapters() {
     registry.register(GenericWebhookAdapter);
     registry.register(GotifyAdapter);
     registry.register(NtfyAdapter);
+    registry.register(PushoverAdapter);
     registry.register(TelegramAdapter);
     registry.register(TwilioSmsAdapter);
     registry.register(EmailAdapter);

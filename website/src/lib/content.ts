@@ -41,6 +41,7 @@ export const DATABASES: AdapterItem[] = [
   { id: "valkey", label: "Valkey" },
   { id: "mssql", label: "Microsoft SQL Server" },
   { id: "azure-sql", label: "Azure SQL Database", beta: true },
+  { id: "cloudflare-d1", label: "Cloudflare D1", beta: true },
   { id: "firebird", label: "Firebird", beta: true },
 ];
 
@@ -71,6 +72,7 @@ export const NOTIFICATION_CHANNELS: AdapterItem[] = [
   { id: "telegram", label: "Telegram" },
   { id: "gotify", label: "Gotify" },
   { id: "ntfy", label: "ntfy" },
+  { id: "pushover", label: "Pushover" },
   { id: "generic-webhook", label: "Webhook" },
   { id: "twilio-sms", label: "SMS (Twilio)" },
   { id: "email", label: "Email (SMTP)", labelKey: "adapters.email" },

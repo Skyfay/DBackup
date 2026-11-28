@@ -4,6 +4,7 @@ import type { AdapterCredentialRequirements } from "./credentials";
 import type { ExecutionHost, TransportResolver } from "@/lib/transport/types";
 import type { NotificationPayload } from "@/lib/notifications/types";
 import type { NotificationBrand } from "@/lib/notifications/brand";
+import type { StorageRole } from "./storage-roles";
 
 /**
  * Base configuration type for adapters.
@@ -228,8 +229,17 @@ export interface BaseAdapter {
      * Optional lightweight connectivity check that verifies reachability without writing any files.
      * Used by the periodic health check (every minute) to avoid creating test files that accumulate
      * under S3 governance/retention policies. Falls back to test() when not implemented.
+     *
+     * `context.role` names the role of a storage connection. A directory source is only ever
+     * read, so a check that would also ask for write access asks for read access alone there.
      */
-    ping?: (config: AdapterConfig, host?: ExecutionHost) => Promise<{ success: boolean; message: string }>;
+    ping?: (config: AdapterConfig, host?: ExecutionHost, context?: ConnectivityContext) => Promise<{ success: boolean; message: string }>;
+}
+
+/** What a connectivity check knows about the connection beyond its config. */
+export interface ConnectivityContext {
+    /** The role of a storage connection, see `STORAGE_ROLES`. Left out means a destination. */
+    role?: StorageRole;
 }
 
 export type BackupResult = {
@@ -330,13 +340,18 @@ export interface DatabaseAdapter extends BaseAdapter {
      * Dumps a single named database to a plain local file, without any TAR/manifest
      * wrapping. Every backup is a seekable archive holding one entry per database, and this
      * is how each entry is produced. Throws on failure.
+     *
+     * An adapter whose engine writes the dump on the server first, like SQL Server, calls
+     * `onTransfer` with the size of that file when it starts to fetch it to `destinationPath`.
+     * The run then shows the transfer against that size, not the finished work of the engine.
      */
     dumpOne?(
         config: AdapterConfig,
         dbName: string,
         destinationPath: string,
         host: ExecutionHost,
-        onLog?: (msg: string, level?: LogLevel, type?: LogType, details?: string) => void
+        onLog?: (msg: string, level?: LogLevel, type?: LogType, details?: string) => void,
+        onTransfer?: (totalBytes: number) => void
     ): Promise<{ size: number }>;
 
     /**

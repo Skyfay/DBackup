@@ -73,7 +73,7 @@
     "q1": "What happens if DBackup becomes unavailable - can I still restore?",
     "a1": "Yes. Every backup is a standard database dump encrypted with open AES-256-GCM. With the key from your Recovery Kit and a standalone Node.js script, you can decrypt and restore without DBackup running at all.",
     "q2": "Which databases are supported?",
-    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (beta), and Firebird (beta), with more engines added regularly. <all>See every integration</all>.",
+    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (beta), Cloudflare D1 (beta), and Firebird (beta), with more engines added regularly. <all>See every integration</all>.",
     "q3": "Can DBackup back up files and folders, not just databases?",
     "a3": "Yes. Any storage adapter can serve as a directory source - local paths, SFTP, SMB, FTP, WebDAV, S3, Google Drive, Dropbox, OneDrive, rsync over SSH, or Docker volumes read through the daemon. Files and databases can share one job, so the dump and the data directory that belongs to it land in the same archive and the same restore point. There is no agent to install: DBackup reads whatever those protocols reach. That agentless design is also its limit - a full run pulls the tree to the DBackup host and stages it there before packing, so it wants roughly twice the source size in free space and every byte crosses the network twice. It is built for the files that belong to the applications you already back up databases for, not for bulk media libraries; for those, restic or Borg run on the machine itself and are the better tool.",
     "q4": "Can DBackup back up Docker volumes?",
@@ -141,10 +141,6 @@
   },
   "roadmap": {
     "items": {
-      "tenants": {
-        "title": "Tenants for MSPs",
-        "description": "One instance for many customers, each with its own connections, jobs, backups, keys, people and audit log. Platform groups for the team of the MSP, invitation links, sign-in providers per tenant, single databases of a shared server given to their customer, shared destinations and channels, and a block of the local network per tenant."
-      },
       "dbackup-agent": {
         "title": "DBackup Agent",
         "description": "A small container on the target host that DBackup talks to instead of opening an SSH session, for hosts where SSH access is not an option. Dumps still stream back to DBackup for compression and encryption, so the encryption key and the storage credentials never leave it."
@@ -235,6 +231,14 @@
       }
     },
     "shipped": {
+      "cloudflare-d1-and-pushover": {
+        "title": "Cloudflare D1 and Pushover",
+        "description": "Cloudflare D1 joins the sources, backed up and restored through the API of the account with an API token and nothing to install. Pushover sends push alerts with a priority for failures, backups take the checksums of their archive while they write it, and directory sources on a read-only mount stay online."
+      },
+      "multi-tenancy-for-msps": {
+        "title": "Multi-Tenancy for MSPs",
+        "description": "One instance for many customers, each with its own connections, jobs, backups, keys, people and audit log, plus platform groups for the team of the MSP. Single databases of a shared server can be given to their customer, SSH connections pin the host key of the server, and PostgreSQL 19 is supported."
+      },
       "redesigned-interface": {
         "title": "Redesigned Interface",
         "description": "Every page is rebuilt in a new design that also works on phones and tablets, with a search across all jobs, connections, backups and runs. New pages for the backups, the databases and the history of each run, a Quick Setup that adds the first backup in one place, and notification emails in the same look."
@@ -376,7 +380,7 @@
   "hero": {
     "intro": "Intro",
     "new": "New",
-    "news": "Version 4.0, with a redesigned interface",
+    "news": "Version {version} with {title}",
     "backupsFor": "Backups for",
     "line2": "and the files that belong to them.",
     "lead": "Self-hosted backup automation with encryption, compression and smart retention. One Docker image, no agent, no lock-in.",
@@ -647,6 +651,10 @@
         "versions": "Single database, elastic pool",
         "text": "A BACPAC export through SqlPackage. A restore replaces the target database."
       },
+      "cloudflare-d1": {
+        "versions": "Every D1 database of an account",
+        "text": "The SQL export of Cloudflare through its API, with an API token and nothing to install. A restore replaces the tables and keeps the database ID."
+      },
       "firebird": {
         "versions": "Versions 3, 4 and 5",
         "text": "Backups with gbak, restored through aliases you set up on the server."
@@ -673,6 +681,7 @@
       "telegram": "Bot API",
       "gotify": "Self-hosted push",
       "ntfy": "Push, self-hosted or public",
+      "pushover": "Push that wakes you up",
       "generic-webhook": "Any HTTP endpoint",
       "twilio-sms": "Text message",
       "email": "Your mail server"

@@ -112,6 +112,7 @@ export default defineConfig({
             { text: 'SQLite', link: '/user-guide/sources/sqlite' },
             { text: 'Microsoft SQL Server', link: '/user-guide/sources/mssql' },
             { text: 'Azure SQL Database', link: '/user-guide/sources/azure-sql' },
+            { text: 'Cloudflare D1', link: '/user-guide/sources/cloudflare-d1' },
             { text: 'Firebird', link: '/user-guide/sources/firebird' }
           ]
         },
@@ -152,6 +153,7 @@ export default defineConfig({
             { text: 'Microsoft Teams', link: '/user-guide/notifications/teams' },
             { text: 'Gotify', link: '/user-guide/notifications/gotify' },
             { text: 'ntfy', link: '/user-guide/notifications/ntfy' },
+            { text: 'Pushover', link: '/user-guide/notifications/pushover' },
             { text: 'Generic Webhook', link: '/user-guide/notifications/generic-webhook' },
             { text: 'Telegram', link: '/user-guide/notifications/telegram' },
             { text: 'SMS (Twilio)', link: '/user-guide/notifications/twilio-sms' },

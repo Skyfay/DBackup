@@ -10,6 +10,7 @@ import { utils } from "ssh2";
 import { buildConnectConfig } from "@/lib/transport/ssh-connection";
 import { unlockedPrivateKey } from "@/lib/transport/unlocked-key";
 import { connectSFTP } from "@/lib/adapters/storage/sftp";
+import { fullEd25519Pair } from "./ed25519-pair";
 
 const sftpLogins = vi.hoisted(() => [] as Record<string, unknown>[]);
 vi.mock("ssh2-sftp-client", () => ({
@@ -29,7 +30,10 @@ const publicOf = (key: string, passphrase?: string) => {
 };
 
 describe.each(["ed25519", "ecdsa", "rsa"] as const)("an encrypted %s key", (type) => {
-    const pair = utils.generateKeyPairSync(type, { bits: type === "rsa" ? 2048 : type === "ecdsa" ? 256 : undefined, passphrase: "dummy-pass", rounds: 16, cipher: "aes256-ctr" } as never);
+    const encrypted = { passphrase: "dummy-pass", rounds: 16, cipher: "aes256-ctr" };
+    const pair = type === "ed25519"
+        ? fullEd25519Pair(encrypted)
+        : utils.generateKeyPairSync(type, { bits: type === "rsa" ? 2048 : 256, ...encrypted } as never);
 
     it("unlocks to a key ssh2 reads without a passphrase, with the same public half", () => {
         const plain = unlockedPrivateKey(pair.private, "dummy-pass");
@@ -66,7 +70,7 @@ describe.each(["ed25519", "ecdsa", "rsa"] as const)("an encrypted %s key", (type
 
 describe("a key with the wrong passphrase", () => {
     it("is left to ssh2 as it is, which then says what is wrong", () => {
-        const pair = utils.generateKeyPairSync("ed25519", { passphrase: "right", rounds: 16, cipher: "aes256-ctr" } as never);
+        const pair = fullEd25519Pair({ passphrase: "right", rounds: 16, cipher: "aes256-ctr" });
 
         expect(unlockedPrivateKey(pair.private, "wrong")).toBeNull();
         const config = buildConnectConfig({ host: "example.test", port: 22, username: "backup", authType: "privateKey", privateKey: pair.private, passphrase: "wrong" } as never);

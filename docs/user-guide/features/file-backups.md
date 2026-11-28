@@ -61,6 +61,11 @@ paid for it.
 3. Optionally attach [Exclude Pattern Presets](/user-guide/features/templates) to skip
    caches, logs or anything else you do not want stored.
 
+A directory source is only ever read, so it may be mounted or shared read-only, like a Docker
+volume mounted with `:ro` or a login without write access. **Test connection** and the health
+check of a source ask for read access alone and write no test file, while a destination is
+still checked for write access.
+
 ## Which adapters can do what
 
 **Every storage adapter can be a directory source**, and

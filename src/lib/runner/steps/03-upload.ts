@@ -140,9 +140,12 @@ export async function stepUpload(ctx: RunnerContext) {
         }
     }
 
-    // --- CHECKSUM CALCULATION (SHA-256 + MD5 in single stream pass) ---
-    ctx.log("Calculating checksums...");
-    const { sha256: checksum, md5: checksumMd5 } = await calculateFileChecksums(ctx.tempFile);
+    // --- CHECKSUMS ---
+    // The archive writer took them while it wrote the file. Only a file the pipeline above
+    // rewrote, or one written without them, is read once more for them.
+    const written = transformStreams.length === 0 ? ctx.archiveChecksums : undefined;
+    ctx.log(written ? "Checksums taken while the archive was written" : "Calculating checksums...");
+    const { sha256: checksum, md5: checksumMd5 } = written ?? await calculateFileChecksums(ctx.tempFile);
     ctx.log(`SHA-256: ${checksum}`);
     ctx.log(`MD5:     ${checksumMd5}`);
 

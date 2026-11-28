@@ -141,10 +141,6 @@
   },
   "roadmap": {
     "items": {
-      "tenants": {
-        "title": "Mandanten für MSPs",
-        "description": "Eine Instanz für viele Kunden, jeder mit eigenen Verbindungen, Jobs, Backups, Schlüsseln, Personen und Audit-Log. Plattformgruppen für das Team des MSP, Einladungslinks, Anmeldeanbieter pro Mandant, einzelne Datenbanken eines geteilten Servers für ihren Kunden, geteilte Speicherziele und Kanäle sowie eine Sperre des lokalen Netzwerks pro Mandant."
-      },
       "dbackup-agent": {
         "title": "DBackup Agent",
         "description": "Ein kleiner Container auf dem Zielhost, mit dem DBackup spricht, statt eine SSH-Sitzung zu öffnen, für Hosts, auf denen SSH-Zugang nicht infrage kommt. Dumps strömen weiterhin zu DBackup zurück und werden dort komprimiert und verschlüsselt. So verlassen der Schlüssel und die Zugangsdaten zum Speicher DBackup nie."
@@ -235,6 +231,10 @@
       }
     },
     "shipped": {
+      "multi-tenancy-for-msps": {
+        "title": "Mandanten für MSPs",
+        "description": "Eine Instanz für viele Kunden, jeder mit eigenen Verbindungen, Jobs, Backups, Schlüsseln, Personen und Audit-Log, dazu Plattformgruppen für das Team des MSP. Einzelne Datenbanken eines geteilten Servers lassen sich ihrem Kunden geben, SSH-Verbindungen pinnen den Host-Schlüssel des Servers, und PostgreSQL 19 wird unterstützt."
+      },
       "redesigned-interface": {
         "title": "Neu gestaltete Oberfläche",
         "description": "Jede Seite ist in einem neuen Design neu gebaut, das auch auf Handys und Tablets funktioniert, mit einer Suche über alle Jobs, Verbindungen, Backups und Läufe. Neue Seiten für die Backups, die Datenbanken und den Verlauf jedes Laufs, ein Quick Setup, das das erste Backup an einem Ort einrichtet, und Benachrichtigungs-E-Mails im selben Look."
@@ -376,7 +376,7 @@
   "hero": {
     "intro": "Einleitung",
     "new": "Neu",
-    "news": "Version 4.0, mit neu gestalteter Oberfläche",
+    "news": "Version {version} mit {title}",
     "backupsFor": "Backups für",
     "line2": "und die Dateien, die dazugehören.",
     "lead": "Selbst gehostete Backup-Automatisierung mit Verschlüsselung, Kompression und Aufbewahrungsregeln. Ein Docker-Image, kein Agent, kein Lock-in.",

@@ -56,6 +56,10 @@ A post page takes the color of its `tone` through `data-post-tone` and the `--po
 
 Every fact on these pages comes from the code of the adapter, never from the docs alone, which lag behind in places. A version range the code does not check is written as the range the docs support, next to the versions the `core` profile of the dev lab runs, from `DATABASES` in `lab/src/catalog.ts`. A new page gets its slug, its data, its messages in both languages and its slug in `databases` of the posts that talk about it. The footer, the sitemap and the answer on the supported databases on the home page pick it up from `DATABASE_SLUGS`, the answer through a tag named after the slug.
 
+## Releases
+
+A minor or major release adds its entry at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts`, with `changelogAnchor` set to the anchor of its heading in `docs/changelog.md` and its text under `roadmap.shipped.<slug>` in both message files. The roadmap, the latest version in the menu and the New pill on the home page all read that list. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` fails until the entry exists and names the anchor to use. The site deploys from `main`, so the entry belongs in the release itself.
+
 ## SEO
 
 `pageMetadata()` in `src/lib/seo.ts` sets the title, the description, the canonical, the hreflang alternates and the social cards of a page, and every page builds its metadata with it. The cards are route handlers at `og.png` and `blog/[slug]/og.png`, since a `.png` path makes the host send them as images. The sitemap lists every language a page exists in, with x-default, trailing slashes and a lastmod only where a real date exists. The 404 page is `app/global-not-found.tsx`, served through `not_found_handling` in `wrangler.jsonc`.

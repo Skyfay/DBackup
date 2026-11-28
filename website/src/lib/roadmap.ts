@@ -37,11 +37,6 @@ export interface RoadmapItem {
 
 export const ROADMAP_ITEMS: RoadmapItem[] = [
   {
-    slug: "tenants",
-    status: "in-progress",
-    category: "security-access",
-  },
-  {
     slug: "dbackup-agent",
     status: "planned",
     category: "backup-engine",
@@ -167,6 +162,12 @@ export interface ShippedItem {
 }
 
 export const SHIPPED_ITEMS: ShippedItem[] = [
+  {
+    slug: "multi-tenancy-for-msps",
+    version: "v5.0.0",
+    releaseDate: "2026-11-23",
+    changelogAnchor: "v5-0-0-multi-tenancy-for-msps-shared-databases-ssh-host-key-pinning-and-postgresql-19",
+  },
   {
     slug: "redesigned-interface",
     version: "v4.0.0",

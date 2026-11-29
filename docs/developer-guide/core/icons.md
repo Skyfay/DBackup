@@ -139,10 +139,10 @@ pnpm build
 | Adapter ID | Icon Pack | Icon Name |
 |-----------|-----------|-----------|
 | `mysql` | SVG Logos | `logos/mysql-icon` |
-| `mariadb` | SVG Logos | `logos/mariadb-icon` |
+| `mariadb` | Simple Icons | `simple-icons/mariadb` |
 | `postgres` | SVG Logos | `logos/postgresql` |
 | `mongodb` | SVG Logos | `logos/mongodb-icon` |
-| `sqlite` | SVG Logos | `logos/sqlite` |
+| `sqlite` | Devicon, bundled inline | `devicon:sqlite` |
 | `redis` | SVG Logos | `logos/redis` |
 | `mssql` | Simple Icons | `simple-icons/microsoftsqlserver` |
 | `s3-aws` | SVG Logos | `logos/aws-s3` |

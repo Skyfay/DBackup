@@ -119,11 +119,11 @@ export function getAdapterColor(adapterId: string): string | undefined {
   return ADAPTER_COLOR_MAP[adapterId];
 }
 
-// These logos bake in dark navy/teal fills with no light variant, so they nearly
-// disappear against the dark tinted circle used in dark mode. Brighten them via
+// This logo bakes in a dark navy fill with no light variant, so it nearly
+// disappears against the dark tinted circle used in dark mode. Brighten it via
 // a CSS filter rather than swapping backgrounds, to keep the same circle look
-// as every other icon.
-const LOW_DARK_MODE_CONTRAST = new Set(["mysql", "mariadb", "sqlite"]);
+// as every other icon. The MariaDB and SQLite logos read well without it.
+const LOW_DARK_MODE_CONTRAST = new Set(["mysql"]);
 
 export function needsDarkModeBoost(adapterId: string): boolean {
   return LOW_DARK_MODE_CONTRAST.has(adapterId);

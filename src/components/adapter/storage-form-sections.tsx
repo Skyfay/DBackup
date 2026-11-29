@@ -12,6 +12,7 @@ import type { SectionId } from "./connection-form-layout";
 import { ChoiceCards, ModeChoice, type ModeOption } from "./connection-mode-choice";
 import { LocationFolderField } from "./location-folder-field";
 import { OAuthAuthorization } from "./oauth-authorization";
+import { HealthIntervalField } from "./health-interval-field";
 import { SwitchList, SwitchRow } from "./setting-switches";
 import { SnapshotSwitch } from "./snapshot-switch";
 import { SshTestButton } from "./ssh-test-button";
@@ -250,6 +251,7 @@ function BehaviorPart({ adapter, storageRole, onStorageRoleChange, storageRoleLo
                     <p className="text-xs text-muted-foreground">A connection is one or the other, so a job can never back up its own backups.</p>
                 </div>
             )}
+            <HealthIntervalField what={isSource ? "source" : "destination"} value={metadata.healthCheckIntervalMinutes} onChange={(minutes) => onMetadataChange({ ...metadata, healthCheckIntervalMinutes: minutes })} />
             <SwitchList>
                 {/* Only a destination is connected now and then on purpose. A source is read from by every run. */}
                 {!isSource && (

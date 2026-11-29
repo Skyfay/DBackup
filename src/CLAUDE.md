@@ -291,7 +291,7 @@ Scheduled and internal tasks run as system and bypass permission checks.
 
 ## Health checks (`src/services/system/healthcheck-service.ts`)
 
-Runs every minute. Pings all configured adapters and writes `HealthCheckLog` records (`ONLINE` / `DEGRADED` / `OFFLINE`, latency in ms). Uses `ping()` first, falls back to `test()`. Max 5 concurrent checks. Offline notifications are deduplicated with a 24 h cooldown. History via `GET /api/adapters/[id]/health-history`.
+Ticks every minute and checks only the connections that are due: one that is not `ONLINE` every minute, one that passed after its interval (`healthCheckIntervalMinutes` in its metadata, or the setting under General, 5 minutes). Each starts at its own second of the minute, from a hash of its id inside the window under General, so the logins of SSH checks keep away from cron jobs at second 0. Rules in `src/lib/core/health-pacing.ts`, Run now checks everything at once. Writes `HealthCheckLog` records (`ONLINE` / `DEGRADED` / `OFFLINE`, latency in ms). Uses `ping()` first, falls back to `test()`. Max 5 concurrent checks. Every check over SSH is a login, which opens a PAM session whatever the client does, so a new task that logs in to a server keeps its logins rare too. Offline notifications are deduplicated with a 24 h cooldown. History via `GET /api/adapters/[id]/health-history`.
 
 ## Integrity and verification
 

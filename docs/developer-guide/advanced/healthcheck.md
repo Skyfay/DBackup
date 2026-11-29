@@ -69,14 +69,27 @@ const DEFAULT_REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 h: re-notify int
 ### Process Flow
 
 1. Loads all configured adapters (database sources and storage destinations)
-2. Runs checks concurrently — at most `MAX_CONCURRENT_CHECKS` at once
-3. For each adapter: calls `ping()` first; falls back to `test()` if `ping()` is not implemented
-4. Each check is wrapped with a `ADAPTER_CHECK_TIMEOUT_MS` timeout to prevent hangs
-5. Evaluates status based on result and consecutive failure count
-6. Writes a `HealthCheckLog` record and updates the cached fields on `AdapterConfig`
-7. Sends an offline notification if the adapter just went `OFFLINE` (with 24 h cooldown for persistent failures)
+2. Picks the ones that are due and gives each its second of the minute, see [Pacing](#pacing)
+3. Waits for that second, then runs the check, at most `MAX_CONCURRENT_CHECKS` at once
+4. For each adapter: calls `ping()` first; falls back to `test()` if `ping()` is not implemented
+5. Each check is wrapped with a `ADAPTER_CHECK_TIMEOUT_MS` timeout to prevent hangs
+6. Evaluates status based on result and consecutive failure count
+7. Writes a `HealthCheckLog` record and updates the cached fields on `AdapterConfig`
+8. Sends an offline notification if the adapter just went `OFFLINE` (with 24 h cooldown for persistent failures)
 
 An air-gapped destination (`isAirGapped` in `src/lib/core/air-gap.ts`) is checked and logged like any other, but sends neither `CONNECTION_OFFLINE` nor `CONNECTION_ONLINE`, and an offline state left from before it was marked is dropped. The pages read a status other than `ONLINE` of one as not connected, with `isNotConnected`, never as offline.
+
+### Pacing
+
+The rules live in `src/lib/core/health-pacing.ts`, the settings under General in `getHealthPacing` of `system-settings-service.ts`.
+
+- **Due**: a connection that never had a check, or whose `lastStatus` is not `ONLINE`, is checked at every tick. One that passed is checked again once its interval is up, up to 30 seconds early so the interval does not stretch by a minute. The interval is `healthCheckIntervalMinutes` in the metadata of the connection, or **Check healthy connections every** under General (`healthcheck.healthyIntervalMinutes`, 5 minutes).
+- **Second**: with **Spread the health checks over the minute** on (`healthcheck.spread`), each connection starts at a second between `healthcheck.windowStart` and `healthcheck.windowEnd` (5 and 30), worked out from a hash of its id, so it stays the same across restarts and instances. Off, every check starts at the tick.
+- **Run now** checks every connection at once (`performHealthCheck({ all: true })`).
+
+Every check over SSH is a login on the server. On systemd a login starts `user@<uid>.service`, which stops about ten seconds after the last session ends and takes along every process of that user started meanwhile, a cron job of second 0 included. A login always opens a PAM session, also without a channel, an exec alone or a port forward alone, so the pacing keeps the logins rare and away from second 0 instead.
+
+The task still runs every minute and waits for all of its checks, so a tick whose checks outlast the minute makes the next tick skip, never check a connection twice.
 
 ### `ping()` vs `test()`
 
@@ -116,7 +129,7 @@ Logs are automatically deleted once a day by the `CLEAN_OLD_LOGS` system task, n
 
 The healthcheck is integrated as a system task (`system.health_check`).
 
-- **Default Interval**: Every minute (`*/1 * * * *`)
+- **Default Interval**: Every minute (`*/1 * * * *`), each tick checks only the connections that are due
 - **Configuration**: Settings → System tasks
 - **Manual Trigger**: Can be run on-demand via UI
 

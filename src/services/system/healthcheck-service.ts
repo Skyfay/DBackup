@@ -8,6 +8,9 @@ import { notify, getNotificationConfig } from "@/services/notifications/system-n
 import { NOTIFICATION_EVENTS } from "@/lib/notifications/types";
 import { isAirGapped } from "@/lib/core/air-gap";
 import { isStorageRole } from "@/lib/core/storage-roles";
+import { createConcurrencyGate } from "@/lib/concurrency";
+import { connectionHealthInterval, delayUntilSecond, healthCheckSecond, isHealthCheckDue } from "@/lib/core/health-pacing";
+import { getHealthPacing } from "@/services/system/system-settings-service";
 
 const log = logger.child({ service: "HealthCheckService" });
 
@@ -60,8 +63,29 @@ function shouldNotifyOffline(state: OfflineNotificationState | undefined, cooldo
     return Date.now() - new Date(state.lastNotifiedAt).getTime() >= cooldownMs;
 }
 
+/** The metadata of a connection as an object, empty when it is missing or broken. */
+function metadataOf(value: string | null): Record<string, unknown> {
+    if (!value) return {};
+    try {
+        const parsed: unknown = JSON.parse(value);
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    } catch {
+        return {};
+    }
+}
+
+export interface HealthCheckOptions {
+    /** Check every connection right away, like Run now, instead of only those that are due at their second. */
+    all?: boolean;
+}
+
 export class HealthCheckService {
-    async performHealthCheck() {
+    /**
+     * One tick of the system task. A connection is checked when it is due, see `isHealthCheckDue`,
+     * at its own second of the minute, see `healthCheckSecond`, so the logins of SSH checks keep
+     * away from the cron jobs of second 0 and a healthy server sees one every few minutes only.
+     */
+    async performHealthCheck(options: HealthCheckOptions = {}) {
         log.debug("Starting health check cycle");
         const configs = await prisma.adapterConfig.findMany({
             where: {
@@ -71,6 +95,19 @@ export class HealthCheckService {
                 ]
             }
         });
+
+        const pacing = await getHealthPacing();
+        const now = new Date();
+        const planned = configs.flatMap((config) => {
+            const delayMs = options.all ? 0 : delayUntilSecond(healthCheckSecond(config.id, pacing.window), now);
+            const interval = connectionHealthInterval(metadataOf(config.metadata), pacing.healthyMinutes);
+            const due = options.all || isHealthCheckDue(config, interval, new Date(now.getTime() + delayMs));
+            return due ? [{ config, delayMs }] : [];
+        });
+        if (planned.length === 0) {
+            log.debug("No connection is due for a health check");
+            return;
+        }
 
         // Load offline notification state and reminder cooldown
         const offlineStates = await loadOfflineStates();
@@ -85,20 +122,14 @@ export class HealthCheckService {
             // Fall back to default cooldown
         }
 
-        let stateChanged = false;
-
-        // Run checks in parallel batches to avoid blocking the event loop serially
-        for (let i = 0; i < configs.length; i += MAX_CONCURRENT_CHECKS) {
-            const batch = configs.slice(i, i + MAX_CONCURRENT_CHECKS);
-            const results = await Promise.allSettled(
-                batch.map(config => this.checkAdapter(config, offlineStates, reminderCooldownMs))
-            );
-            for (const result of results) {
-                if (result.status === "fulfilled" && result.value) {
-                    stateChanged = true;
-                }
-            }
-        }
+        // Each check waits for its second, then for a free slot. The task waits for all of them,
+        // so the next tick of a busy instance is skipped rather than checking a connection twice.
+        const gate = createConcurrencyGate(MAX_CONCURRENT_CHECKS);
+        const results = await Promise.allSettled(planned.map(async ({ config, delayMs }) => {
+            if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+            return gate(() => this.checkAdapter(config, offlineStates, reminderCooldownMs));
+        }));
+        const stateChanged = results.some((result) => result.status === "fulfilled" && result.value);
 
         // Persist offline states if anything changed
         if (stateChanged) {
@@ -109,7 +140,7 @@ export class HealthCheckService {
             }
         }
 
-        log.debug("Health check cycle completed");
+        log.debug("Health check cycle completed", { checked: planned.length, connections: configs.length });
     }
 
     /** Delete health check logs older than the given retention period (in days). */

@@ -8,6 +8,7 @@ import { ModeChoice, type ModeOption } from "./connection-mode-choice";
 import { sshToolOf } from "./database-form-layout";
 import { FirebirdAliasFields } from "./firebird-alias-fields";
 import { RedisDatabaseSelect } from "./redis-database-select";
+import { HealthIntervalField } from "./health-interval-field";
 import { SwitchList, SwitchRow } from "./setting-switches";
 import { SshTestButton } from "./ssh-test-button";
 import { HostKeySwitch } from "./ssh-host-key";
@@ -171,20 +172,23 @@ function OptionsPart({ adapter, keys }: { adapter: AdapterDefinition; keys: stri
 
 function BehaviorPart({ metadata, onMetadataChange }: ConnectionSectionProps) {
     return (
-        <SwitchList>
-            <SwitchRow
-                title="Health alerts"
-                description="Notify when this database goes offline or comes back. The checks run either way."
-                checked={!metadata.healthNotificationsDisabled}
-                onCheckedChange={(on) => onMetadataChange({ ...metadata, healthNotificationsDisabled: !on })}
-            />
-            <SwitchRow
-                title="Restore target"
-                description="Offer this database as a target when a backup is restored."
-                checked={!metadata.isRestoreExcluded}
-                onCheckedChange={(on) => onMetadataChange({ ...metadata, isRestoreExcluded: !on })}
-            />
-        </SwitchList>
+        <>
+            <HealthIntervalField what="database" value={metadata.healthCheckIntervalMinutes} onChange={(minutes) => onMetadataChange({ ...metadata, healthCheckIntervalMinutes: minutes })} />
+            <SwitchList>
+                <SwitchRow
+                    title="Health alerts"
+                    description="Notify when this database goes offline or comes back. The checks run either way."
+                    checked={!metadata.healthNotificationsDisabled}
+                    onCheckedChange={(on) => onMetadataChange({ ...metadata, healthNotificationsDisabled: !on })}
+                />
+                <SwitchRow
+                    title="Restore target"
+                    description="Offer this database as a target when a backup is restored."
+                    checked={!metadata.isRestoreExcluded}
+                    onCheckedChange={(on) => onMetadataChange({ ...metadata, isRestoreExcluded: !on })}
+                />
+            </SwitchList>
+        </>
     );
 }
 

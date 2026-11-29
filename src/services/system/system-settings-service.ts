@@ -9,6 +9,15 @@ import { ValidationError, wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { getLoginImageInfo, LOGIN_LOOK_KEY, type LoginLook } from "./login-image-service";
 import { DEFAULT_SESSION_DURATION } from "@/lib/auth/session-lifetime";
+import {
+    DEFAULT_HEALTH_WINDOW,
+    DEFAULT_HEALTHY_INTERVAL_MINUTES,
+    HEALTH_PACING_KEYS,
+    MAX_HEALTH_INTERVAL_MINUTES,
+    MIN_HEALTH_INTERVAL_MINUTES,
+    normalizeHealthWindow,
+    type HealthWindow,
+} from "@/lib/core/health-pacing";
 
 const log = logger.child({ service: "SystemSettingsService" });
 
@@ -23,6 +32,18 @@ export interface GeneralSettings {
     maxRunMinutes: number;
     checkForUpdates: boolean;
     showQuickSetup: boolean;
+    /** Minutes between the health checks of a connection that passed its last one. */
+    healthyCheckMinutes: number;
+    /** Each connection gets its check at a second of its own inside the window below. */
+    healthCheckSpread: boolean;
+    healthCheckWindowStart: number;
+    healthCheckWindowEnd: number;
+}
+
+/** When the health checks run, see `lib/core/health-pacing.ts`. */
+export interface HealthPacing {
+    healthyMinutes: number;
+    window: HealthWindow;
 }
 
 export interface SignInSettings {
@@ -50,6 +71,10 @@ const KEYS = {
     disablePasskeyLogin: "auth.disablePasskeyLogin",
     loginLook: LOGIN_LOOK_KEY,
     includeActor: "privacy.includeActorInMetadata",
+    healthyCheckMinutes: HEALTH_PACING_KEYS.healthyMinutes,
+    healthCheckSpread: HEALTH_PACING_KEYS.spread,
+    healthCheckWindowStart: HEALTH_PACING_KEYS.windowStart,
+    healthCheckWindowEnd: HEALTH_PACING_KEYS.windowEnd,
 } as const;
 
 /** The stuck run watchdog lives in its own module, which pulls the queue in with it. */
@@ -85,7 +110,33 @@ export async function getGeneralSettings(): Promise<GeneralSettings> {
         maxRunMinutes: whole(stored.get(MAX_RUN_SETTING), DEFAULT_MAX_RUN_MINUTES, 0),
         checkForUpdates: stored.get(KEYS.checkForUpdates) !== "false",
         showQuickSetup: stored.get(KEYS.showQuickSetup) === "true",
+        ...generalPacing(pacingOf(stored)),
     };
+}
+
+function generalPacing(pacing: HealthPacing) {
+    return {
+        healthyCheckMinutes: pacing.healthyMinutes,
+        healthCheckSpread: pacing.window.spread,
+        healthCheckWindowStart: pacing.window.start,
+        healthCheckWindowEnd: pacing.window.end,
+    };
+}
+
+function pacingOf(stored: Map<string, string>): HealthPacing {
+    return {
+        healthyMinutes: whole(stored.get(KEYS.healthyCheckMinutes), DEFAULT_HEALTHY_INTERVAL_MINUTES, MIN_HEALTH_INTERVAL_MINUTES, MAX_HEALTH_INTERVAL_MINUTES),
+        window: normalizeHealthWindow({
+            spread: stored.get(KEYS.healthCheckSpread) !== "false",
+            start: whole(stored.get(KEYS.healthCheckWindowStart), DEFAULT_HEALTH_WINDOW.start, 0, 59),
+            end: whole(stored.get(KEYS.healthCheckWindowEnd), DEFAULT_HEALTH_WINDOW.end, 0, 59),
+        }),
+    };
+}
+
+/** When the health checks run: the interval of a healthy connection and the seconds they spread over. */
+export async function getHealthPacing(): Promise<HealthPacing> {
+    return pacingOf(await readAll([KEYS.healthyCheckMinutes, KEYS.healthCheckSpread, KEYS.healthCheckWindowStart, KEYS.healthCheckWindowEnd]));
 }
 
 /** The time zone the scheduler plans in, UTC until one is set. */
@@ -115,6 +166,10 @@ export async function saveGeneralSettings(next: GeneralSettings): Promise<void> 
         upsert(MAX_RUN_SETTING, String(next.maxRunMinutes)),
         upsert(KEYS.checkForUpdates, String(next.checkForUpdates)),
         upsert(KEYS.showQuickSetup, String(next.showQuickSetup)),
+        upsert(KEYS.healthyCheckMinutes, String(next.healthyCheckMinutes), "Minutes between the health checks of a healthy connection"),
+        upsert(KEYS.healthCheckSpread, String(next.healthCheckSpread)),
+        upsert(KEYS.healthCheckWindowStart, String(Math.min(next.healthCheckWindowStart, next.healthCheckWindowEnd))),
+        upsert(KEYS.healthCheckWindowEnd, String(Math.max(next.healthCheckWindowStart, next.healthCheckWindowEnd))),
     ]);
 
     const watchdogOff = (settings: GeneralSettings) => settings.stuckTimeoutMinutes === 0 && settings.maxRunMinutes === 0;

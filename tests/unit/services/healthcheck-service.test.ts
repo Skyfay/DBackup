@@ -28,6 +28,12 @@ vi.mock('@/services/notifications/system-notification-service', () => ({
     getNotificationConfig: () => mockGetNotificationConfig(),
 }));
 
+// Every connection due at once, so these tests see each check of a tick without waiting for its second.
+const mockGetHealthPacing = vi.fn().mockResolvedValue({ healthyMinutes: 5, window: { spread: false, start: 5, end: 30 } });
+vi.mock('@/services/system/system-settings-service', () => ({
+    getHealthPacing: () => mockGetHealthPacing(),
+}));
+
 describe('HealthCheckService', () => {
     let service: HealthCheckService;
 
@@ -518,5 +524,86 @@ describe('HealthCheckService', () => {
             eventType: 'connection_online',
             data: expect.objectContaining({ downtime: expect.stringMatching(/^\d+m$/) }),
         }));
+    });
+});
+
+describe('HealthCheckService pacing', () => {
+    let service: HealthCheckService;
+    const okAdapter = { test: vi.fn().mockResolvedValue({ success: true, message: 'OK' }) };
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const row = (id: string, extra: Record<string, unknown>) => ({ id, name: id, adapterId: 'mysql', config: '{}', consecutiveFailures: 0, type: 'database', lastStatus: 'ONLINE', ...extra });
+
+    beforeEach(() => {
+        service = new HealthCheckService();
+        vi.clearAllMocks();
+        mockGetHealthPacing.mockResolvedValue({ healthyMinutes: 5, window: { spread: false, start: 5, end: 30 } });
+        (registry.get as any).mockReturnValue(okAdapter);
+    });
+
+    const checked = () => okAdapter.test.mock.calls.length;
+
+    it('leaves a healthy connection alone until the interval of the setting is up', async () => {
+        prismaMock.adapterConfig.findMany.mockResolvedValue([
+            row('recent', { lastHealthCheck: ago(2) }),
+            row('old', { lastHealthCheck: ago(6) }),
+        ] as any);
+
+        await service.performHealthCheck();
+
+        expect(checked()).toBe(1);
+        expect(prismaMock.adapterConfig.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'old' } }));
+        expect(prismaMock.adapterConfig.update).not.toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'recent' } }));
+    });
+
+    it('checks a connection that failed every minute', async () => {
+        prismaMock.adapterConfig.findMany.mockResolvedValue([
+            row('down', { consecutiveFailures: 1, lastStatus: 'DEGRADED', lastHealthCheck: ago(1) }),
+        ] as any);
+
+        await service.performHealthCheck();
+
+        expect(checked()).toBe(1);
+    });
+
+    it('follows the interval a connection sets for itself', async () => {
+        prismaMock.adapterConfig.findMany.mockResolvedValue([
+            row('own', { lastHealthCheck: ago(10), metadata: JSON.stringify({ healthCheckIntervalMinutes: 30 }) }),
+            row('fast', { lastHealthCheck: ago(1), metadata: JSON.stringify({ healthCheckIntervalMinutes: 1 }) }),
+        ] as any);
+
+        await service.performHealthCheck();
+
+        expect(checked()).toBe(1);
+        expect(prismaMock.adapterConfig.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'fast' } }));
+    });
+
+    it('checks every connection at once on Run now', async () => {
+        mockGetHealthPacing.mockResolvedValue({ healthyMinutes: 60, window: { spread: true, start: 50, end: 59 } });
+        prismaMock.adapterConfig.findMany.mockResolvedValue([
+            row('a', { lastHealthCheck: ago(1) }),
+            row('b', { lastHealthCheck: ago(1) }),
+        ] as any);
+
+        await service.performHealthCheck({ all: true });
+
+        expect(checked()).toBe(2);
+    });
+
+    it('starts a check at the second of its connection, not at the tick', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(new Date('2026-11-29T12:00:00.000Z'));
+            mockGetHealthPacing.mockResolvedValue({ healthyMinutes: 5, window: { spread: true, start: 20, end: 20 } });
+            prismaMock.adapterConfig.findMany.mockResolvedValue([row('a', { lastHealthCheck: null })] as any);
+
+            const tick = service.performHealthCheck();
+            await vi.advanceTimersByTimeAsync(19_000);
+            expect(checked()).toBe(0);
+            await vi.advanceTimersByTimeAsync(1_500);
+            await tick;
+            expect(checked()).toBe(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

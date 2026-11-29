@@ -225,6 +225,16 @@ describe('SystemTaskService', () => {
             await service.runTask(SYSTEM_TASKS.HEALTH_CHECK);
 
             expect(healthCheckService.performHealthCheck).toHaveBeenCalledTimes(1);
+            expect(healthCheckService.performHealthCheck).toHaveBeenCalledWith({ all: false });
+        });
+
+        it('checks every connection at once when someone runs the health check now', async () => {
+            const { healthCheckService } = await import('@/services/system/healthcheck-service');
+            vi.mocked(healthCheckService.performHealthCheck).mockClear();
+
+            await service.runTask(SYSTEM_TASKS.HEALTH_CHECK, 'Manual');
+
+            expect(healthCheckService.performHealthCheck).toHaveBeenCalledWith({ all: true });
         });
 
         it('applies the data retention settings for CLEAN_OLD_LOGS', async () => {

@@ -236,6 +236,8 @@ decryptConfig(obj)                          // recursively decrypts config objec
 
 A saved connection reaches the browser with its secrets removed, so its edit form sends them back blank. Every place that fills them in from the stored config (`applyStoredSecrets` for a test, a browse or a list of databases, `updateAdapter` for a save) goes through `mergeStoredSecrets` in `src/lib/adapters/stored-secrets.ts`, which fills them only while the submitted config dials the same hosts, ports and SSH host as the stored one, see `dialed-hosts.ts`. At a new address it leaves a secret of a saved login's slot behind while a saved login is assigned to that slot and answers a `ValidationError` otherwise, so it needs the logins of the request. Never call `mergeSecrets` on a submitted config yourself.
 
+The checks of a saved login on a form (`assertMayApplySavedLogin`, `assertOffSharedLoginsOfForm`) compare the address of the config they get, so they get the config that is dialed. A route that dials another mode than the form names, like the SSH test, sets that mode before the check and never after it. A lint guard in `tests/unit/lint-guards/saved-login-checked-config.test.ts` checks that.
+
 **Backup encryption** (encryption profiles) protects backup files with user-managed keys. `createEncryptionProfile(name)` generates a 32-byte key and stores it encrypted with the system key.
 
 ```

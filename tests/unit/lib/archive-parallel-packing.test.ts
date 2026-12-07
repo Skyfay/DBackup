@@ -12,7 +12,8 @@
  */
 import { describe, it, expect, afterAll } from "vitest";
 import { createArchive } from "@/lib/archive/writer";
-import { readArchiveIndex, readArchiveFile, readArchiveManifest } from "@/lib/archive/reader";
+import { readArchiveIndex, readArchiveManifest } from "@/lib/archive/reader";
+import { readArchiveFile } from "@/lib/archive/file-entry";
 import { localFileSource } from "@/lib/archive/sources";
 import type { ArchiveSourceEntry, SourceFileEntry } from "@/lib/archive/types";
 import crypto from "crypto";

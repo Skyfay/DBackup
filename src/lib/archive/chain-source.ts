@@ -16,6 +16,7 @@ import { Readable } from "stream";
 import { AdapterConfig, StorageAdapter } from "@/lib/core/interfaces";
 import { openStorageArchiveSource, ManagedArchiveSource } from "./storage-source";
 import { assertSingleReferences, bundleSlices, openArchiveEntry, groupFilesByEntry, readArchiveManifest } from "./reader";
+import { openFileEntry } from "./file-entry";
 import { readAll } from "./sources";
 import { BUNDLE_READ_LIMIT } from "./limits";
 import { assertPlainFileName } from "./dump-names";
@@ -135,6 +136,10 @@ export interface OpenedSnapshot {
  * - Within an archive, bundled entries are read once into memory (the writer caps them at
  *   a few MB) and sliced, while standalone entries stream, so a multi-gigabyte file never
  *   has to fit in RAM.
+ * - `visit` gets the size of the bytes `content` hands out, the length of its slice for a bundled
+ *   file and the size from `openFileEntry` for any other. An archive of an earlier version can
+ *   name another size in the `s` of the line, see `file-entry.ts`, so a caller that writes a tar
+ *   header or reserves space goes by this one.
  *
  * `concurrency` parallelises the entries **within** one archive - over a network destination
  * the per-entry round trip, not the bandwidth, is the limit, so ranged reads overlap well.
@@ -147,7 +152,7 @@ export interface OpenedSnapshot {
 export async function forEachSnapshotFile(
     snapshot: OpenedSnapshot,
     files: readonly { file: IndexFileLine }[],
-    visit: (file: IndexFileLine, content: NodeJS.ReadableStream) => Promise<void>,
+    visit: (file: IndexFileLine, content: NodeJS.ReadableStream, size: number) => Promise<void>,
     concurrency = 1
 ): Promise<void> {
     // Symbolic links have no entry to open - their content is the target in the index, and
@@ -176,10 +181,8 @@ export async function forEachSnapshotFile(
                     if (!entry) throw new Error(`Archive index is inconsistent: missing entry ${key}`);
 
                     if (!entry.bundle) {
-                        await visit(
-                            entryFiles[0],
-                            await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0].s)
-                        );
+                        const { stream, size } = await openFileEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0]);
+                        await visit(entryFiles[0], stream, size);
                         continue;
                     }
 
@@ -190,7 +193,7 @@ export async function forEachSnapshotFile(
                     // Every slice is checked before the first file of the bundle is visited.
                     const slices = bundleSlices(payload, entryFiles);
                     for (const [i, file] of entryFiles.entries()) {
-                        await visit(file, Readable.from([slices[i]]));
+                        await visit(file, Readable.from([slices[i]]), slices[i].length);
                     }
                 }
                 continue;
@@ -208,10 +211,10 @@ export async function forEachSnapshotFile(
                 if (!entry) throw new Error(`Archive index is inconsistent: missing entry ${key}`);
 
                 if (!entry.bundle) {
-                    await run(async () => visit(
-                        entryFiles[0],
-                        await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0].s)
-                    ));
+                    await run(async () => {
+                        const { stream, size } = await openFileEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0]);
+                        await visit(entryFiles[0], stream, size);
+                    });
                     return;
                 }
 
@@ -224,7 +227,7 @@ export async function forEachSnapshotFile(
 
                 const slices = bundleSlices(payload, entryFiles);
                 await Promise.all(entryFiles.map((file, i) => run(async () => {
-                    await visit(file, Readable.from([slices[i]]));
+                    await visit(file, Readable.from([slices[i]]), slices[i].length);
                 })));
             }));
         } finally {

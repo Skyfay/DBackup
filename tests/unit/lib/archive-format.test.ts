@@ -9,10 +9,10 @@ import { createArchive } from "@/lib/archive/writer";
 import {
     readArchiveManifest,
     readArchiveIndex,
-    readArchiveFile,
     openArchiveEntry,
     groupFilesByEntry,
 } from "@/lib/archive/reader";
+import { readArchiveFile } from "@/lib/archive/file-entry";
 import { extractArchive } from "@/lib/archive/extract";
 import { localFileSource, readAll } from "@/lib/archive/sources";
 import { buildUstarHeader, tarPadding, TAR_TRAILER, walkTarHeaders } from "@/lib/archive/tar-blocks";

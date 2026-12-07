@@ -101,6 +101,7 @@ anything.
     "profileId": "<uuid>"
   },
   "bundled": true,                    // small files packed together (encrypted archives only)
+  "exactFileSizes": true,             // `s` of every file line is the size its entry holds, see below
   // `files` includes symbolic links. `symlinks` is absent when the archive holds none.
   "counts": { "databases": 1, "directorySources": 2, "files": 48120, "entries": 96, "symlinks": 12 },
   "totalSize": 91234567,              // logical, uncompressed
@@ -368,7 +369,7 @@ To restore one file:
 
 Everything in an archive comes from whoever writes the destination, flags and sizes included, so
 DBackup never inflates more than the writer can have produced. A standalone entry is read only with
-the `s` of the line it holds (`openArchiveEntry` refuses it without one), and a range that is no
+the size of the dump or file it holds (`openArchiveEntry` refuses it without one), and a range that is no
 whole number of bytes is refused before the destination is asked (`assertRange` in `storage-source.ts`). Past a limit the read fails with
 "The backup is damaged: ..." and the restore removes what it wrote of that entry. The limits live
 in `src/lib/archive/limits.ts`:
@@ -376,7 +377,7 @@ in `src/lib/archive/limits.ts`:
 | What | Limit |
 | :--- | :--- |
 | An entry with `bundle` | `BUNDLE_TARGET_SIZE` plus one small file plus 1 MB, about 5.1 MB |
-| Any other entry | The `s` of the `db` or `f` line it holds. The inflation stops at the first byte past it |
+| Any other entry | The size of the dump or file it holds, see [Sizes of files](#sizes-of-files). The inflation stops at the first byte past it |
 | A ranged read | The bytes of the range it asked for. A server that ignores `Range` and sends more fails at the first byte past it (`cappedRange` in `storage-source.ts`) |
 | `manifest.json` | 1 MB, refused by the size in its header before it is fetched |
 | The stored index, sidecar or member | 256 MB, the widest window the reader scans for an embedded index. The sidecar is read with `readBytes()`, which stops the transfer there, so it never reaches the temp folder |
@@ -398,6 +399,25 @@ A backup of the older whole-file format records no size, so its decompression st
 its compressed size, at least 1 GB. Gzip cannot pass about 1032 to 1, so this only bounds Brotli.
 The `manifest.json` of a multi-database TAR of that format is refused past 16 MB by the size in its
 header, before it is read into memory.
+
+### Sizes of files
+
+The `s` of a `db` line is always the size of the dump. The `s` of an `f` line is the size of the
+bytes the entry holds only in archives whose manifest has `exactFileSizes`. Earlier versions took it
+from the listing of the source, while the bytes came from the copy collected after it, so a file
+that changed in between, like a log of a live site, has another `s` than bytes. Its bytes and its
+`h` are right. A reader therefore takes the size of a file from its entry wherever it can
+(`openFileEntry` in `src/lib/archive/file-entry.ts`):
+
+| Entry | Size of the file |
+| :--- | :--- |
+| A bundle | The length `l` of its slice |
+| Standalone, uncompressed | The `size` of the entry, less the 16-byte tag when it is sealed |
+| Standalone, compressed, `exactFileSizes` | The `s` of its line |
+| Standalone, compressed, no `exactFileSizes` | Measured by reading the entry once before it is handed out, bounded like a backup of the whole-file format below |
+
+That size goes into the tar header of a download and bounds the read of the entry. A file larger
+than its `s` gets the space beyond it promised before it is staged (`reserveBeyondDeclared`).
 
 A restore that stages what it reads in the temporary folder, every database dump and every file
 it writes into a storage, first adds up the `s` of the largest of them that run at once and refuses

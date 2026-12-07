@@ -44,7 +44,7 @@ import type { RestoreInput } from "./types";
 import type { SharedRunLogs } from "./run-logs";
 import type { RestoreTracker } from "./restore-record";
 import { ENTRY_THROUGH_LINK, LINK_LEAVES_TARGET, linkLeavesTarget, throughLinkOf } from "@/lib/archive/link-target";
-import { reserveTempSpace } from "./temp-space";
+import { reserveBeyondDeclared, reserveTempSpace, type TempSpaceReservation } from "./temp-space";
 
 /**
  * Names one entry for the error list, as "<source label>/<path>".
@@ -388,14 +388,16 @@ export async function restoreArchiveSnapshot(
                 throw error;
             }
             try {
-                await forEachSnapshotFile(archive, payloads, async (file, content) => {
+                await forEachSnapshotFile(archive, payloads, async (file, content, size) => {
                     const target = targets.get(file.src)!;
                     // In the private folder, since the file is restored data, decrypted.
                     const stagePath = await privateTempPath(`restore-${process.pid}-${crypto.randomUUID()}`);
                     const metadata = metadataFromIndex(file, target.origin);
                     let digest: string | undefined;
+                    let beyond: TempSpaceReservation | undefined;
 
                     try {
+                        beyond = await reserveBeyondDeclared(size, file.s);
                         await pipeline(content, hashingStream((d) => { digest = d; }), createWriteStream(stagePath, { flags: "wx" }));
                         // The mode the archive recorded, see `giveRecordedMode`, which an upload like rsync -a keeps.
                         await giveRecordedMode(stagePath, metadata?.mode);
@@ -430,6 +432,7 @@ export async function restoreArchiveSnapshot(
                         log(`Failed to restore '${file.p}' to ${target.label}: ${message}`, 'error', 'storage');
                     } finally {
                         await fs.unlink(stagePath).catch(() => { });
+                        beyond?.release();
                     }
 
                     done++;

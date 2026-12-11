@@ -634,6 +634,31 @@ describe('StorageService', () => {
             expect(result[0].sourceType).toBe('postgres');
         });
 
+        it('keeps archives visible when a matching job has no single source and metadata is missing', async () => {
+            const files: FileInfo[] = [
+                { name: 'backup.tar.gz.enc', path: 'backups/DirectoryJob/backup.tar.gz.enc', size: 1024, lastModified: new Date() },
+                { name: 'other.sql', path: 'OtherJob/other.sql', size: 512, lastModified: new Date() },
+            ];
+            const adapter = makeAdapter({
+                list: vi.fn().mockResolvedValue(files),
+                read: vi.fn().mockResolvedValue(null),
+            });
+            prismaMock.adapterConfig.findUnique.mockResolvedValue(makeDbConfig({ config: '{}' }));
+            prismaMock.job.findMany.mockResolvedValue([{ name: 'DirectoryJob', source: null }] as any);
+            prismaMock.execution.findMany.mockResolvedValue([]);
+            vi.mocked(registry.get).mockReturnValue(adapter);
+
+            const result = await service.listFilesWithMetadata('conf-123', undefined, true);
+            expect(result).toHaveLength(2);
+            expect(result[0]).toMatchObject({
+                path: files[0].path, jobName: 'DirectoryJob', sourceName: 'Unknown',
+                sourceType: 'unknown', isEncrypted: true,
+            });
+            expect(result[0].combined).toBeUndefined();
+            expect(result[0].verification).toBeUndefined();
+            expect(result[1].path).toBe(files[1].path);
+        });
+
         it('should label config backup files via regex fallback', async () => {
             const file: FileInfo = { name: 'config_backup_2026.zip', path: 'config_backup_2026.zip', size: 512, lastModified: new Date() };
             const adapter = makeAdapter({

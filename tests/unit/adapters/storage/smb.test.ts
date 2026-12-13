@@ -222,7 +222,7 @@ describe("SMBAdapter", () => {
                 "        12345 blocks of size 1024. 999 blocks available",
             ].join("\n"));
 
-            const files = await SMBAdapter.list(config);
+            const files = await SMBAdapter.list(config, "");
 
             expect(files.map(({ name, size, lastModified }) => ({ name, size, lastModified }))).toEqual([
                 { name: "x 1 2", size: 7, lastModified: new Date("2026-10-04T12:34:56Z") },
@@ -234,7 +234,7 @@ describe("SMBAdapter", () => {
         it("does not recurse into a lowercase device attribute", async () => {
             mockList.mockResolvedValue([]);
             mockDir.mockResolvedValueOnce("  device                        Ad        7  Sun Oct  4 12:34:56 2026");
-            const files = await SMBAdapter.list(config);
+            const files = await SMBAdapter.list(config, "");
             expect(files.map((file) => file.name)).toEqual(["device"]);
             expect(mockDir).toHaveBeenCalledTimes(1);
         });
@@ -258,7 +258,7 @@ describe("SMBAdapter", () => {
                 "  backup.sql A 512  Sun Oct  4 12:34:56 2026",
                 "        12345 blocks of size 1024. 999 blocks available",
             ].join("\n"));
-            expect(await SMBAdapter.list(config)).toHaveLength(1);
+            expect(await SMBAdapter.list(config, "")).toHaveLength(1);
         });
 
         it("recurses through uppercase directory flags with lowercase modifiers", async () => {
@@ -293,14 +293,14 @@ describe("SMBAdapter", () => {
 
         it("handles Buffer output at the share root", async () => {
             mockDir.mockResolvedValue(Buffer.from("  backup.sql A 7  Sat Oct 10 01:20:00 2026"));
-            const files = await SMBAdapter.list({ ...config, pathPrefix: "" });
+            const files = await SMBAdapter.list({ ...config, pathPrefix: "" }, "");
             expect(files[0].path).toBe("backup.sql");
             expect(mockDir).toHaveBeenCalledWith("*");
         });
 
         it("throws when root directory listing fails", async () => {
             mockDir.mockRejectedValueOnce(new Error("Access denied"));
-            await expect(SMBAdapter.list(config)).rejects.toThrow("Access denied");
+            await expect(SMBAdapter.list(config, "")).rejects.toThrow("Access denied");
         });
 
         it("continues when a subdirectory listing fails", async () => {
@@ -310,7 +310,7 @@ describe("SMBAdapter", () => {
                     "  backup.sql A 7  Sun Oct  4 12:34:56 2026"
                 )
                 .mockRejectedValueOnce(new Error("Access denied"));
-            expect((await SMBAdapter.list(config)).map((file) => file.name)).toEqual(["backup.sql"]);
+            expect((await SMBAdapter.list(config, "")).map((file) => file.name)).toEqual(["backup.sql"]);
         });
     });
 

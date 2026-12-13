@@ -46,7 +46,7 @@ describe.skipIf(!address)("Integration Tests: SMB listing", () => {
     });
 
     it("returns every real file exactly once with its full name and valid metadata", async () => {
-        const files = await SMBAdapter.list(config);
+        const files = await SMBAdapter.list(config, "");
         expect(files.map((file) => file.path).sort()).toEqual([...names].sort());
         for (const file of files) {
             expect(file.name).toBe(path.posix.basename(file.path));
@@ -56,7 +56,7 @@ describe.skipIf(!address)("Integration Tests: SMB listing", () => {
     });
 
     it("browses hidden directories and paths containing spaces", async () => {
-        const directories = await SMBAdapter.browseDirectories!(config);
+        const directories = await SMBAdapter.browseDirectories!(config, "");
         expect(directories.map((directory) => directory.path).sort()).toEqual([".hidden folder", "Team Archives"]);
         const files = await SMBAdapter.list(config, "Team Archives");
         expect(files.map((file) => file.path)).toEqual(["Team Archives/nested.sql"]);

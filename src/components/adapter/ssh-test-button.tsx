@@ -14,7 +14,7 @@ type SshTestState = "idle" | "running" | "passed" | "failed";
  * The result stays beside the button until a field changes, since it only speaks for the
  * values it was run with. A failure also goes to a toast, where its message has room.
  */
-export function SshTestButton({ adapterId, sshCredentialId }: { adapterId: string; sshCredentialId: string | null }) {
+export function SshTestButton({ adapterId, sshCredentialId, configId }: { adapterId: string; sshCredentialId: string | null; configId?: string }) {
     const { getValues, watch } = useFormContext();
     // The profile a result was reached with. A different one is a different login, so the
     // result no longer holds once the profile changes.
@@ -33,7 +33,8 @@ export function SshTestButton({ adapterId, sshCredentialId }: { adapterId: strin
             const res = await fetch("/api/adapters/test-ssh", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ config: getValues("config"), adapterId, sshCredentialId }),
+                // The id of the saved connection keeps its own login usable at its own address.
+                body: JSON.stringify({ config: getValues("config"), adapterId, sshCredentialId, configId }),
             });
             const result = await res.json();
             if (result.success) {

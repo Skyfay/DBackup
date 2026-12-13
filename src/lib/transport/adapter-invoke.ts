@@ -1,4 +1,4 @@
-import type { BaseAdapter } from "@/lib/core/interfaces";
+import type { BaseAdapter, ConnectivityContext } from "@/lib/core/interfaces";
 import { withHost } from "./factory";
 import type { TransportResolver } from "./types";
 
@@ -33,13 +33,14 @@ type CheckableAdapter = Pick<BaseAdapter, "id" | "test" | "ping"> & {
 export async function runConnectivityCheck(
     adapter: CheckableAdapter,
     config: unknown,
-    options: { timeoutMs?: number; label?: string } = {},
+    options: { timeoutMs?: number; label?: string; context?: ConnectivityContext } = {},
 ): Promise<ConnectivityResult | null> {
     const checkFn = adapter.ping ?? adapter.test;
     if (!checkFn) return null;
 
     return withHost(adapter, config, async (host) => {
-        const call = checkFn.call(adapter, config, host);
+        // test() takes no context and ignores the third argument.
+        const call = checkFn.call(adapter, config, host, options.context);
         if (!options.timeoutMs) return call;
         return withTimeoutInsideScope(call, options.timeoutMs, options.label ?? adapter.id);
     });

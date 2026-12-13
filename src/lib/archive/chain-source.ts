@@ -15,8 +15,11 @@ import path from "path";
 import { Readable } from "stream";
 import { AdapterConfig, StorageAdapter } from "@/lib/core/interfaces";
 import { openStorageArchiveSource, ManagedArchiveSource } from "./storage-source";
-import { openArchiveEntry, groupFilesByEntry, readArchiveManifest } from "./reader";
+import { assertSingleReferences, bundleSlices, openArchiveEntry, groupFilesByEntry, readArchiveManifest } from "./reader";
+import { openFileEntry } from "./file-entry";
 import { readAll } from "./sources";
+import { BUNDLE_READ_LIMIT } from "./limits";
+import { assertPlainFileName } from "./dump-names";
 import { createConcurrencyGate } from "@/lib/concurrency";
 import { ArchiveByteSource, ArchiveIndex, ArchiveManifest, IndexFileLine, isSymlinkLine } from "./types";
 
@@ -36,10 +39,23 @@ export interface ChainReaderOptions {
     snapshotPath: string;
     /** Resolves the master key for an archive's encryption profile. */
     resolveMasterKey: (profileId: string) => Promise<Buffer>;
+    /**
+     * Refuses a sibling without encryption. Every archive of a chain is written by the same job,
+     * so a plain one beside an encrypted snapshot is a file laid at the destination, which would
+     * otherwise be read as part of the backup.
+     */
+    requireEncryption?: boolean;
 }
 
-/** Remote path of a sibling archive in the same chain directory. */
+/**
+ * Remote path of a sibling archive in the same chain directory.
+ *
+ * The name comes from the index of the snapshot, which whoever writes the destination can edit, so
+ * only a plain file name is taken: a path would read any file the connection reaches and restore
+ * it as part of the backup.
+ */
 export function siblingArchivePath(snapshotPath: string, archiveName: string): string {
+    assertPlainFileName(archiveName, "an archive of the backup chain");
     const dir = path.posix.dirname(snapshotPath.replace(/\\/g, "/"));
     return dir === "." ? archiveName : `${dir}/${archiveName}`;
 }
@@ -61,6 +77,9 @@ export async function openChainArchive(
 
     try {
         const manifest = await readArchiveManifest(managed.source);
+        if (options.requireEncryption && !manifest.encryption) {
+            throw new Error("The archive is not encrypted, unlike the backup it belongs to");
+        }
         const masterKey = manifest.encryption
             ? await options.resolveMasterKey(manifest.encryption.profileId)
             : undefined;
@@ -117,6 +136,10 @@ export interface OpenedSnapshot {
  * - Within an archive, bundled entries are read once into memory (the writer caps them at
  *   a few MB) and sliced, while standalone entries stream, so a multi-gigabyte file never
  *   has to fit in RAM.
+ * - `visit` gets the size of the bytes `content` hands out, the length of its slice for a bundled
+ *   file and the size from `openFileEntry` for any other. An archive of an earlier version can
+ *   name another size in the `s` of the line, see `file-entry.ts`, so a caller that writes a tar
+ *   header or reserves space goes by this one.
  *
  * `concurrency` parallelises the entries **within** one archive - over a network destination
  * the per-entry round trip, not the bandwidth, is the limit, so ranged reads overlap well.
@@ -129,7 +152,7 @@ export interface OpenedSnapshot {
 export async function forEachSnapshotFile(
     snapshot: OpenedSnapshot,
     files: readonly { file: IndexFileLine }[],
-    visit: (file: IndexFileLine, content: NodeJS.ReadableStream) => Promise<void>,
+    visit: (file: IndexFileLine, content: NodeJS.ReadableStream, size: number) => Promise<void>,
     concurrency = 1
 ): Promise<void> {
     // Symbolic links have no entry to open - their content is the target in the index, and
@@ -137,6 +160,7 @@ export async function forEachSnapshotFile(
     // single caller that forgot would ask for entry `undefined` and take the whole restore
     // down with it rather than losing one link.
     const withPayload = files.filter((f) => !isSymlinkLine(f.file));
+    assertSingleReferences(snapshot.index.entries, withPayload.map((f) => f.file));
 
     for (const [archiveName, group] of groupFilesByArchive(withPayload as { file: IndexFileLine }[])) {
         // The snapshot's own archive is already open; siblings are opened and released
@@ -157,19 +181,19 @@ export async function forEachSnapshotFile(
                     if (!entry) throw new Error(`Archive index is inconsistent: missing entry ${key}`);
 
                     if (!entry.bundle) {
-                        await visit(
-                            entryFiles[0],
-                            await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey)
-                        );
+                        const { stream, size } = await openFileEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0]);
+                        await visit(entryFiles[0], stream, size);
                         continue;
                     }
 
                     const payload = await readAll(
-                        await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey)
+                        await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey),
+                        BUNDLE_READ_LIMIT
                     );
-                    for (const file of entryFiles) {
-                        const start = file.o ?? 0;
-                        await visit(file, Readable.from([payload.subarray(start, start + (file.l ?? payload.length))]));
+                    // Every slice is checked before the first file of the bundle is visited.
+                    const slices = bundleSlices(payload, entryFiles);
+                    for (const [i, file] of entryFiles.entries()) {
+                        await visit(file, Readable.from([slices[i]]), slices[i].length);
                     }
                 }
                 continue;
@@ -187,22 +211,23 @@ export async function forEachSnapshotFile(
                 if (!entry) throw new Error(`Archive index is inconsistent: missing entry ${key}`);
 
                 if (!entry.bundle) {
-                    await run(async () => visit(
-                        entryFiles[0],
-                        await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey)
-                    ));
+                    await run(async () => {
+                        const { stream, size } = await openFileEntry(opened.source, opened.manifest, entry, opened.masterKey, entryFiles[0]);
+                        await visit(entryFiles[0], stream, size);
+                    });
                     return;
                 }
 
                 // Read under the gate too, so at most `concurrency` bundles are held in memory
                 // at once. Released before the files below ask for their own slots.
                 const payload = await run(async () => readAll(
-                    await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey)
+                    await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey),
+                    BUNDLE_READ_LIMIT
                 ));
 
-                await Promise.all(entryFiles.map((file) => run(async () => {
-                    const start = file.o ?? 0;
-                    await visit(file, Readable.from([payload.subarray(start, start + (file.l ?? payload.length))]));
+                const slices = bundleSlices(payload, entryFiles);
+                await Promise.all(entryFiles.map((file, i) => run(async () => {
+                    await visit(file, Readable.from([slices[i]]), slices[i].length);
                 })));
             }));
         } finally {

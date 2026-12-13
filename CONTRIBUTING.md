@@ -24,7 +24,7 @@ Small fixes (language translations, typos, documentation improvements) can be su
 
 - Node.js 24, the version CI and the Docker image use
 - pnpm 10
-- Docker (for integration tests)
+- Docker (for the dev lab, see the Dev Lab page of the developer guide)
 
 ### Getting Started
 
@@ -57,7 +57,8 @@ src/
   services/    # Business logic layer
   hooks/       # React hooks
 prisma/        # Database schema and migrations (SQLite)
-tests/         # Unit and integration tests
+tests/         # Unit and audit tests
+lab/           # Dev lab: test databases, storage servers and the seed
 docs/          # VitePress documentation
 ```
 
@@ -68,7 +69,6 @@ pnpm dev                # Start development server
 pnpm build              # Production build
 pnpm validate           # Lint, type check and unit tests
 pnpm test               # Run unit tests (vitest)
-pnpm test:integration   # Run integration tests against real DB containers
 pnpm lint               # Run linters
 pnpm type               # Run TypeScript type checks
 ```
@@ -94,8 +94,18 @@ pnpm type               # Run TypeScript type checks
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the docs build
+
+## AI-assisted contributions
+
+Using AI for code or issues is fine. What matters is that you checked the result yourself before anyone else has to.
+
+- Only report what you reproduced on a real setup, not what reading the code suggests
+- Test a pull request against a real database or storage server before you open it, and say in its description how you tested it
+- Open issues through the web interface with one of the templates. A few at a time are fine, but not a whole batch within an hour
+
+Issues and pull requests that were not tested, or arrive in such a batch, are closed without a review.
 
 ## Security
 

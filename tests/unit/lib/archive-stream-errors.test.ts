@@ -14,7 +14,8 @@ import os from "os";
 import crypto from "crypto";
 import { Readable } from "stream";
 import { createArchive } from "@/lib/archive/writer";
-import { readArchiveManifest, readArchiveIndex, readArchiveFile, openArchiveEntry, openArchiveFile } from "@/lib/archive/reader";
+import { readArchiveManifest, readArchiveIndex, openArchiveEntry } from "@/lib/archive/reader";
+import { readArchiveFile, openArchiveFile } from "@/lib/archive/file-entry";
 import { readAll } from "@/lib/archive/sources";
 import { localFileSource } from "@/lib/archive/sources";
 import type { ArchiveByteSource, ArchiveManifest, IndexEntryLine, ArchiveSourceEntry, SourceFileEntry } from "@/lib/archive/types";
@@ -93,7 +94,7 @@ describe("openArchiveEntry - an upstream failure rejects instead of crashing", (
         const manifest = { version: 2, encryption: undefined } as unknown as ArchiveManifest;
         const entry = { n: 1, off: 0, size: 1000, comp: "GZIP" } as unknown as IndexEntryLine;
 
-        const stream = await openArchiveEntry(failingSource(), manifest, entry);
+        const stream = await openArchiveEntry(failingSource(), manifest, entry, undefined, 4096);
 
         await expect(readAll(stream)).rejects.toThrow(/source read failed|incorrect header|unexpected end/i);
     });

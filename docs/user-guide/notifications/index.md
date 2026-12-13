@@ -13,6 +13,7 @@ DBackup supports multiple notification channels to keep you informed about backu
 | [Telegram](/user-guide/notifications/telegram) | Bot API | Mobile push notifications, small teams |
 | [Gotify](/user-guide/notifications/gotify) | REST API | Self-hosted setups, home labs |
 | [ntfy](/user-guide/notifications/ntfy) | HTTP/Topic | Push notifications, self-hosted or public |
+| [Pushover](/user-guide/notifications/pushover) | REST API | Hosted push that wakes someone up, with emergency alerts |
 | [SMS (Twilio)](/user-guide/notifications/twilio-sms) | SMS | Critical failure alerts, on-call escalation |
 | [Generic Webhook](/user-guide/notifications/generic-webhook) | HTTP | Custom integrations (PagerDuty, etc.) |
 
@@ -23,6 +24,8 @@ DBackup supports multiple notification channels to keep you informed about backu
 3. Fill in the **Connection** part and, where the channel has one, the **Message** part
 4. Click **Send test** to send a test notification
 5. Click **Create channel**
+
+A token, password or authorization header saved in the channel itself is kept while the channel still sends to the same server. Once its webhook, server URL or mail server points elsewhere, it is not sent there and a saved login has to sign in instead, see [Editing a Connection](/user-guide/sources/#editing-a-connection).
 
 ## Two Notification Layers
 

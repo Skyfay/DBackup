@@ -1,11 +1,16 @@
 import { z } from "zod";
-import { safePath, safePathRegex, safeBinaryPath, sshFields } from "./shared";
+import { safePath, safePathRegex, safeBinaryPath, sshFields, verifyHostKeyField } from "./shared";
+import { PASSWORD_LINE_BREAK, fitsOptionFile } from "../database/mysql/option-file";
+import { firebirdHostProblem } from "../database/firebird/host";
+
+/** A password the MySQL and MariaDB tools read from their option file, see `option-file.ts`. */
+const optionFilePassword = () => z.string().refine(fitsOptionFile, PASSWORD_LINE_BREAK).optional();
 
 export const MySQLSchema = z.object({
     host: z.string().default("localhost"),
     port: z.coerce.number().default(3306),
     user: z.string().min(1, "User is required"),
-    password: z.string().optional(),
+    password: optionFilePassword(),
     database: z.union([z.string(), z.array(z.string())]).default(""),
     options: z.string().optional().describe("Additional mysqldump options"),
     // What the dump holds besides tables, views and triggers. A source saved before these existed
@@ -21,7 +26,7 @@ export const MariaDBSchema = z.object({
     host: z.string().default("localhost"),
     port: z.coerce.number().default(3306),
     user: z.string().min(1, "User is required"),
-    password: z.string().optional(),
+    password: optionFilePassword(),
     database: z.union([z.string(), z.array(z.string())]).default(""),
     options: z.string().optional().describe("Additional mariadb-dump options"),
     // What the dump holds besides tables, views and triggers. A source saved before these existed
@@ -74,6 +79,7 @@ export const SQLiteSchema = z.object({
     password: z.string().optional().describe("SSH Password"),
     privateKey: z.string().optional().describe("SSH Private Key"),
     passphrase: z.string().optional().describe("SSH Key Passphrase"),
+    verifyHostKey: verifyHostKeyField,
 });
 
 export const MSSQLSchema = z.object({
@@ -116,8 +122,23 @@ export const AzureSQLSchema = z.object({
     requestTimeout: z.coerce.number().default(300000).describe("Timeout in ms for catalog queries. The export itself is never timed out."),
 });
 
+/** Where a restore puts a D1 database it creates, see `cloudflare-d1/restore.ts`. */
+export const D1_NEW_DATABASE_LOCATIONS = ["auto", "eu", "fedramp", "weur", "eeur", "wnam", "enam", "apac", "oc"] as const;
+
+export const CloudflareD1Schema = z.object({
+    accountId: z.string().trim().regex(/^[0-9a-fA-F]{32}$/, "The account ID is the 32 hex characters shown in the Cloudflare dashboard").describe("Account ID of the Cloudflare account that holds the D1 databases"),
+    token: z.string().optional().describe("API token with the permission D1 Edit"),
+    database: z.union([z.string(), z.array(z.string())]).default(""),
+    checkValues: z.boolean().default(true).describe("Warn before each backup about integers beyond 2^53 and values too long to import back into D1. Reads every table once more"),
+    newDatabaseLocation: z.enum(D1_NEW_DATABASE_LOCATIONS).default("auto").describe("Where a restore under a new name creates the database"),
+});
+
 export const FirebirdSchema = z.object({
-    host: z.string().default("localhost"),
+    // The host goes in front of `:path` in the connection string of gbak and isql, see `firebird/host.ts`.
+    host: z.string().superRefine((value, ctx) => {
+        const problem = firebirdHostProblem(value);
+        if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }).default("localhost"),
     port: z.coerce.number().default(3050),
     user: z.string().min(1, "User is required").default("SYSDBA"),
     password: z.string().optional(),
@@ -157,8 +178,9 @@ export type MSSQLConfig = z.infer<typeof MSSQLSchema>;
 export type AzureSQLConfig = z.infer<typeof AzureSQLSchema>;
 export type RedisConfig = z.infer<typeof RedisSchema>;
 export type FirebirdConfig = z.infer<typeof FirebirdSchema>;
+export type CloudflareD1Config = z.infer<typeof CloudflareD1Schema>;
 
-export type DatabaseConfig = MySQLConfig | MariaDBConfig | PostgresConfig | MongoDBConfig | SQLiteConfig | MSSQLConfig | AzureSQLConfig | RedisConfig | FirebirdConfig;
+export type DatabaseConfig = MySQLConfig | MariaDBConfig | PostgresConfig | MongoDBConfig | SQLiteConfig | MSSQLConfig | AzureSQLConfig | RedisConfig | FirebirdConfig | CloudflareD1Config;
 
 // Generic type alias for dialect base class (accepts any database config)
 export type AnyDatabaseConfig = DatabaseConfig;

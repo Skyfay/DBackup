@@ -28,6 +28,7 @@ The effects live in `components/site/fx.tsx` and `globals.css`, and two `@media 
 
 - Every endless animation of a big element carries a class the first block stops, like `fx-floor` or `fx-drift`. A new effect joins that list. `fx-border` on a spinning conic layer is left out there instead, since a border standing still at a random angle looks broken. The marquees keep moving, a shifted layer costs the main thread nothing.
 - `html` carries `touch-action: manipulation`, so iOS does not hold taps back while it waits for a double tap.
+- Decorative layers may reach past the screen, and on touch screens the stand-in of a glow reaches twice its blur further. `<main>` in `RootShell` clips them sideways with `overflow-x: clip`, since on `body` alone mobile browsers let the page scroll sideways anyway. A grid that only sets its columns from `lg` gets `grid-cols-1` below it, or a `truncate` inside sizes the column to the full length of its text.
 - No `filter: blur()` goes on a big element without a stand-in from the second block. iOS Safari draws a blur on the main thread, again whenever anything near it repaints, and the large blurred layers held the page for seconds on an iPhone. `will-change` does not save a layer wider than about 1280px with its blur. A soft light is a `Glow` or carries `fx-glow` with `--glow` and `--glow-blur` (touch screens draw a radial gradient instead), a gradient that only gets softer carries `fx-haze` (touch screens drop the blur), and anything else carries `fx-halo` (touch screens leave it out).
 
 ## Languages
@@ -53,7 +54,11 @@ A post page takes the color of its `tone` through `data-post-tone` and the `--po
 
 `/integrations/` lists every adapter of `src/lib/content.ts` with a search, and `/integrations/<slug>/` is the page of one database, for the slugs in `DATABASE_SLUGS` of `src/lib/integrations.ts`. That file holds what reads the same in every language: the demo run, the archive, the commands of the Recovery Kit, the compose service and the login snippet. The text of a page lives under `integrations.db.<slug>`, a card under `integrations.cards.<adapter>` and the line under a storage or notification adapter under `integrations.kinds.<adapter>`, and a slug or adapter without its keys does not compile. Snippets are highlighted by `highlight()` during the export, so no highlighter ships to the browser.
 
-Every fact on these pages comes from the code of the adapter, never from the docs alone, which lag behind in places. A version range the code does not check is written as the range the docs support, next to the versions the integration tests run against. A new page gets its slug, its data, its messages in both languages and its slug in `databases` of the posts that talk about it. The footer, the sitemap and the answer on the supported databases on the home page pick it up from `DATABASE_SLUGS`, the answer through a tag named after the slug.
+Every fact on these pages comes from the code of the adapter, never from the docs alone, which lag behind in places. A version range the code does not check is written as the range the docs support, next to the versions the `core` profile of the dev lab runs, from `DATABASES` in `lab/src/catalog.ts`. A new page gets its slug, its data, its messages in both languages and its slug in `databases` of the posts that talk about it. The footer, the sitemap and the answer on the supported databases on the home page pick it up from `DATABASE_SLUGS`, the answer through a tag named after the slug.
+
+## Releases
+
+A minor or major release adds its entry at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts`, with `changelogAnchor` set to the anchor of its heading in `docs/changelog.md` and its text under `roadmap.shipped.<slug>` in both message files. The roadmap, the latest version in the menu and the New pill on the home page all read that list. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` fails until the entry exists and names the anchor to use. The site deploys from `main`, so the entry belongs in the release itself.
 
 ## SEO
 

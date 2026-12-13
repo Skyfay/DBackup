@@ -8,6 +8,7 @@ export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const SPONSOR_URL = "https://github.com/sponsors/Skyfay";
 export const CHANGELOG_URL = `${DOCS_URL}/changelog`;
 export const ARCHIVE_FORMAT_URL = `${DOCS_URL}/developer-guide/reference/archive-format`;
+export const TENANTS_GUIDE_URL = `${DOCS_URL}/user-guide/admin/tenants`;
 
 export interface AdapterItem {
   id: string;
@@ -40,6 +41,7 @@ export const DATABASES: AdapterItem[] = [
   { id: "valkey", label: "Valkey" },
   { id: "mssql", label: "Microsoft SQL Server" },
   { id: "azure-sql", label: "Azure SQL Database", beta: true },
+  { id: "cloudflare-d1", label: "Cloudflare D1", beta: true },
   { id: "firebird", label: "Firebird", beta: true },
 ];
 
@@ -70,6 +72,7 @@ export const NOTIFICATION_CHANNELS: AdapterItem[] = [
   { id: "telegram", label: "Telegram" },
   { id: "gotify", label: "Gotify" },
   { id: "ntfy", label: "ntfy" },
+  { id: "pushover", label: "Pushover" },
   { id: "generic-webhook", label: "Webhook" },
   { id: "twilio-sms", label: "SMS (Twilio)" },
   { id: "email", label: "Email (SMTP)", labelKey: "adapters.email" },
@@ -85,4 +88,5 @@ export const FAQ_KEYS: { q: MessageKey; a: MessageKey }[] = [
   { q: "faq.q6", a: "faq.a6" },
   { q: "faq.q7", a: "faq.a7" },
   { q: "faq.q8", a: "faq.a8" },
+  { q: "faq.q9", a: "faq.a9" },
 ];

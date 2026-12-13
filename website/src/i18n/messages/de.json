@@ -73,7 +73,7 @@
     "q1": "Was passiert, wenn DBackup nicht mehr verfügbar ist? Kann ich trotzdem wiederherstellen?",
     "a1": "Ja. Jedes Backup ist ein normaler Datenbank-Dump, verschlüsselt mit dem offenen AES-256-GCM. Mit dem Schlüssel aus Ihrem Recovery Kit und einem eigenständigen Node.js-Skript entschlüsseln Sie es und stellen es wieder her, ganz ohne laufendes DBackup.",
     "q2": "Welche Datenbanken werden unterstützt?",
-    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
+    "a2": "<mysql>MySQL</mysql>, <mariadb>MariaDB</mariadb>, <postgresql>PostgreSQL</postgresql>, <mongodb>MongoDB</mongodb>, SQLite, <redis>Redis</redis>, Valkey, Microsoft SQL Server, Azure SQL Database (Beta), Cloudflare D1 (Beta) und Firebird (Beta), und regelmäßig kommen weitere hinzu. <all>Alle Integrationen ansehen</all>.",
     "q3": "Kann DBackup auch Dateien und Ordner sichern, nicht nur Datenbanken?",
     "a3": "Ja. Jeder Speicher-Adapter kann als Verzeichnisquelle dienen: lokale Pfade, SFTP, SMB, FTP, WebDAV, S3, Google Drive, Dropbox, OneDrive, rsync über SSH oder Docker-Volumes, gelesen über den Daemon. Dateien und Datenbanken können sich einen Job teilen, sodass der Dump und das zugehörige Datenverzeichnis im selben Archiv und im selben Wiederherstellungspunkt landen. Einen Agenten müssen Sie nicht installieren, DBackup liest, was diese Protokolle erreichen. Dieses agentenlose Design ist zugleich seine Grenze. Ein vollständiger Lauf holt den Verzeichnisbaum auf den DBackup-Host und legt ihn dort vor dem Packen ab. Er braucht also etwa die doppelte Quellgröße an freiem Speicher, und jedes Byte geht zweimal über das Netzwerk. Gebaut ist es für die Dateien der Anwendungen, deren Datenbanken Sie ohnehin sichern, nicht für große Medienbibliotheken. Dafür laufen restic oder Borg direkt auf dem Rechner und sind das bessere Werkzeug.",
     "q4": "Kann DBackup Docker-Volumes sichern?",
@@ -85,14 +85,17 @@
     "q7": "Unter welcher Lizenz steht DBackup?",
     "a7": "GPL-3.0. Der Quellcode ist vollständig offen und auf GitHub verfügbar.",
     "q8": "Kann ich ein Backup an mehrere Speicherziele senden?",
-    "a8": "Ja. Jobs mit mehreren Zielen laden jedes Backup gleichzeitig zu mehreren Speicher-Adaptern hoch, für Redundanz oder Kopien außer Haus."
+    "a8": "Ja. Jobs mit mehreren Zielen laden jedes Backup gleichzeitig zu mehreren Speicher-Adaptern hoch, für Redundanz oder Kopien außer Haus.",
+    "q9": "Kann ein DBackup mehrere Kunden bedienen?",
+    "a9": "Ja. Mandanten halten die Verbindungen, Jobs, Backups, Schlüssel, Personen und das Audit-Log jedes Kunden getrennt, und Ihr Team arbeitet über Plattformgruppen in allen Mandanten oder in ausgewählten. Ein Mandant des MSP kann einzelne Datenbanken eines geteilten Servers an seine Kunden geben und seine Speicherziele und Kanäle mit ihnen teilen. Die Plattform legt fest, was jeder Mandant selbst anlegen darf und ob er das lokale Netzwerk erreicht. <tenants>Zur Anleitung für Mandanten</tenants>."
   },
   "home": {
     "featureDatabase": "Backups von {name}",
     "featureFiles": "Backups von Dateien und Ordnern",
     "featureEncryption": "AES-256-GCM-Verschlüsselung",
     "featureRetention": "Kompression und Aufbewahrungsregeln",
-    "featureRecovery": "Wiederherstellung ohne DBackup über das Recovery Kit"
+    "featureRecovery": "Wiederherstellung ohne DBackup über das Recovery Kit",
+    "featureTenants": "Mandanten für Managed Service Provider"
   },
   "blog": {
     "eyebrow": "Blog",
@@ -228,6 +231,14 @@
       }
     },
     "shipped": {
+      "cloudflare-d1-and-pushover": {
+        "title": "Cloudflare D1 und Pushover",
+        "description": "Cloudflare D1 kommt zu den Quellen dazu und wird über die API des Kontos mit einem API-Token gesichert und wiederhergestellt, ohne etwas zu installieren. Pushover sendet Push-Meldungen mit einer eigenen Priorität für Fehler, Backups bilden die Prüfsummen ihres Archivs schon beim Schreiben, und Verzeichnisquellen auf einem schreibgeschützten Mount bleiben online."
+      },
+      "multi-tenancy-for-msps": {
+        "title": "Mandanten für MSPs",
+        "description": "Eine Instanz für viele Kunden, jeder mit eigenen Verbindungen, Jobs, Backups, Schlüsseln, Personen und Audit-Log, dazu Plattformgruppen für das Team des MSP. Einzelne Datenbanken eines geteilten Servers lassen sich ihrem Kunden geben, SSH-Verbindungen pinnen den Host-Schlüssel des Servers, und PostgreSQL 19 wird unterstützt."
+      },
       "redesigned-interface": {
         "title": "Neu gestaltete Oberfläche",
         "description": "Jede Seite ist in einem neuen Design neu gebaut, das auch auf Handys und Tablets funktioniert, mit einer Suche über alle Jobs, Verbindungen, Backups und Läufe. Neue Seiten für die Backups, die Datenbanken und den Verlauf jedes Laufs, ein Quick Setup, das das erste Backup an einem Ort einrichtet, und Benachrichtigungs-E-Mails im selben Look."
@@ -369,7 +380,7 @@
   "hero": {
     "intro": "Einleitung",
     "new": "Neu",
-    "news": "Version 4.0, mit neu gestalteter Oberfläche",
+    "news": "Version {version} mit {title}",
     "backupsFor": "Backups für",
     "line2": "und die Dateien, die dazugehören.",
     "lead": "Selbst gehostete Backup-Automatisierung mit Verschlüsselung, Kompression und Aufbewahrungsregeln. Ein Docker-Image, kein Agent, kein Lock-in.",
@@ -483,7 +494,23 @@
     "cmdExplorer": "Database Explorer öffnen",
     "cmdFailed": "Fehlgeschlagene Läufe zeigen",
     "cmdRecoveryKit": "Recovery Kit herunterladen",
-    "alertStorage": "E-Mail · Warnung zum Speicherlimit"
+    "alertStorage": "E-Mail · Warnung zum Speicherlimit",
+    "tenantsTitle": "Viele Kunden, eine Instanz",
+    "tenantsText": "Mandanten halten die Verbindungen, Jobs, Backups, Schlüssel, Personen und das Audit-Log jedes Kunden getrennt. Gebaut für MSPs, Agenturen und Hoster.",
+    "tenantsPlatformGroups": "Plattformgruppen für alle oder ausgewählte Mandanten",
+    "tenantsInvitations": "Einladungslinks und SSO pro Mandant",
+    "tenantsSharing": "Geteilte Datenbanken, Speicherziele und Kanäle",
+    "tenantsNetwork": "Lokales Netzwerk pro Mandant gesperrt",
+    "tenantsGuide": "Zur Anleitung für Mandanten",
+    "tenantsSwitcher": "Mandant wechseln",
+    "allTenants": "Alle Mandanten",
+    "tenantCount": "{count} Mandanten",
+    "tenantOf": "Mandant {index} von {total}",
+    "findTenant": "Mandant suchen",
+    "tenantStats": "{jobs} Jobs · {databases} Datenbanken",
+    "tenantShared": "{count} geteilt",
+    "sharesWithCustomers": "Teilt mit Kunden",
+    "tenantFailed": "Das neueste Backup ist fehlgeschlagen"
   },
   "liveRun": {
     "stepDump": "Datenbank nextcloud sichern",
@@ -589,7 +616,7 @@
     },
     "cards": {
       "postgres": {
-        "versions": "Versionen 12 bis 18",
+        "versions": "Versionen 12 bis 19",
         "text": "Dumps im Custom-Format mit pg_dump, komprimiert mit Gzip, LZ4 oder Zstd."
       },
       "mysql": {
@@ -624,6 +651,10 @@
         "versions": "Einzeldatenbank, Pool für elastische Datenbanken",
         "text": "Ein BACPAC-Export per SqlPackage. Eine Wiederherstellung ersetzt die Zieldatenbank."
       },
+      "cloudflare-d1": {
+        "versions": "Jede D1-Datenbank eines Accounts",
+        "text": "Der SQL-Export von Cloudflare über die API, mit einem API-Token und ohne Installation. Eine Wiederherstellung ersetzt die Tabellen und behält die ID der Datenbank."
+      },
       "firebird": {
         "versions": "Versionen 3, 4 und 5",
         "text": "Backups mit gbak, wiederhergestellt über Aliase, die Sie auf dem Server einrichten."
@@ -650,6 +681,7 @@
       "telegram": "Bot-API",
       "gotify": "Selbst gehosteter Push",
       "ntfy": "Push, selbst gehostet oder öffentlich",
+      "pushover": "Push, der Sie weckt",
       "generic-webhook": "Jeder HTTP-Endpunkt",
       "twilio-sms": "SMS",
       "email": "Ihr Mailserver"
@@ -748,7 +780,7 @@
         "description": "Selbst gehostete PostgreSQL-Backups mit pg_dump. Nach Zeitplan, komprimiert mit Gzip, LZ4 oder Zstd, mit AES-256-GCM-Verschlüsselung und abgelegt auf S3, SFTP, einem NAS oder in der Cloud. Open Source.",
         "heroTitle": "PostgreSQL-Backups, <shine>selbst gehostet und verschlüsselt.</shine>",
         "lead": "DBackup führt <code>pg_dump</code> nach Zeitplan aus, verschlüsselt die Dumps mit AES-256-GCM, wenn der Job einen Schlüssel hat, und legt sie auf dem Speicher Ihrer Wahl ab. Direkt oder über SSH, mit der Wiederherstellung in derselben App.",
-        "fact1Value": "PostgreSQL 12 bis 18",
+        "fact1Value": "PostgreSQL 12 bis 19",
         "fact1Label": "pg_dump 18 ist im Image enthalten",
         "fact2Value": "Custom-Format",
         "fact2Label": "Wiederhergestellt mit pg_restore",
@@ -770,7 +802,7 @@
         "userTitle": "Backup-Benutzer anlegen",
         "userText": "Für das Backup reicht Lesen. Braucht eine Wiederherstellung mehr, fragt die App einmalig nach einem Admin-Login.",
         "q1": "Welche PostgreSQL-Versionen unterstützt DBackup?",
-        "a1": "PostgreSQL 12 bis 18. Das Image bringt pg_dump aus PostgreSQL 18 mit, das jeden älteren Server in diesem Bereich liest. Über SSH arbeitet das pg_dump auf Ihrem Server.",
+        "a1": "PostgreSQL 12 bis 19. Das Image bringt pg_dump aus PostgreSQL 19 mit, das jeden älteren Server in diesem Bereich liest. Über SSH arbeitet das pg_dump auf Ihrem Server.",
         "q2": "Enthält das Backup Rollen und Tablespaces?",
         "a2": "Nein. DBackup führt pg_dump für jede Datenbank aus und nie pg_dumpall, also sind Rollen und Tablespaces nicht im Backup. Eine Wiederherstellung lässt Besitzer und Rechte weg, die wiederhergestellten Objekte gehören also dem Login, der sie wiederherstellt.",
         "q3": "Kann DBackup einen Server sichern, den es nicht direkt erreicht?",
@@ -806,7 +838,7 @@
         "userTitle": "Backup-Benutzer anlegen",
         "userText": "Lesezugriff für den Dump, dazu, was Views, Trigger und Events brauchen. LOCK TABLES zählt nur bei ausgeschaltetem Snapshot.",
         "q1": "Welche MySQL-Versionen unterstützt DBackup?",
-        "a1": "MySQL 5.7 und neuer. Die Integrationstests laufen gegen 5.7 und 9.1. Ein älterer Server bekommt eine Warnung, und der Dump läuft trotzdem.",
+        "a1": "MySQL 5.7 und neuer. Unser Testlabor prüft gegen 5.7 und 9. Ein älterer Server bekommt eine Warnung, und der Dump läuft trotzdem.",
         "q2": "Nutzt DBackup mysqldump?",
         "a2": "Im Docker-Image läuft mariadb-dump, die MariaDB-Fassung von mysqldump, die auch MySQL sichert. Über SSH nimmt es mariadb-dump oder mysqldump, je nachdem, was der Server hat.",
         "q3": "Werden Tabellen während des Backups gesperrt?",
@@ -842,7 +874,7 @@
         "userTitle": "Backup-Benutzer anlegen",
         "userText": "Lesezugriff für den Dump, dazu, was Views, Trigger und Events brauchen. LOCK TABLES zählt nur bei ausgeschaltetem Snapshot.",
         "q1": "Welche MariaDB-Versionen unterstützt DBackup?",
-        "a1": "MariaDB 10 und 11. Die Integrationstests laufen gegen 10.11 und 11.4.",
+        "a1": "MariaDB 10 und 11. Unser Testlabor prüft gegen 10.4 und 11.8.",
         "q2": "Kann ich ein MariaDB-Backup in MySQL wiederherstellen?",
         "a2": "Nicht aus der App, die Wiederherstellungen zwischen MariaDB und MySQL ablehnt, ebenso von einem neueren auf einen älteren Server. Die SQL-Datei können Sie trotzdem von Hand einspielen.",
         "q3": "Bricht eine Wiederherstellung beim ersten Fehler ab?",
@@ -882,7 +914,7 @@
         "q2": "Ist das Backup ein Snapshot zu einem Zeitpunkt?",
         "a2": "Nein. mongodump läuft ohne --oplog, also können Schreibzugriffe während des Dumps nur teilweise erfasst werden. Planen Sie den Job für eine stark genutzte Datenbank in eine ruhige Stunde.",
         "q3": "Welche MongoDB-Versionen unterstützt DBackup?",
-        "a3": "MongoDB 4 bis 8. Das Image bringt die MongoDB Database Tools 100.16 mit, und die Integrationstests laufen gegen 4.4 und 8.0.",
+        "a3": "MongoDB 4 bis 8. Das Image bringt die MongoDB Database Tools 100.16 mit, und unser Testlabor prüft gegen 4.4 und 8.0.",
         "q4": "Werden Benutzer und Rollen gesichert?",
         "a4": "Nein. Sie liegen in der Datenbank admin, die DBackup zusammen mit config und local auslässt. Legen Sie die Benutzer auf einem neuen Server an, bevor Sie wiederherstellen.",
         "q5": "Kann ich ein Backup ohne DBackup wiederherstellen?",
@@ -927,7 +959,7 @@
         "q3": "Unterstützt DBackup Redis Cluster oder Sentinel?",
         "a3": "Noch nicht. DBackup verbindet sich mit dem einen Server, den Sie angeben, und erstellt dessen Snapshot.",
         "q4": "Welche Redis-Versionen unterstützt DBackup?",
-        "a4": "Redis 2.8 und neuer, dazu Valkey 7.2 und neuer über einen eigenen Quelltyp. Die Integrationstests laufen gegen Redis 6 und 8.",
+        "a4": "Redis 2.8 und neuer, dazu Valkey 7.2 und neuer über einen eigenen Quelltyp. Unser Testlabor prüft gegen Redis 6 und 8 und Valkey 7.2 und 8.",
         "q5": "Kann ich ein Backup ohne DBackup wiederherstellen?",
         "a5": "Ja. Das Recovery Kit holt die dump.rdb heraus, verschlüsselt oder nicht, und entpackt sie, mit nichts als Node.js. Halten Sie Redis an, legen Sie die Datei in seinen Datenordner und starten Sie es wieder.",
         "guideDocker": "Docker",

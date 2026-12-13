@@ -1,5 +1,6 @@
-import { vi, beforeEach } from 'vitest';
+import { vi, beforeEach, afterAll } from 'vitest';
 import '@testing-library/jest-dom/vitest';
+import { settleAuthStores } from './auth-stores';
 
 // Polyfill ResizeObserver for Radix UI components (Select, etc.)
 global.ResizeObserver = class ResizeObserver {
@@ -30,4 +31,10 @@ if (typeof window !== 'undefined') {
 // Reset Mocks vor jedem Test
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+// The session store of better-auth takes its listener off `window` one second after it was let go,
+// which can be after jsdom is gone. Its cleanup runs here instead, see `auth-stores.ts`.
+afterAll(async () => {
+  await settleAuthStores();
 });

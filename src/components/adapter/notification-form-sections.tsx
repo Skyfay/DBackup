@@ -21,11 +21,20 @@ const LABELS: Record<string, string> = {
     customHeaders: "Extra headers",
     payloadTemplate: "Payload template",
     parseMode: "Parse mode",
+    userKey: "User key",
+    failurePriority: "Failure priority",
+    retry: "Retry (seconds)",
+    expire: "Expire (seconds)",
 };
 
 const DESCRIPTIONS: Record<string, string> = {
     secure: "STARTTLS on port 587 suits most servers, SSL/TLS goes with port 465.",
     method: "",
+    userKey: "Your user key or the key of a delivery group, from pushover.net.",
+    device: "Leave empty to reach every device of the user.",
+    failurePriority: "Emergency repeats the alert until someone acknowledges it in the app.",
+    retry: "How often an emergency alert repeats, at least every 30 seconds.",
+    expire: "When an emergency alert stops repeating, at most after 10800 seconds.",
 };
 
 const SWITCHES: Record<string, { title: string; description: string }> = {
@@ -36,6 +45,7 @@ const SWITCHES: Record<string, { title: string; description: string }> = {
 const LOGIN_LABELS: Record<string, string> = {
     gotify: "App token",
     ntfy: "Access token",
+    pushover: "API token",
     telegram: "Bot token",
     "twilio-sms": "Auth token",
     email: "SMTP login",

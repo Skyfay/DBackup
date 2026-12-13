@@ -71,6 +71,7 @@ interface SmbClient {
     deleteFile(remotePath: string): Promise<unknown>;
     mkdir(remotePath: string, cwd: string): Promise<unknown>;
     list(remotePath: string): Promise<SmbListItem[]>;
+    listDirectory(remotePath: string): Promise<SmbListItem[]>;
 }
 
 /** Refuses a path smbclient would read as part of its command, see `smbCommandRefusal`. */
@@ -169,6 +170,11 @@ function createClient(config: SMBConfig, signal?: AbortSignal): SmbClient {
             assertCommandSafe(remotePath);
             return client.list(remotePath);
         },
+        async listDirectory(remotePath) {
+            assertCommandSafe(remotePath);
+            const raw = await client.dir(remotePath);
+            return parseRawSmbDirectory(typeof raw === "string" ? raw : raw.toString("utf8"));
+        },
     };
 }
 
@@ -183,6 +189,30 @@ function resolvePath(config: SMBConfig, relativePath: string): string {
         return config.pathPrefix.replace(/\\/g, "/") + "/" + relativePath.replace(/\\/g, "/");
     }
     return relativePath.replace(/\\/g, "/");
+}
+
+/** Parse the right-hand metadata without confusing filename words with attributes. */
+function parseRawSmbDirectory(raw: string): SmbListItem[] {
+    const entries: SmbListItem[] = [];
+    // Require smbclient row indentation, so an unindented continuation is not an entry.
+    const row = /^ {2}(.+?)\s+([A-Za-z]+)\s+(\d+)\s+(\w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4})\s*$/;
+    for (const line of raw.split(/\r?\n/)) {
+        const match = line.match(row);
+        if (!match) continue;
+        entries.push({
+            name: match[1],
+            type: match[2],
+            size: Number.parseInt(match[3], 10),
+            modifyTime: new Date(`${match[4]}Z`),
+        });
+    }
+    return entries;
+}
+
+
+/** Read each directory once for both recursive inventory and directory browsing. */
+function listDirectory(client: SmbClient, directory: string): Promise<SmbListItem[]> {
+    return client.listDirectory(directory ? directory + "/*" : "*");
 }
 
 /**
@@ -378,7 +408,7 @@ export const SMBAdapter: StorageAdapter = {
 
             // smbclient's "dir" needs a glob: "folder/*" lists the folder's contents,
             // while "folder" alone would only match the entry itself.
-            const items = await client.list(base ? base + "/*" : "*");
+            const items = await listDirectory(client, base);
 
             return items
                 // The attribute string carries "D" for a directory, alongside flags like
@@ -399,8 +429,6 @@ export const SMBAdapter: StorageAdapter = {
 
     async list(config: SMBConfig, dir: string = ""): Promise<FileInfo[]> {
         try {
-            const client = createClient(config);
-
             const normalize = (p: string) => p.replace(/\\/g, "/");
 
             const prefix = config.pathPrefix ? normalize(config.pathPrefix) : "";
@@ -417,11 +445,8 @@ export const SMBAdapter: StorageAdapter = {
             const walk = async (currentDir: string) => {
                 let items: SmbListItem[];
                 try {
-                    // smbclient's "dir" command requires a glob pattern to list directory contents.
-                    // "dir folder" matches the entry itself, "dir folder/*" lists its contents.
-                    // For root listing (empty currentDir), "*" lists everything in the share root.
-                    const listPath = currentDir ? currentDir + "/*" : "*";
-                    items = await client.list(listPath);
+                    const client = createClient(config);
+                    items = await listDirectory(client, currentDir);
                 } catch (error: unknown) {
                     if (currentDir === startDir) {
                         // A subfolder nothing was written to yet is not there. It lists as empty,

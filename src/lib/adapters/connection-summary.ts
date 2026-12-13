@@ -45,6 +45,8 @@ export function connectionAddress(adapterId: string, configJson: string): string
         }
         case "sqlite":
             return text(config.path) || null;
+        case "cloudflare-d1":
+            return config.accountId ? `Account ${text(config.accountId).slice(0, 8)}...` : null;
         case "local-filesystem":
             return text(config.basePath) || null;
         case "docker-volume": {
@@ -76,6 +78,8 @@ export function connectionAddress(adapterId: string, configJson: string): string
             return text(config.serverUrl) || null;
         case "ntfy":
             return `${text(config.serverUrl)}/${text(config.topic)}`;
+        case "pushover":
+            return text(config.device) ? `Devices ${text(config.device)}` : "All devices";
         case "telegram":
             return `Chat ${text(config.chatId)}`;
         case "twilio-sms":

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 
+// The custom server sets the header of the address, which the app trusts only then.
+vi.stubEnv("DBACKUP_CUSTOM_SERVER", "1");
+
 const request = vi.hoisted(() => ({ headers: null as Headers | null }));
 vi.mock("next/headers", () => ({
     headers: async () => {
@@ -32,11 +35,19 @@ describe("writing an entry of the audit log", () => {
     });
 
     it("takes the address and the browser from the request it is written in", async () => {
-        request.headers = new Headers({ "x-forwarded-for": "203.0.113.45, 10.0.0.1", "user-agent": "curl/8.5.0" });
+        request.headers = new Headers({ "x-dbackup-client-address": "203.0.113.45", "user-agent": "curl/8.5.0" });
 
         await service.log("lena", "DELETE", "BACKUP", { file: "a.tar" });
 
         expect(prismaMock.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ ipAddress: "203.0.113.45", userAgent: "curl/8.5.0" }) });
+    });
+
+    it("never writes an address the client named in X-Forwarded-For itself", async () => {
+        request.headers = new Headers({ "x-forwarded-for": "198.51.100.1", "x-dbackup-client-address": "203.0.113.45" });
+
+        await service.log("lena", "DELETE", "BACKUP", { file: "a.tar" });
+
+        expect(prismaMock.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ ipAddress: "203.0.113.45" }) });
     });
 
     it("writes without an address outside a request, like in a scheduled task", async () => {
@@ -64,6 +75,21 @@ describe("writing an entry of the audit log", () => {
         prismaMock.auditLog.create.mockRejectedValue(new Error("database is locked"));
 
         await expect(service.log("lena", "DELETE", "JOB")).resolves.toBeUndefined();
+    });
+
+    it("throws from the strict variant, so a secret is never handed out unrecorded", async () => {
+        prismaMock.auditLog.create.mockRejectedValue(new Error("database is locked"));
+
+        await expect(service.logStrict("lena", "EXPORT", "VAULT")).rejects.toThrow("database is locked");
+        await expect(service.logForStrict({ userId: "lena", authMethod: "apikey", apiKeyId: "key-1" }, "EXPORT", "CREDENTIAL")).rejects.toThrow("database is locked");
+    });
+
+    it("writes the same entry from the strict variant", async () => {
+        await service.logForStrict({ userId: "lena", authMethod: "apikey", apiKeyId: "key-1" }, "EXPORT", "CREDENTIAL", { action: "reveal" }, "c-1", { tenantId: "acme" });
+
+        expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ tenantId: "acme", userId: "lena", apiKeyId: "key-1", apiKeyName: "CI pipeline", resourceId: "c-1" }),
+        });
     });
 });
 

@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkPermission } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -8,7 +9,9 @@ import { MAX_CONCURRENT_JOBS, saveGeneralSettings, saveSignInSettings } from "@/
 import { savePasswordPolicy } from "@/services/auth/password-policy-service";
 import { generalSettings, passwordSettings, signInSettings, SETTINGS_AREAS } from "@/services/system/settings-audit";
 import { MAX_PASSWORD_LENGTH, MAX_SPECIAL_CHARACTERS, MIN_PASSWORD_LENGTH, PASSWORD_LEVELS } from "@/lib/auth/password-policy";
-import { invalid, savePart, type SaveResult } from "@/lib/settings/save-part";
+import { SESSION_DURATION_LIMITS } from "@/lib/auth/session-lifetime";
+import { MAX_HEALTH_INTERVAL_MINUTES, MIN_HEALTH_INTERVAL_MINUTES } from "@/lib/core/health-pacing";
+import { invalid, savePart, type SaveResult } from "@/services/system/settings-save";
 
 const generalSchema = z.object({
     instanceName: z.string().trim().max(50),
@@ -17,12 +20,20 @@ const generalSchema = z.object({
     // 0 disables the watchdog. The upper bound is a week, past which a run that reports no
     // progress is not worth waiting for under any configuration.
     stuckTimeoutMinutes: z.coerce.number().int().min(0).max(10080),
+    maxRunMinutes: z.coerce.number().int().min(0).max(43200),
     checkForUpdates: z.boolean(),
     showQuickSetup: z.boolean(),
+    healthyCheckMinutes: z.coerce.number().int().min(MIN_HEALTH_INTERVAL_MINUTES).max(MAX_HEALTH_INTERVAL_MINUTES),
+    healthCheckSpread: z.boolean(),
+    healthCheckWindowStart: z.coerce.number().int().min(0).max(59),
+    healthCheckWindowEnd: z.coerce.number().int().min(0).max(59),
+}).refine((value) => value.healthCheckWindowStart <= value.healthCheckWindowEnd, {
+    message: "The window has to start before it ends.",
+    path: ["healthCheckWindowEnd"],
 });
 
 const signInSchema = z.object({
-    sessionDuration: z.coerce.number().int().min(3600).max(7776000), // 1h to 90d in seconds
+    sessionDuration: z.coerce.number().int().min(SESSION_DURATION_LIMITS.min).max(SESSION_DURATION_LIMITS.max),
     passkeyLogin: z.boolean(),
     loginLook: z.enum(["logos", "image"]),
 });
@@ -42,7 +53,9 @@ export async function saveGeneralSettingsAction(input: z.infer<typeof generalSch
 
     const parsed = generalSchema.safeParse(input);
     if (!parsed.success) return invalid(parsed.error.issues);
-    return savePart(user.id, SETTINGS_AREAS.GENERAL, generalSettings, () => saveGeneralSettings(parsed.data));
+    const result = await savePart(user.id, SETTINGS_AREAS.GENERAL, generalSettings, () => saveGeneralSettings(parsed.data));
+    if (result.success) revalidatePath("/dashboard/settings");
+    return result;
 }
 
 export async function saveSignInSettingsAction(input: z.infer<typeof signInSchema>): Promise<SaveResult> {
@@ -50,7 +63,9 @@ export async function saveSignInSettingsAction(input: z.infer<typeof signInSchem
 
     const parsed = signInSchema.safeParse(input);
     if (!parsed.success) return invalid(parsed.error.issues);
-    return savePart(user.id, SETTINGS_AREAS.SIGN_IN, signInSettings, () => saveSignInSettings(parsed.data));
+    const result = await savePart(user.id, SETTINGS_AREAS.SIGN_IN, signInSettings, () => saveSignInSettings(parsed.data));
+    if (result.success) revalidatePath("/dashboard/settings");
+    return result;
 }
 
 export async function savePasswordSettingsAction(input: z.infer<typeof passwordSchema>): Promise<SaveResult> {
@@ -58,5 +73,7 @@ export async function savePasswordSettingsAction(input: z.infer<typeof passwordS
 
     const parsed = passwordSchema.safeParse(input);
     if (!parsed.success) return invalid(parsed.error.issues);
-    return savePart(user.id, SETTINGS_AREAS.PASSWORDS, passwordSettings, () => savePasswordPolicy(parsed.data));
+    const result = await savePart(user.id, SETTINGS_AREAS.PASSWORDS, passwordSettings, () => savePasswordPolicy(parsed.data));
+    if (result.success) revalidatePath("/dashboard/settings");
+    return result;
 }

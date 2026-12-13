@@ -12,9 +12,13 @@ import type { SectionId } from "./connection-form-layout";
 import { ChoiceCards, ModeChoice, type ModeOption } from "./connection-mode-choice";
 import { LocationFolderField } from "./location-folder-field";
 import { OAuthAuthorization } from "./oauth-authorization";
+import { HealthIntervalField } from "./health-interval-field";
 import { SwitchList, SwitchRow } from "./setting-switches";
 import { SnapshotSwitch } from "./snapshot-switch";
 import { SshTestButton } from "./ssh-test-button";
+import { HostKeySwitch } from "./ssh-host-key";
+import { VERIFY_HOST_KEY } from "@/lib/transport/ssh-endpoint";
+import { PLATFORM_ADMIN_ONLY, useMayReachServer } from "./host-local-access";
 import { isOAuthAdapter, storageReachKeys } from "./storage-form-layout";
 import { ParallelTransfersField, ParallelUploadFields } from "./storage-speed-fields";
 import type { ConnectionSectionProps } from "./use-connection-form";
@@ -45,6 +49,7 @@ const DESCRIPTIONS: Record<string, string> = {
 const SWITCHES: Record<string, { title: string; description: string }> = {
     forcePathStyle: { title: "Path-style URLs", description: "Needed by MinIO and some other S3 compatible servers." },
     tls: { title: "TLS (FTPS)", description: "Encrypt the connection with FTPS." },
+    trustServerCertificate: { title: "Trust the server certificate", description: "Accepts a self-signed or otherwise unverified certificate of the FTPS server." },
 };
 
 const ROLE_OPTIONS: ModeOption[] = [
@@ -62,13 +67,15 @@ function Field(props: { adapter: AdapterDefinition; fieldKey: string; descriptio
     return <ConfigField {...props} label={LABELS[props.fieldKey]} description={props.description ?? DESCRIPTIONS[props.fieldKey]} />;
 }
 
-function modeOptions(adapter: AdapterDefinition): ModeOption[] {
+function modeOptions(adapter: AdapterDefinition, mayReachServer: boolean): ModeOption[] {
     const docker = adapter.id === "docker-volume";
     return [
         {
             value: "direct",
             title: "Direct",
             description: docker ? "DBackup uses the Docker socket of the machine it runs on." : "DBackup connects to the storage itself.",
+            // The Docker of the server DBackup runs on is for a platform admin alone.
+            ...(docker && !mayReachServer ? { disabled: true, badge: PLATFORM_ADMIN_ONLY } : {}),
         },
         {
             value: "ssh",
@@ -86,6 +93,8 @@ function ReachFields({ adapter, role }: { adapter: AdapterDefinition; role: Stor
         <>
             {keys.map((key) => {
                 if (key === "port" && keys.includes("host")) return null;
+                // SFTP and rsync log in to this server, so the check of its host key sits with it.
+                if (key === VERIFY_HOST_KEY) return <HostKeySwitch key={key} />;
                 if (key === "host" && keys.includes("port")) return <HostPortFields key={key} adapter={adapter} hostKey="host" portKey="port" />;
                 return <Field key={key} adapter={adapter} fieldKey={key} description={key === "basePath" ? folderNote(role) : undefined} />;
             })}
@@ -99,11 +108,12 @@ function ConnectionPart(props: ConnectionSectionProps) {
     const hasMode = "connectionMode" in (adapter.configSchema.shape as Record<string, unknown>);
     const mode = hasMode ? watch("config.connectionMode") : "direct";
     const oauth = isOAuthAdapter(adapter);
+    const mayReachServer = useMayReachServer();
 
     return (
         <>
             <NameField placeholder="Office NAS" />
-            {hasMode && <ModeChoice fieldKey="connectionMode" label="How DBackup connects" options={modeOptions(adapter)} />}
+            {hasMode && <ModeChoice fieldKey="connectionMode" label="How DBackup connects" options={modeOptions(adapter, mayReachServer)} />}
             {mode === "direct" && (
                 <>
                     <ReachFields adapter={adapter} role={storageRole} />
@@ -191,6 +201,7 @@ function OptionsPart({ keys, ...props }: ConnectionSectionProps & { keys: string
                         config: (getValues("config") ?? {}) as Record<string, unknown>,
                         primaryCredentialId: props.primaryCredentialId,
                         sshCredentialId: props.sshCredentialId,
+                        configId: props.configId,
                     })}
                 />
             )}
@@ -240,6 +251,7 @@ function BehaviorPart({ adapter, storageRole, onStorageRoleChange, storageRoleLo
                     <p className="text-xs text-muted-foreground">A connection is one or the other, so a job can never back up its own backups.</p>
                 </div>
             )}
+            <HealthIntervalField what={isSource ? "source" : "destination"} value={metadata.healthCheckIntervalMinutes} onChange={(minutes) => onMetadataChange({ ...metadata, healthCheckIntervalMinutes: minutes })} />
             <SwitchList>
                 {/* Only a destination is connected now and then on purpose. A source is read from by every run. */}
                 {!isSource && (
@@ -292,6 +304,7 @@ export function StorageSection({ id, keys, ...props }: ConnectionSectionProps & 
                 <>
                     <HostPortFields adapter={adapter} hostKey="sshHost" portKey="sshPort" hostLabel="SSH host" />
                     <LoginField adapter={adapter} slot="ssh" value={props.sshCredentialId} onChange={props.onSshChange} />
+                    <HostKeySwitch />
                 </>
             );
         case "service":
@@ -310,7 +323,7 @@ export function StorageSection({ id, keys, ...props }: ConnectionSectionProps & 
 }
 
 /** The control on the right of a part's heading. */
-export function StorageSectionAction({ id, adapter, sshCredentialId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null }) {
+export function StorageSectionAction({ id, adapter, sshCredentialId, configId }: { id: SectionId; adapter: AdapterDefinition; sshCredentialId: string | null; configId?: string }) {
     if (id !== "ssh") return null;
-    return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} />;
+    return <SshTestButton adapterId={adapter.id} sshCredentialId={sshCredentialId} configId={configId} />;
 }

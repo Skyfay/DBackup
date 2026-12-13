@@ -4,10 +4,9 @@ node_modules
 
 # Next.js build output
 .next
+# The incremental build state of tsc, which would make the image skip compiling the custom server
+*.tsbuildinfo
 out
-
-# Local test infrastructure (pnpm test:ui), including its own .next cache
-.test
 
 # Production folders (should be volume mounted, not baked into image)
 backups
@@ -15,9 +14,22 @@ storage
 db/*.db
 db/*.db-journal
 
-# Environment variables
-.env*.local
-.env
+# The dev database of a checkout and the copies kept before a migration, which the image would otherwise carry in /app/prisma
+prisma/*.db
+prisma/*.db-*
+prisma/*.db.*
+
+# The dev lab and the end-to-end tests, never part of the image
+lab
+.lab-storage
+e2e
+playwright-report
+test-results
+.claude
+
+# Environment variables, which may hold secrets. Only the example without values is kept.
+.env*
+!.env.example
 
 # Version control
 .git
@@ -53,6 +65,9 @@ tests
 scripts
 !scripts/dbackup-recover.js
 !scripts/apply-pending-restore.js
+!scripts/backup-before-migrate.js
+!scripts/check-encryption-key.sh
+!scripts/copy-prisma-cli.js
 coverage
 wiki
 api-docs

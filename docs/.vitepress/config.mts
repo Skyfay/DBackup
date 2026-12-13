@@ -95,6 +95,7 @@ export default defineConfig({
           items: [
             { text: 'Introduction', link: '/user-guide/getting-started' },
             { text: 'Installation', link: '/user-guide/installation' },
+            { text: 'Updating to 5.0', link: '/user-guide/updating-to-5' },
             { text: 'First Steps', link: '/user-guide/first-steps' }
           ]
         },
@@ -111,6 +112,7 @@ export default defineConfig({
             { text: 'SQLite', link: '/user-guide/sources/sqlite' },
             { text: 'Microsoft SQL Server', link: '/user-guide/sources/mssql' },
             { text: 'Azure SQL Database', link: '/user-guide/sources/azure-sql' },
+            { text: 'Cloudflare D1', link: '/user-guide/sources/cloudflare-d1' },
             { text: 'Firebird', link: '/user-guide/sources/firebird' }
           ]
         },
@@ -151,6 +153,7 @@ export default defineConfig({
             { text: 'Microsoft Teams', link: '/user-guide/notifications/teams' },
             { text: 'Gotify', link: '/user-guide/notifications/gotify' },
             { text: 'ntfy', link: '/user-guide/notifications/ntfy' },
+            { text: 'Pushover', link: '/user-guide/notifications/pushover' },
             { text: 'Generic Webhook', link: '/user-guide/notifications/generic-webhook' },
             { text: 'Telegram', link: '/user-guide/notifications/telegram' },
             { text: 'SMS (Twilio)', link: '/user-guide/notifications/twilio-sms' },
@@ -204,6 +207,9 @@ export default defineConfig({
           items: [
             { text: 'User Management', link: '/user-guide/admin/users' },
             { text: 'Groups & Permissions', link: '/user-guide/admin/permissions' },
+            { text: 'Tenants', link: '/user-guide/admin/tenants' },
+            { text: 'Shared Databases', link: '/user-guide/admin/shared-databases' },
+            { text: 'Shared Destinations and Channels', link: '/user-guide/admin/shared-connections' },
             { text: 'Audit Log', link: '/user-guide/admin/audit-log' },
             { text: 'SSO / OIDC', link: '/user-guide/admin/sso' },
             { text: 'Settings & System Tasks', link: '/user-guide/admin/settings' },
@@ -257,6 +263,7 @@ export default defineConfig({
             { text: 'API Keys & Webhooks', link: '/developer-guide/advanced/api-keys' },
             { text: 'SSO / OIDC', link: '/developer-guide/advanced/sso' },
             { text: 'Permission System (RBAC)', link: '/developer-guide/advanced/permissions' },
+            { text: 'Tenants', link: '/developer-guide/advanced/tenants' },
             { text: 'Audit Logging', link: '/developer-guide/advanced/audit' },
             { text: 'Encryption Pipeline', link: '/developer-guide/advanced/encryption' },
             { text: 'Retention System', link: '/developer-guide/advanced/retention' },
@@ -274,7 +281,8 @@ export default defineConfig({
             { text: 'Older Backup Formats', link: '/developer-guide/reference/legacy-backup-formats' },
             { text: 'Database Schema', link: '/developer-guide/reference/schema' },
             { text: 'Supported Versions', link: '/developer-guide/reference/versions' },
-            { text: 'Testing Guide', link: '/developer-guide/reference/testing' }
+            { text: 'Testing Guide', link: '/developer-guide/reference/testing' },
+            { text: 'Dev Lab', link: '/developer-guide/reference/dev-lab' }
           ]
         }
       ]

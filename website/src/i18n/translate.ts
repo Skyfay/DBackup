@@ -41,9 +41,19 @@ function fill(text: string, vars: Vars | undefined, numbers: Intl.NumberFormat):
   });
 }
 
-/** A rich message as plain text, for structured data and other places without elements. */
+/**
+ * A rich message as plain text, for structured data and other places without elements. The tags
+ * are removed until none is left, so the parts of one around another cannot join into a new tag,
+ * and a bracket left over goes at the end.
+ */
 export function stripTags(text: string): string {
-  return text.replace(/<br\s*\/?>/g, " ").replace(/<\/?\w+>/g, "");
+  let plain = text.replace(/<br\s*\/?>/g, " ");
+  let previous;
+  do {
+    previous = plain;
+    plain = plain.replace(/<\/?\w+>/g, "");
+  } while (plain !== previous);
+  return plain.replace(/[<>]/g, "");
 }
 
 export interface Translator {

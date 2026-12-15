@@ -64,10 +64,14 @@ export class SshHost extends BaseHost {
             return Promise.reject(new Error(`Host ${this.label} has already been disposed.`));
         }
         if (!this.clientPromise) {
-            this.clientPromise = openSshClient(this.config);
-            // Keep the rejection for real awaiters without tripping Node's
-            // unhandled-rejection warning when nothing awaits it.
-            this.clientPromise.catch(() => {});
+            const pending = openSshClient(this.config);
+            this.clientPromise = pending;
+            // Forget a dropped connection so the next call reconnects instead of failing with "Not connected".
+            pending.then((client) => client.once("close", () => {
+                if (this.clientPromise !== pending) return;
+                this.clientPromise = null;
+                this.sftpPromise = null;
+            }), () => {});
         }
         return this.clientPromise;
     }

@@ -103,6 +103,24 @@ describe("SshHost", () => {
         await host.dispose();
     });
 
+    it("opens a new connection after the server drops the old one", async () => {
+        const host = new SshHost(config);
+        const first = host.exec(["echo", "a"]);
+        await vi.waitFor(() => expect(channels.length).toBe(1));
+        channels[0].finish(0, "a\n");
+        await first;
+
+        client.emit("close");
+
+        const second = host.exec(["echo", "b"]);
+        await vi.waitFor(() => expect(channels.length).toBe(2));
+        channels[1].finish(0, "b\n");
+        await second;
+
+        expect(client.connect).toHaveBeenCalledTimes(2);
+        await host.dispose();
+    });
+
     it("renders argv through the shell escaper", async () => {
         const host = new SshHost(config);
         const pending = host.exec(["mysqldump", "--databases", "a'b"]);

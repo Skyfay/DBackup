@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { withExecutionStart } from "@/lib/server/database-maintenance";
 import { currentTenantId } from "@/lib/tenant/current";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { LogEntry, LogLevel, LogType, INTEGRITY_CHECK_STAGE_PROGRESS_MAP } from "@/lib/core/logs";
@@ -72,10 +73,10 @@ export class SystemTaskRunner {
   }
 
   async start(): Promise<void> {
-    const claimed = await prisma.execution.updateMany({
+    const claimed = await withExecutionStart("systemTask", () => prisma.execution.updateMany({
       where: { id: this.executionId, status: "Pending" },
       data: { status: "Running", startedAt: new Date() },
-    });
+    }));
 
     if (claimed.count === 0) {
       throw new Error("Execution already claimed by a concurrent call");

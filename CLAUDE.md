@@ -23,7 +23,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 
 1. **Package manager is `pnpm`.** Never `npm install` or `yarn`. Prisma CLI calls go through `npx prisma ...`.
 2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in Client Components too.
-3. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>` with a scope from `.github/release.json`, written as the change a user notices (or `changelog: internal` for CI, tests, tooling, refactoring and changes to CLAUDE.md files and other AI tooling). The rules, including `Issue: #N` lines (never `Fixes #N`), are in Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md): follow them. GitHub Releases are the only changelog. See [Releases and pull requests](#releases-and-pull-requests).
+3. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>`, by the rules in [Releases and pull requests](#releases-and-pull-requests).
 4. **Typography**: no em dashes, no semicolons. Use a hyphen where a dash is needed, and end sentences with a period. Applies to code comments, docs, and commit messages.
 5. **Language**: all code, comments, and documentation in English.
 6. **Never run `prisma migrate dev` while `pnpm dev` is running**, and never use `prisma db push`. See [Prisma migrations](#prisma-migrations).

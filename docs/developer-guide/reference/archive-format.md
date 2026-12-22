@@ -55,7 +55,7 @@ entry of **8 GiB or more** does not fit the 11-digit octal size field, and is wr
 GNU **base-256** form instead - the high bit of the field's first byte is set, and the
 remaining bytes are the size big-endian. Reading such a field as octal yields zero, and a
 reader that walks the archive by adding sizes then loses its place for every member that
-follows. `tar` itself handles this; a hand-written parser has to.
+follows. `tar` itself handles this, a hand-written parser has to.
 
 ### Member names
 

@@ -66,7 +66,7 @@ The username of the **Login** and the **Domain** cannot hold a `%`. `smbclient` 
 Available when the SMB adapter is a **directory source**. Backing up a live share means
 reading a tree that keeps changing: open files cannot be read, and files collected at the
 start and at the end of a long run do not belong to the same moment. For media or documents
-that rarely matters; for a share holding a running application - a file-based database, PST
+that rarely matters. For a share holding a running application - a file-based database, PST
 files, VM images - it produces a backup that does not restore cleanly.
 
 With the option on, DBackup asks the file server for a point-in-time snapshot

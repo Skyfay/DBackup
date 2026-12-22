@@ -339,7 +339,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
             });
 
             if (result.status === "Failed") {
-                const reason = `no entries could be restored (${result.errors.map(e => e.error).join('; ')})`;
+                const reason = `no entries could be restored (${result.errors.map(e => e.error).join(', ')})`;
                 logs.split(
                     input.shared ? `Restore failed: ${input.shared.databaseName} could not be restored.` : null,
                     `Restore failed: ${reason}`,

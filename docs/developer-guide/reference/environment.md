@@ -71,7 +71,7 @@ To undo it, remove the variable and restart.
 
 ### `OIDC_AUTO_REDIRECT`
 
-Set to the **provider ID** of an SSO provider to send visitors straight to it instead of showing the login page. Find the value under **Users** → **SSO / OIDC**; it is the same ID that appears in the provider's callback URL.
+Set to the **provider ID** of an SSO provider to send visitors straight to it instead of showing the login page. Find the value under **Users** → **SSO / OIDC**, it is the same ID that appears in the provider's callback URL.
 
 ```bash
 OIDC_AUTO_REDIRECT=authentik-742

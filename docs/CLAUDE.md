@@ -1,12 +1,8 @@
-# Documentation and Changelog
+# Documentation
 
 VitePress wiki in `docs/`. Content language is English. Tone is clear, concise, and practical - written for self-hosters and sysadmins. No marketing fluff, no restating the obvious.
 
 Local preview: `pnpm docs:dev`.
-
----
-
-# Part 1 - Wiki pages
 
 ## Adapter guide template
 
@@ -70,17 +66,6 @@ Error message or symptom
 
 Each category (sources, destinations, notifications) has an index page with a table of all adapters and links, a brief "Choosing" section, shared setup steps if any, and links to the individual guides.
 
-## VitePress features
-
-```markdown
-::: tip Title
-::: warning Title
-::: danger Title
-::: info Title
-```
-
-`::: code-group` for multi-variant code blocks. `<details>/<summary>` for optional or collapsible content.
-
 ## Content principles
 
 - **Verify every claim against the code.** Config fields, defaults, and feature claims must match `src/lib/adapters/definitions/` and the adapter implementation. Do not document a field that does not exist.
@@ -88,10 +73,6 @@ Each category (sources, destinations, notifications) has an index page with a ta
 - **One source of truth.** Link rather than repeat.
 - **Screenshots are optional.** Only when the UI flow is genuinely confusing.
 
----
+## The changelog page
 
-# Part 2 - Changelog (`docs/changelog.md`)
-
-GitHub Releases are the only changelog. Every pull request is a line of the release notes, written as its title with a `changelog: …` label, by the rules of Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) (see Releases in the root [CLAUDE.md](../CLAUDE.md)). A pull request never touches `docs/changelog.md` for its entry.
-
-`docs/changelog.md` holds the releases up to v5.1.0 as they were written out, with the anchors the website and old links point at. `<Releases after="v5.1.0" />` above them (`.vitepress/theme/Releases.vue`) loads every later GitHub release in the browser, with the tag as its anchor (`#v5.2.0`), so a release shows up the moment it is published without a new build of the docs. Leave the old blocks as they are.
+`docs/changelog.md` holds the releases up to v5.1.0 with the anchors the website and old links point at, so leave them as they are. `<Releases after="v5.1.0" />` above them loads every later GitHub release in the browser, with the tag as its anchor (`#v5.2.0`). A pull request never touches the page for its entry, see Releases and pull requests in the root [CLAUDE.md](../CLAUDE.md).

@@ -19,7 +19,6 @@ git log -8 --format='%s%n%b%n---'
 
 - If anything is staged, describe **only the staged changes**. Otherwise describe the whole working tree.
 - Read the actual diff of the non-trivial files, not just the stat. A message derived from filenames alone describes the files, not the change - that is the failure mode to avoid.
-- If `docs/changelog.md` changed, its entry is the clearest statement of user-visible intent. Use it, but do not copy its wording verbatim.
 
 ## Style
 
@@ -35,7 +34,7 @@ The `git log` output above is the authority. As of this writing the house style 
 - One prose paragraph, roughly 2 to 5 sentences. No bullet lists.
 - Say what changed and why it mattered. Behavior before and after beats a list of edits.
 - Backticks for identifiers, flags, and paths: `` `--info=progress2` ``, `` `src/lib/utils.ts` ``
-- Mention added test coverage and the changelog entry when they are part of the change - the history consistently does
+- Mention added test coverage when it is part of the change
 - Blank line between subject and body
 
 **Typography** (project rule, see the root `CLAUDE.md`)

@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to DBackup are documented here.
+All notable changes to DBackup, newest first. Since v5.1.0 the releases are loaded from [GitHub Releases](https://github.com/Skyfay/DBackup/releases), where their notes are published. The older ones are written out below.
+
+<Releases after="v5.1.0" />
 
 ## v5.1.0 - Cloudflare D1 Backups, Pushover Notification & Security Fixes
 *Released: Nov 28, 2026*

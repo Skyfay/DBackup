@@ -2,7 +2,7 @@
 # Lint, type checking, unit tests, the end-to-end tests and the builds of the docs and the
 # website run in parallel, and All Checks sums them up.
 # A quality gate on every pull request into main or dev, and called by the release workflow on
-# tags. It can also be started by hand. The Docker image of a pull request into main is built by
+# every push to main. It can also be started by hand. The Docker image of a pull request into main is built by
 # docker-build.yml.
 
 name: Validate
@@ -91,11 +91,10 @@ jobs:
           files: coverage/lcov.info
 
   # Whether the end-to-end tests have anything to test. A pull request into dev that only changes
-  # the docs, the website, the changelog or the unit tests skips them and asks for no approval. A
-  # pull request into main and a run by hand always run them. The release skips them, the pull
-  # request into main ran them on the same code. A beta runs them, its tag is on dev, where no pull
-  # request into main ran them. Compares the merge commit with its base, which takes the last two
-  # commits only.
+  # the docs, the website, the release configuration or the unit tests skips them and asks for no
+  # approval. A pull request into main and a run by hand always run them. The release (a push to
+  # main, a beta too) skips them, the pull request into main ran them on the same code. Compares the
+  # merge commit with its base, which takes the last two commits only.
   changes:
     name: Changes
     runs-on: ubuntu-latest
@@ -108,24 +107,17 @@ jobs:
 
       - id: check
         env:
-          # A workflow called by the release sees the event of the release, the push of its tag.
+          # A workflow called by the release sees the event of the release, the push to main.
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
-          TAG: ${{ github.ref_name }}
           # What neither the image nor the tests read. Anything else runs them, a new folder or
           # workflow too, so a path missing here costs a run and never skips one.
           SKIP: >-
-            ^(docs|website|changelog|api-docs|tests|\.claude)/|(^|/)CLAUDE\.md$|^[^/]+\.md$|^(LICENSE|codecov\.yml)$|^\.github/(ISSUE_TEMPLATE|sponsors)/|^\.github/FUNDING\.yml$|^\.github/workflows/(docker-build|release|sponsors|sync-gitlab)\.yml$
+            ^(docs|website|api-docs|tests|\.claude)/|(^|/)CLAUDE\.md$|^[^/]+\.md$|^(LICENSE|codecov\.yml)$|^\.github/(ISSUE_TEMPLATE|sponsors)/|^\.github/FUNDING\.yml$|^\.github/release\.json$|^\.github/workflows/(changelog|docker-build|release|release-bot|sponsors|sync-gitlab)\.yml$
         run: |
           if [ "$EVENT" = "push" ]; then
-            case "$TAG" in
-              *-*)
-                echo "A beta is tagged on dev, so the release runs them."
-                echo "e2e=true" >> "$GITHUB_OUTPUT" ;;
-              *)
-                echo "The release skips them, the pull request into main ran them on this code."
-                echo "e2e=false" >> "$GITHUB_OUTPUT" ;;
-            esac
+            echo "The release skips them, the pull request into main ran them on this code."
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ "$EVENT" != "pull_request" ] || [ "$BASE" != "dev" ]; then

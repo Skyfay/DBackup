@@ -1,0 +1,35 @@
+{
+  "$comment": "The release flow of DBackup: Skyfay Workflows' shared defaults (https://github.com/Skyfay/Workflows, release-tool/defaults.json) plus what is listed here. Every title starts with a scope (`storage: Show ...`); `scopes` appear in the notes in this order. The shared internal scopes (ci, tests, release, repo, refactor) go only with `changelog: internal`, the scope deps only with `changelog: dependencies`.",
+  "scopes": [
+    {"id": "sources", "description": "database and file sources and their adapters"},
+    {"id": "storage", "description": "storage destinations, their adapters and the storage explorer"},
+    {"id": "backup", "description": "running backups: dumps, compression, encryption, retention"},
+    {"id": "restore", "description": "restoring backups"},
+    {"id": "jobs", "description": "jobs, schedules and the run history"},
+    {"id": "health-checks", "description": "the connection health checks"},
+    {"id": "notifications", "description": "notification channels and their adapters"},
+    {"id": "ssh", "description": "SSH mode and SSH connections"},
+    {"id": "auth", "description": "sign-in, users, groups, permissions and SSO"},
+    {"id": "credentials", "description": "the credential vault"},
+    {"id": "api", "description": "the REST API, API keys and the CI image"},
+    {"id": "ui", "description": "what spans the app: design, dashboard, navigation, settings"},
+    {"id": "self-hosting", "description": "the Docker image, its settings, DBackup's own database and updates"},
+    {"id": "docs", "description": "documentation"},
+    {"id": "website", "description": "the website dbackup.app"}
+  ],
+  "maintainers": ["Skyfay"],
+  "versionFiles": [
+    "package.json",
+    "docs/package.json",
+    {"path": "api-docs/openapi.yaml", "pattern": "^  version: (\\S+)$"},
+    {"path": "public/openapi.yaml", "pattern": "^  version: (\\S+)$"}
+  ],
+  "prerelease": true,
+  "docker": {
+    "images": [
+      "skyfay/dbackup",
+      {"image": "skyfay/dbackup", "label": "CI Image", "tag": "ci", "stableOnly": true}
+    ],
+    "platforms": ["linux/amd64", "linux/arm64"]
+  }
+}

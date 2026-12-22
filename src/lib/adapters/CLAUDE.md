@@ -29,7 +29,7 @@ A complete adapter touches 8 to 11 files. Missing one produces a "half-registere
 8. **`src/lib/runner/steps/dump-databases.ts`** - database adapters only: an entry in `DB_FORMAT_BY_ADAPTER`, and `hasNativeCompression` if the dump is already compressed. The adapter itself implements `dumpOne()` and `restoreOne()`, plus `listDumpEntries()` when its snapshot cannot be split per database. `archive-capabilities.test.ts` fails without them.
 9. **Dev lab**, if the adapter can be self-hosted: a service in `lab/compose/`, and for a database engine a dataset and an engine file in `lab/src/engines/`, for a destination an entry in `lab/src/catalog.ts` and `lab/src/seed/destinations.ts`. Steps in `docs/developer-guide/reference/dev-lab.md`, proof with `pnpm lab:check --run`.
 10. **Docs**: a page under `docs/user-guide/{sources|destinations|notifications}/<name>.md` following the template in [docs/CLAUDE.md](../../../docs/CLAUDE.md), plus a row in the matching `docs/developer-guide/adapters/*.md` table.
-11. **Changelog**: one `### ✨ Features` entry in the fragment of the branch under `changelog/unreleased/`, component prefix is the adapter name.
+11. **Pull request**: label `changelog: feature` and a title like `sources: Back up Cloudflare D1 databases`, with the scope of the adapter's kind from `.github/release.json`.
 
 ## Transport (execution host)
 

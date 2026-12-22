@@ -739,7 +739,6 @@ brew install your-package
 | 9 | `Dockerfile` | System CLI tools (if needed) |
 | 10 | `scripts/setup-dev-macos.sh` | Local dev CLI setup (if needed) |
 | 11 | `docs/` | User guide + developer guide |
-| 12 | `changelog/unreleased/<branch>.md` | Changelog entry, which the release moves into `docs/changelog.md` |
 
 ### OAuth-Specific Additional Steps
 

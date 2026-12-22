@@ -18,7 +18,7 @@ Requires at least two snapshots — no alert fires on the first measurement.
 
 ### Storage Limit
 
-Triggers when storage usage reaches or exceeds 90% of the configured `storageLimitBytes`. The 90% threshold is hard-coded; the configurable value is the upper limit in bytes.
+Triggers when storage usage reaches or exceeds 90% of the configured `storageLimitBytes`. The 90% threshold is hard-coded, the configurable value is the upper limit in bytes.
 
 **Notification event**: `STORAGE_LIMIT_WARNING`
 
@@ -98,7 +98,7 @@ State is persisted per-destination in `SystemSetting` under the key `storage.ale
 | Inactive - Active | Notification sent immediately |
 | Active - Active (cooldown not elapsed) | No notification |
 | Active - Active (cooldown elapsed) | Reminder notification sent |
-| Active - Inactive | State reset; next occurrence fires immediately |
+| Active - Inactive | State reset, next occurrence fires immediately |
 
 **Default cooldown**: 24 hours (`ALERT_COOLDOWN_MS = 24 * 60 * 60 * 1000`).
 

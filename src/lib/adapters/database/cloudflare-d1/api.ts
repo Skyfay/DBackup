@@ -131,7 +131,7 @@ function describeFailure(status: number, envelope: Envelope<unknown> | null): { 
     if (status === 403) {
         return { codes, message: "The API token is missing a permission for this. It needs D1 Edit." };
     }
-    const detail = errors.map((error) => error.message).filter(Boolean).join("; ");
+    const detail = errors.map((error) => error.message).filter(Boolean).join(", ");
     return { codes, message: detail ? `Cloudflare answered ${status}: ${detail}` : `Cloudflare answered ${status}.` };
 }
 

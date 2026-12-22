@@ -40,7 +40,7 @@ Apps with "App folder" access can only read/write within their own folder (`/App
 ## How It Works
 
 - **OAuth tokens** refresh automatically - no manual re-authorization needed
-- Files < 150 MB use simple upload; larger files use chunked upload (8 MB chunks)
+- Files < 150 MB use simple upload, larger files use chunked upload (8 MB chunks)
 - All credentials (App Key, App Secret, Refresh Token) are stored AES-256-GCM encrypted
 - Access tokens are short-lived and never stored - refreshed on-the-fly
 

@@ -192,7 +192,7 @@ considerably more efficient - and turns the backup into a repository that only a
 implementing that format can open.
 
 DBackup trades the efficiency for the archive staying a file you can open by hand:
-unencrypted, `tar -xf` is enough; encrypted, the
+unencrypted, `tar -xf` is enough. Encrypted, the
 [Archive Format](/developer-guide/reference/archive-format) is documented byte by byte and
 the Recovery Kit reads it. Deleting a backup is deleting files rather than garbage
 collection, and a chain is a folder you can copy anywhere.

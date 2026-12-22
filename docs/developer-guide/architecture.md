@@ -172,7 +172,7 @@ interface DatabaseAdapter {
   dump(config, path): Promise<BackupResult>;
   restore(config, path): Promise<BackupResult>;
   test(config): Promise<TestResult>;   // full write/delete verification
-  ping?(config): Promise<void>;        // lightweight check, no test file; used by health checks
+  ping?(config): Promise<void>;        // lightweight check, no test file, used by health checks
   getDatabases?(config): Promise<string[]>;
 }
 
@@ -181,7 +181,7 @@ interface StorageAdapter {
   download(config, remote, local): Promise<void>;
   list(config, path): Promise<FileInfo[]>;
   delete(config, path): Promise<void>;
-  ping?(config): Promise<void>;        // lightweight check; falls back to test() if not implemented
+  ping?(config): Promise<void>;        // lightweight check, falls back to test() if not implemented
 }
 
 interface NotificationAdapter {

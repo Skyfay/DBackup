@@ -381,6 +381,7 @@
     "intro": "Einleitung",
     "new": "Neu",
     "news": "Version {version} mit {title}",
+    "newsRelease": "Version {version} ist da",
     "backupsFor": "Backups für",
     "line2": "und die Dateien, die dazugehören.",
     "lead": "Selbst gehostete Backup-Automatisierung mit Verschlüsselung, Kompression und Aufbewahrungsregeln. Ein Docker-Image, kein Agent, kein Lock-in.",

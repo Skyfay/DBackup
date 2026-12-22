@@ -13,10 +13,12 @@ import { LocaleFlag, useLanguageChoice } from "@/components/site/language-switch
 import { useI18n } from "@/i18n/provider";
 import { LOCALES } from "@/i18n/config";
 import { DISCORD_URL } from "@/lib/content";
-import { SHIPPED_ITEMS } from "@/lib/roadmap";
+import { LATEST_SHIPPED } from "@/lib/latest-release";
+import { useNewerRelease } from "@/lib/use-newer-release";
 import { cn } from "@/lib/utils";
 
-const LATEST_VERSION = SHIPPED_ITEMS.find((s) => s.version)?.version;
+/** The newest release on the roadmap, until GitHub names a newer stable one. */
+const LATEST_VERSION = LATEST_SHIPPED.version;
 
 const THEMES = [
   { value: "light", label: "nav.themeLight", icon: Sun },
@@ -40,6 +42,7 @@ function DiscordGlyph({ className }: { className?: string }) {
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
   const { t, path } = useI18n();
+  const latestVersion = useNewerRelease()?.tag ?? LATEST_VERSION;
   const active = useActiveHref();
   const hrefOf = useNavHref();
   const { choice, pick } = useLanguageChoice();
@@ -75,9 +78,9 @@ export function MobileMenu() {
               <div className="relative flex h-14 items-center gap-2.5 border-b border-border pr-2 pl-3.5">
                 <Image src="/logo.svg" alt="" width={26} height={26} />
                 <Dialog.Title className="font-semibold">DBackup</Dialog.Title>
-                {LATEST_VERSION && (
+                {latestVersion && (
                   <span className="ml-1 rounded-full bg-tone-green/14 px-[7px] py-px font-mono text-[11px] font-medium text-tone-green">
-                    {LATEST_VERSION}
+                    {latestVersion}
                   </span>
                 )}
                 <Dialog.Close

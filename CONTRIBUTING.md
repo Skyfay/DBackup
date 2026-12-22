@@ -94,7 +94,7 @@ pnpm type               # Run TypeScript type checks
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Title it as the line of the release notes: `<scope>: <Text>` with a scope from [.github/release.json](.github/release.json), written as the change a user notices, like `storage: Show the free space of an SMB share`. The maintainer adds the `changelog: …` label. There is no changelog file to edit, the release notes come from the pull requests. For an issue your pull request resolves, add a line `Issue: #123` to the description instead of a closing keyword. The full rules are in the [AGENTS.md of Skyfay Workflows](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md)
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the docs build
 
 ## AI-assisted contributions

@@ -14,7 +14,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | UI components and the design system | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
 | Dashboard pages and the look of the UI redesign | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
 | Database, storage, or notification adapters | [src/lib/adapters/CLAUDE.md](src/lib/adapters/CLAUDE.md) |
-| Wiki pages and the changelog | [docs/CLAUDE.md](docs/CLAUDE.md) |
+| Wiki pages | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (dbackup.app) | [website/CLAUDE.md](website/CLAUDE.md) |
 | Unit and audit tests | [tests/CLAUDE.md](tests/CLAUDE.md) |
 | End-to-end tests (Playwright) | [e2e/CLAUDE.md](e2e/CLAUDE.md) |
@@ -23,7 +23,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 
 1. **Package manager is `pnpm`.** Never `npm install` or `yarn`. Prisma CLI calls go through `npx prisma ...`.
 2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in Client Components too.
-3. **Every change gets a changelog entry** in the same response, written into the fragment of its branch under `changelog/unreleased/`, never into `docs/changelog.md`. AI tooling changes get none. See [Changelog workflow](#changelog-workflow).
+3. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>` with a scope from `.github/release.json`, written as the change a user notices (or `changelog: internal` for CI, tests, tooling, refactoring and changes to CLAUDE.md files and other AI tooling). The rules, including `Issue: #N` lines (never `Fixes #N`), are in Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md): follow them. GitHub Releases are the only changelog. See [Releases and pull requests](#releases-and-pull-requests).
 4. **Typography**: no em dashes, no semicolons. Use a hyphen where a dash is needed, and end sentences with a period. Applies to code comments, docs, and commit messages.
 5. **Language**: all code, comments, and documentation in English.
 6. **Never run `prisma migrate dev` while `pnpm dev` is running**, and never use `prisma db push`. See [Prisma migrations](#prisma-migrations).
@@ -70,10 +70,8 @@ pnpm lab:seed             # Fill the dev DB with the first user and every lab co
 pnpm lab:check --run      # Test every lab connection and run every lab job once
 pnpm run database:reset   # Reset dev DB from scratch via all migrations (lab:reset also seeds it)
 pnpm toolbox              # Menu of the release and maintenance commands below, see scripts/toolbox/README.md
-pnpm changelog:preview    # Show the changelog block the next release writes from the fragments
-pnpm version:bump         # Next version, changelog block and version everywhere, after a CodeQL check of dev (a beta sets the version only)
+pnpm release:preview      # The version, title and notes the next release would get (needs gh)
 pnpm codeql:check         # CodeQL alerts open on dev that main does not have
-pnpm release:tag          # Tag the release on main and push it (release:tag dev tags a beta, release:untag deletes a tag)
 ```
 
 Docs site and marketing site are separate workspaces: `pnpm docs:dev` (VitePress) and `pnpm website:dev`.
@@ -91,42 +89,17 @@ A migration that shipped in a beta release never changes again, a fix goes into 
 
 Running `migrate dev` against a live dev server can trigger an interactive DB reset, which fights the SQLite file lock and crashes the Node process - often taking VS Code with it. `prisma db push` applies schema changes without a migration file, which desyncs `_prisma_migrations` from the real schema and breaks `database:deploy` in production and for other developers.
 
-## Changelog workflow
+## Releases and pull requests
 
-Every change - feature, bug fix, refactor, docs, CI - gets an entry in the same response. Do not defer it.
+This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
-**Exception: AI tooling changes never get a changelog entry.** The changelog is published on the docs site for people who run DBackup. Anything that only configures the assistant is invisible to them:
-
-- `CLAUDE.md` files anywhere in the tree
-- `.claude/` in full - agents, skills, commands, settings, launch config
-- `.gitignore` rules that only exist to track those files
-
-The test is who the line is for. A reader upgrading their instance never needs to know a prompt file changed. Code that ships in the product still counts even when it exists to keep the assistant honest - a lint guard under `tests/` changes the build for every contributor, so it belongs in `### 🧪 Tests`.
-
-**Off `main`, first ask whether the change needs an entry at all.** A fix or behavior change to something already released does. A step in building the unreleased feature the branch exists for does not, and neither does a bug that only ever existed on that branch, because the feature gets one entry rather than one per step. Check it against `git log main..HEAD` instead of assuming: if the code being fixed arrived in one of those commits, nobody has ever run it.
-
-**Every entry is at most two sentences** and stays shallow. Say what the change is, not why it was made, how it works, or what it took to build. Anything needing a third sentence belongs in that feature's guide.
-
-**Inside an entry there is no `;`, no ` - ` and no `- `.** Stricter than the typography rule above, which allows a hyphen as a dash. A sentence reaching for one of them is doing too much work, so split it or cut it. The `- ` opening the line is the list marker and stays.
-
-**Where the entry goes**: into `changelog/unreleased/<branch>.md`, named after the branch with `/` replaced by `-`, never into `docs/changelog.md`. One file per branch, in the Markdown of a version block without the version header and the Docker section, so pull requests that run side by side never touch the same file. A branch that changes its mind edits its own file. `pnpm version:bump` collects the fragments into `docs/changelog.md` at the release and deletes them, a lint guard checks every fragment, and `pnpm changelog:preview` shows the block the next release writes. Format and example: [changelog/unreleased/README.md](changelog/unreleased/README.md).
-
-**Section order** (skip sections with no entries, never reorder):
-
-| # | Change type | Section |
-| :--- | :--- | :--- |
-| 1 | New feature, adapter, or page | `### ✨ Features` |
-| 2 | Bug fix | `### 🐛 Bug Fixes` |
-| 3 | Security fix | `### 🔒 Security` |
-| 4 | Performance, UX, code quality | `### 🎨 Improvements` |
-| 5 | Behavior change (non-breaking) | `### 🔄 Changed` |
-| 6 | Deleted feature or code | `### 🗑️ Removed` |
-| 7 | New or updated docs article | `### 📝 Documentation` |
-| 8 | Test changes | `### 🧪 Tests` |
-| 9 | GitHub Actions, Dockerfile, scripts | `### 🔧 CI/CD` |
-| 10 | Docker image info (always last, written by the release) | `### 🐳 Docker` |
-
-Entry format and full rules live in [docs/CLAUDE.md](docs/CLAUDE.md).
+Specific to this repository:
+- Scopes, version files (`package.json`, `docs/package.json` and both OpenAPI files) and images are in `.github/release.json`. Prereleases (`vX.Y.Z-beta.N`) are on.
+- Images: `skyfay/dbackup` on Docker Hub and GHCR for amd64 and arm64. The CI image from `ci/` is pushed only as `skyfay/dbackup:ci` and only by stable releases.
+- A pull request into `main` runs Validate with the end-to-end tests (approval through the environment `e2e`) and the Docker Build of both images (approval through `docker-build`). The release on `main` runs Validate again and waits for the environment `production` before it pushes anything.
+- The docs changelog page loads the GitHub releases since v5.1.0 in the browser. `docs/changelog.md` keeps the older releases, never edit it for a new release.
+- A minor or major release adds its roadmap entry on the release preparation branch, see [website/CLAUDE.md](website/CLAUDE.md).
+- A step of an unreleased feature, a fix of a bug only an unreleased branch had, and changes to `CLAUDE.md` files and `.claude/` go with `changelog: internal`.
 
 ## File conventions
 

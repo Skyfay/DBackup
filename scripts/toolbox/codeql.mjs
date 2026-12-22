@@ -9,10 +9,10 @@
  *
  *   pnpm codeql:check    lists them, and exits 1 only when GitHub could not be asked
  *
- * `pnpm version:bump` runs the same check before it changes anything, and asks whether to go on.
+ * Run it before preparing a release.
  */
 
-import { REPO, confirm, fail, messageOf, out, run } from "./cli.mjs";
+import { REPO, fail, messageOf, out, run } from "./cli.mjs";
 
 /**
  * @typedef {{
@@ -106,30 +106,6 @@ export function describeScan(scan) {
         }
     }
     return lines;
-}
-
-/**
- * The check before a release. Goes on by itself when dev is clean, otherwise only when the person
- * at the terminal says so.
- *
- * @returns {Promise<boolean>}
- */
-export async function confirmCleanDev() {
-    /** @type {Scan} */
-    let scan;
-    try {
-        scan = scanDev();
-    } catch (error) {
-        out(`Could not ask GitHub for the CodeQL alerts on dev: ${messageOf(error)}`);
-        return confirm("Go on without the CodeQL check?", false);
-    }
-    const lines = describeScan(scan);
-    if (lines.length === 0) {
-        out(`CodeQL: nothing open on dev at ${scan.head.slice(0, 7)}.`);
-        return true;
-    }
-    for (const line of lines) out(line);
-    return confirm("Go on anyway?", false);
 }
 
 /** `pnpm codeql:check`: lists the alerts, or says that there are none. */

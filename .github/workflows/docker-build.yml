@@ -44,8 +44,8 @@ jobs:
     with:
       tool-ref: v1
       # The app serves HTTPS with a self-signed certificate unless DISABLE_HTTPS is set; the smoke
-      # test accepts that certificate. ENCRYPTION_KEY is a throwaway key of the smoke container.
+      # test accepts that certificate. ENCRYPTION_KEY is a fixed test value of the smoke container.
       images: >-
         [{"name": "dbackup", "health": "https://localhost:3000/api/health", "port": 3000,
-          "env": {"DATABASE_URL": "file:/data/db/test.db", "ENCRYPTION_KEY": "364bd7764bdfe12e24bed090fecbf6a272983d64a0f275188dba7eb15613b2fb"}, "random-env": ["BETTER_AUTH_SECRET"]},
+          "env": {"DATABASE_URL": "file:/data/db/test.db", "ENCRYPTION_KEY": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "random-env": ["BETTER_AUTH_SECRET"]},
          {"name": "dbackup-ci", "context": "ci", "repository": "dbackup", "tags": ["ci"], "stable-only": true}]

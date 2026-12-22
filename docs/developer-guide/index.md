@@ -146,12 +146,7 @@ Security vulnerabilities are never reported in a pull request or an issue. See [
 
 ### Commit Messages
 
-Follow conventional commits:
-```
-feat: add MongoDB adapter
-fix: correct retention calculation
-docs: update API documentation
-```
+Write the subject in imperative English without a type prefix, like `Add the MongoDB adapter`. Commits never reach the release notes, the title of the pull request does, see [Pull request titles](https://github.com/Skyfay/DBackup/blob/dev/CONTRIBUTING.md#pull-request-titles).
 
 ## Key Documentation
 

@@ -2,13 +2,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SMBAdapter } from "@/lib/adapters/storage/smb";
 import { ListingTooLargeError } from "@/lib/adapters/storage/common/listing-limits";
 
+function rawDirectory(entries: readonly { name: string; type: string; size: number }[]): string {
+    return entries.map(({ name, type, size }) => `  ${name} ${type} ${size}  Sun Oct  4 12:34:56 2026`).join("\n");
+}
+
 // --- Hoisted mocks ---
-const { mockSendFile, mockGetFile, mockList, mockMkdir, mockDeleteFile, mockFsReadFile, mockFsWriteFile, mockFsUnlink, mockFsMkdtemp, mockFsRm, mockFsOpen, mockSambaCtorShouldThrow } = vi.hoisted(() => ({
+const { mockSendFile, mockGetFile, mockList, mockMkdir, mockDeleteFile, mockFsReadFile, mockFsWriteFile, mockFsUnlink, mockFsMkdtemp, mockFsRm, mockFsOpen, mockSambaCtorShouldThrow, mockDir, mockCtorOptions } = vi.hoisted(() => ({
     mockFsMkdtemp: vi.fn(async (prefix: string) => `${prefix}Xy7Q2a`),
     mockFsRm: vi.fn().mockResolvedValue(undefined),
     mockSendFile: vi.fn().mockResolvedValue(undefined),
     mockGetFile: vi.fn().mockResolvedValue(undefined),
     mockList: vi.fn(),
+    mockDir: vi.fn().mockResolvedValue(""),
+    mockCtorOptions: vi.fn(),
     mockMkdir: vi.fn().mockResolvedValue(undefined),
     mockDeleteFile: vi.fn().mockResolvedValue(undefined),
     mockFsReadFile: vi.fn().mockResolvedValue("smb file content"),
@@ -33,6 +39,7 @@ vi.mock("samba-client", async () => {
     class MockSambaClient extends Actual {
         constructor(options: unknown) {
             super(options);
+            mockCtorOptions(options);
             if (mockSambaCtorShouldThrow.value) {
                 throw new Error("SambaClient constructor failed");
             }
@@ -40,6 +47,7 @@ vi.mock("samba-client", async () => {
         sendFile = mockSendFile;
         getFile = mockGetFile;
         list = mockList;
+        dir = mockDir;
         mkdir = mockMkdir;
         deleteFile = mockDeleteFile;
     }
@@ -92,6 +100,8 @@ describe("SMBAdapter", () => {
         mockGetFile.mockResolvedValue(undefined);
         mockMkdir.mockResolvedValue(undefined);
         mockDeleteFile.mockResolvedValue(undefined);
+        mockDir.mockReset().mockResolvedValue("");
+        mockList.mockReset().mockResolvedValue([]);
         mockFsReadFile.mockResolvedValue("smb file content");
         mockFsWriteFile.mockResolvedValue(undefined);
         mockFsUnlink.mockResolvedValue(undefined);
@@ -202,82 +212,134 @@ describe("SMBAdapter", () => {
     // ===== list() =====
 
     describe("list()", () => {
-        it("returns files from directory walk", async () => {
-            mockList.mockResolvedValue([
-                { name: "backup.sql", type: "F", size: 1024, modifyTime: new Date() },
+
+        it("preserves numeric and double-space filenames without phantom entries", async () => {
+            mockList.mockResolvedValue([]);
+            mockDir.mockResolvedValue([
+                "  x 1 2                         A        7  Sun Oct  4 12:34:56 2026",
+                "  report 5 100  final.txt       AHS       8  Sun Oct  4 12:34:56 2026",
+                "  a  double  space  b.tar       An        9  Sun Oct  4 12:34:56 2026",
+                "        12345 blocks of size 1024. 999 blocks available",
+            ].join("\n"));
+
+            const files = await SMBAdapter.list(config, "");
+
+            expect(files.map(({ name, size, lastModified }) => ({ name, size, lastModified }))).toEqual([
+                { name: "x 1 2", size: 7, lastModified: new Date("2026-10-04T12:34:56Z") },
+                { name: "report 5 100  final.txt", size: 8, lastModified: new Date("2026-10-04T12:34:56Z") },
+                { name: "a  double  space  b.tar", size: 9, lastModified: new Date("2026-10-04T12:34:56Z") },
             ]);
-
-            const result = await SMBAdapter.list(config, "Job");
-
-            expect(result).toHaveLength(1);
-            expect(result[0].name).toBe("backup.sql");
         });
 
-        it("skips . and .. entries", async () => {
-            mockList.mockResolvedValue([
-                { name: ".", type: "D", size: 0, modifyTime: new Date() },
-                { name: "..", type: "D", size: 0, modifyTime: new Date() },
-                { name: "backup.sql", type: "F", size: 512, modifyTime: new Date() },
-            ]);
-
-            const result = await SMBAdapter.list(config, "Job");
-
-            expect(result).toHaveLength(1);
+        it("does not recurse into a lowercase device attribute", async () => {
+            mockList.mockResolvedValue([]);
+            mockDir.mockResolvedValueOnce("  device                        Ad        7  Sun Oct  4 12:34:56 2026");
+            const files = await SMBAdapter.list(config, "");
+            expect(files.map((file) => file.name)).toEqual(["device"]);
+            expect(mockDir).toHaveBeenCalledTimes(1);
         });
 
-        it("recurses into subdirectories", async () => {
-            mockList
-                .mockResolvedValueOnce([
-                    { name: "subdir", type: "D", size: 0, modifyTime: new Date() },
-                ])
-                .mockResolvedValueOnce([
-                    { name: "nested.sql", type: "F", size: 512, modifyTime: new Date() },
-                ]);
-
-            const result = await SMBAdapter.list(config, "Job");
-
-            expect(result).toHaveLength(1);
-            expect(result[0].name).toBe("nested.sql");
+        it("returns files and strips the configured prefix", async () => {
+            mockDir.mockResolvedValue("  backup.sql A 1024  Sun Oct  4 12:34:56 2026");
+            const files = await SMBAdapter.list(config, "Job");
+            expect(files).toEqual([{
+                name: "backup.sql", path: "Job/backup.sql", size: 1024,
+                lastModified: new Date("2026-10-04T12:34:56Z"),
+            }]);
+            expect(mockDir).toHaveBeenCalledWith("backups/Job/*");
+            expect(mockDir).toHaveBeenCalledTimes(1);
+            expect(mockList).not.toHaveBeenCalled();
         });
 
-        it("strips pathPrefix from returned paths", async () => {
-            mockList.mockResolvedValue([
-                { name: "backup.sql", type: "F", size: 100, modifyTime: new Date() },
+        it("skips dot entries and a disk-space footer", async () => {
+            mockDir.mockResolvedValue([
+                "  . D 0  Sun Oct  4 12:34:56 2026",
+                "  .. D 0  Sun Oct  4 12:34:56 2026",
+                "  backup.sql A 512  Sun Oct  4 12:34:56 2026",
+                "        12345 blocks of size 1024. 999 blocks available",
+            ].join("\n"));
+            expect(await SMBAdapter.list(config, "")).toHaveLength(1);
+        });
+
+        it("recurses through uppercase directory flags with lowercase modifiers", async () => {
+            mockDir
+                .mockResolvedValueOnce("  snapshot-run Dn 0  Sat Oct 10 01:20:00 2026")
+                .mockResolvedValueOnce("  archive.tar An 8192  Sat Oct 10 01:20:00 2026");
+            const files = await SMBAdapter.list(config, "Job");
+            expect(files).toHaveLength(1);
+            expect(files[0].path).toBe("Job/snapshot-run/archive.tar");
+            expect(mockDir).toHaveBeenNthCalledWith(2, "backups/Job/snapshot-run/*");
+        });
+
+        it("includes both short and long archive names once", async () => {
+            mockDir.mockResolvedValue(
+                "  short.index A 100  Sat Oct 10 01:20:00 2026\n" +
+                "  Critical_Backups_2026-10-10_01-20-00_full-000.tar A 2580549120  Sat Oct 10 01:20:00 2026\n"
+            );
+            const files = await SMBAdapter.list(config, "Job");
+            expect(files.map((file) => [file.name, file.size])).toEqual([
+                ["short.index", 100],
+                ["Critical_Backups_2026-10-10_01-20-00_full-000.tar", 2580549120],
             ]);
+            expect(mockDir).toHaveBeenCalledTimes(1);
+            expect(mockList).not.toHaveBeenCalled();
+        });
 
-            const result = await SMBAdapter.list(config, "Job");
+        it("passes paths with spaces to the library for quoting", async () => {
+            await SMBAdapter.list(config, "Team Archives/run 2026");
+            expect(mockDir).toHaveBeenCalledWith("backups/Team Archives/run 2026/*");
+            expect(mockCtorOptions).not.toHaveBeenCalledWith(expect.objectContaining({ directory: expect.anything() }));
+        });
 
-            expect(result[0].path).not.toContain("backups/");
+        it("handles Buffer output at the share root", async () => {
+            mockDir.mockResolvedValue(Buffer.from("  backup.sql A 7  Sat Oct 10 01:20:00 2026"));
+            const files = await SMBAdapter.list({ ...config, pathPrefix: "" }, "");
+            expect(files[0].path).toBe("backup.sql");
+            expect(mockDir).toHaveBeenCalledWith("*");
         });
 
         it("throws when root directory listing fails", async () => {
-            mockList.mockRejectedValue(new Error("SMB connection error"));
-
-            await expect(SMBAdapter.list(config, "Job")).rejects.toThrow("SMB connection error");
+            mockDir.mockRejectedValueOnce(new Error("Access denied"));
+            await expect(SMBAdapter.list(config, "")).rejects.toThrow("Access denied");
         });
 
         it("continues when a subdirectory listing fails", async () => {
-            mockList
-                .mockResolvedValueOnce([
-                    { name: "subdir", type: "D", size: 0, modifyTime: new Date() },
-                    { name: "backup.sql", type: "F", size: 512, modifyTime: new Date() },
-                ])
-                .mockRejectedValueOnce(new Error("Permission denied on subdir"));
+            mockDir
+                .mockResolvedValueOnce(
+                    "  restricted D 0  Sun Oct  4 12:34:56 2026\n" +
+                    "  backup.sql A 7  Sun Oct  4 12:34:56 2026"
+                )
+                .mockRejectedValueOnce(new Error("Access denied"));
+            expect((await SMBAdapter.list(config, "")).map((file) => file.name)).toEqual(["backup.sql"]);
+        });
+    });
 
-            const result = await SMBAdapter.list(config, "Job");
-
-            // The file at the root level is returned; the failed subdirectory is silently skipped.
-            expect(result).toHaveLength(1);
-            expect(result[0].name).toBe("backup.sql");
+    describe("browseDirectories()", () => {
+        it("includes hidden directories and distinguishes device flags", async () => {
+            mockDir.mockResolvedValue([
+                "  . D 0  Sun Oct  4 12:34:56 2026",
+                "  .. D 0  Sun Oct  4 12:34:56 2026",
+                "  hidden folder DH 0  Sun Oct  4 12:34:56 2026",
+                "  no index Dn 0  Sun Oct  4 12:34:56 2026",
+                "  device Ad 7  Sun Oct  4 12:34:56 2026",
+                "  report AHS 8  Sun Oct  4 12:34:56 2026",
+            ].join("\n"));
+            const dirs = await SMBAdapter.browseDirectories!(config, "Team Archives");
+            expect(dirs).toEqual([
+                { name: "hidden folder", path: "Team Archives/hidden folder" },
+                { name: "no index", path: "Team Archives/no index" },
+            ]);
+            expect(mockDir).toHaveBeenCalledWith("backups/Team Archives/*");
+            expect(mockList).not.toHaveBeenCalled();
         });
 
         it("ends an endless tree of folders on the server as it walks, since folders pass the guard too", async () => {
             // A loop of folders on the share, like a junction to a folder above, which the names
             // alone cannot show: every folder holds one more and never a file.
-            mockList.mockResolvedValue([{ name: "loop".repeat(2000), type: "D", size: 0, modifyTime: new Date() }]);
+            mockDir.mockResolvedValue(`  ${"loop".repeat(2000)} D 0  Sun Oct  4 12:34:56 2026`);
 
             await expect(SMBAdapter.list(config, "Job")).rejects.toBeInstanceOf(ListingTooLargeError);
-            expect(mockList.mock.calls.length).toBeLessThanOrEqual(5);
+            expect(mockDir.mock.calls.length).toBeLessThanOrEqual(5);
         });
     });
 
@@ -300,10 +362,10 @@ describe("SMBAdapter", () => {
             ["a folder above it is missing", "NT_STATUS_OBJECT_PATH_NOT_FOUND listing \\backups\\tenants\\t1\\*"],
             ["the pattern matches nothing", "NT_STATUS_NO_SUCH_FILE listing \\backups\\tenants\\t1\\*"],
         ])("lists it as empty when %s", async (_case, printed) => {
-            mockList.mockRejectedValue(smbclientFailure(printed));
+            mockDir.mockRejectedValue(smbclientFailure(printed));
 
             await expect(SMBAdapter.list(config, "tenants/t1")).resolves.toEqual([]);
-            expect(mockList).toHaveBeenCalledWith("backups/tenants/t1/*");
+            expect(mockDir).toHaveBeenCalledWith("backups/tenants/t1/*");
         });
 
         it.each([
@@ -311,13 +373,13 @@ describe("SMBAdapter", () => {
             ["a refused folder", "NT_STATUS_ACCESS_DENIED listing \\backups\\tenants\\t1\\*"],
             ["an unreachable server", "do_connect: Connection to 192.168.1.100 failed (Error NT_STATUS_HOST_UNREACHABLE)"],
         ])("still fails on %s", async (_case, printed) => {
-            mockList.mockRejectedValue(smbclientFailure(printed));
+            mockDir.mockRejectedValue(smbclientFailure(printed));
 
             await expect(SMBAdapter.list(config, "tenants/t1")).rejects.toThrow(printed);
         });
 
         it("reads the status from the output of smbclient, not from a path in its command", async () => {
-            mockList.mockRejectedValue(smbclientFailure(
+            mockDir.mockRejectedValue(smbclientFailure(
                 "NT_STATUS_ACCESS_DENIED listing \\backups\\NT_STATUS_NO_SUCH_FILE\\*",
                 'smbclient -U admin -c dir "backups\\NT_STATUS_OBJECT_NAME_NOT_FOUND\\*"',
             ));
@@ -326,7 +388,7 @@ describe("SMBAdapter", () => {
         });
 
         it("still fails a missing root, so the storage numbers keep their last values", async () => {
-            mockList.mockRejectedValue(smbclientFailure("NT_STATUS_OBJECT_NAME_NOT_FOUND listing \\backups\\*"));
+            mockDir.mockRejectedValue(smbclientFailure("NT_STATUS_OBJECT_NAME_NOT_FOUND listing \\backups\\*"));
 
             await expect(SMBAdapter.list(config, "")).rejects.toThrow("NT_STATUS_OBJECT_NAME_NOT_FOUND");
         });
@@ -500,7 +562,7 @@ describe("names smbclient would read as part of its command", () => {
         await expect(SMBAdapter.list(config, remotePath)).rejects.toThrow(REFUSED);
         await expect(SMBAdapter.browseDirectories!(config, remotePath)).rejects.toThrow(REFUSED);
 
-        for (const call of [mockSendFile, mockGetFile, mockDeleteFile, mockMkdir, mockList]) expect(call).not.toHaveBeenCalled();
+        for (const call of [mockSendFile, mockGetFile, mockDeleteFile, mockMkdir, mockList, mockDir]) expect(call).not.toHaveBeenCalled();
     });
 
     it.each(BREAKERS)("refuses a folder setting with %s", async (_case, pathPrefix) => {
@@ -526,28 +588,26 @@ describe("names smbclient would read as part of its command", () => {
     });
 
     it("leaves out entries of a listing whose names no later command can carry, and never lists into them", async () => {
-        const at = new Date();
-        mockList.mockResolvedValueOnce([
-            { name: "Nightly;put x y", type: "D", size: 0, modifyTime: at },
-            { name: "a\"b.tar", type: "A", size: 1, modifyTime: at },
-            { name: "line\nbreak.tar", type: "A", size: 1, modifyTime: at },
-            { name: "a;b.tar", type: "A", size: 1, modifyTime: at },
-            { name: "ok.tar", type: "A", size: 1, modifyTime: at },
-        ]);
+        mockDir.mockResolvedValueOnce(rawDirectory([
+            { name: "Nightly;put x y", type: "D", size: 0 },
+            { name: "a\"b.tar", type: "A", size: 1 },
+            { name: "line\nbreak.tar", type: "A", size: 1 },
+            { name: "a;b.tar", type: "A", size: 1 },
+            { name: "ok.tar", type: "A", size: 1 },
+        ]));
 
         const files = await SMBAdapter.list(config, "Job");
 
         expect(files.map((file) => file.path)).toEqual(["Job/ok.tar"]);
-        expect(mockList).toHaveBeenCalledTimes(1);
+        expect(mockDir).toHaveBeenCalledTimes(1);
     });
 
     it("offers no folder in the browser whose name no later command can carry", async () => {
-        const at = new Date();
-        mockList.mockResolvedValueOnce([
-            { name: "x;put y z", type: "D", size: 0, modifyTime: at },
-            { name: "x\"y", type: "D", size: 0, modifyTime: at },
-            { name: "Nightly", type: "D", size: 0, modifyTime: at },
-        ]);
+        mockDir.mockResolvedValueOnce(rawDirectory([
+            { name: "x;put y z", type: "D", size: 0 },
+            { name: "x\"y", type: "D", size: 0 },
+            { name: "Nightly", type: "D", size: 0 },
+        ]));
 
         await expect(SMBAdapter.browseDirectories!(config, "")).resolves.toEqual([{ name: "Nightly", path: "Nightly" }]);
     });
@@ -562,7 +622,7 @@ describe("names smbclient would read as part of its command", () => {
             passwords.push(options.password);
             return "";
         }) as never);
-        const throughLibrary = [[mockSendFile, "sendFile"], [mockGetFile, "getFile"], [mockMkdir, "mkdir"], [mockDeleteFile, "deleteFile"], [mockList, "list"]] as const;
+        const throughLibrary = [[mockSendFile, "sendFile"], [mockGetFile, "getFile"], [mockMkdir, "mkdir"], [mockDeleteFile, "deleteFile"], [mockList, "list"], [mockDir, "dir"]] as const;
         for (const [mock, method] of throughLibrary) {
             mock.mockImplementation(function (this: object, ...args: unknown[]) {
                 return Actual.prototype[method].apply(this, args);
@@ -619,21 +679,20 @@ describe("names of a listing that are no plain name of their folder", () => {
     it("leaves out names with a separator or of dots alone, and never lists into them", async () => {
         // A server answers `dir` with whatever it likes, and such a name would name a file
         // outside the folder of the source once the collection joins it on.
-        const at = new Date();
-        mockList.mockResolvedValueOnce([
-            { name: "..\\..\\etc", type: "D", size: 0, modifyTime: at },
-            { name: "../escape.tar", type: "A", size: 1, modifyTime: at },
-            { name: "a\\b.tar", type: "A", size: 1, modifyTime: at },
-            { name: "...", type: "D", size: 0, modifyTime: at },
-            { name: "...", type: "A", size: 1, modifyTime: at },
-            { name: "ok.tar", type: "A", size: 1, modifyTime: at },
-            { name: "..ok.tar", type: "A", size: 1, modifyTime: at },
-        ]);
+        mockDir.mockResolvedValueOnce(rawDirectory([
+            { name: "..\\..\\etc", type: "D", size: 0 },
+            { name: "../escape.tar", type: "A", size: 1 },
+            { name: "a\\b.tar", type: "A", size: 1 },
+            { name: "...", type: "D", size: 0 },
+            { name: "...", type: "A", size: 1 },
+            { name: "ok.tar", type: "A", size: 1 },
+            { name: "..ok.tar", type: "A", size: 1 },
+        ]));
 
         const files = await SMBAdapter.list(config, "Job");
 
         expect(files.map((file) => file.path)).toEqual(["Job/ok.tar", "Job/..ok.tar"]);
-        expect(mockList).toHaveBeenCalledTimes(1);
+        expect(mockDir).toHaveBeenCalledTimes(1);
     });
 });
 

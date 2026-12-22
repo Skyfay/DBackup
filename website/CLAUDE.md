@@ -58,7 +58,7 @@ Every fact on these pages comes from the code of the adapter, never from the doc
 
 ## Releases
 
-A minor or major release adds its entry at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts`, with `changelogAnchor` set to its tag (`v5.2.0`, the anchor the changelog page gives a GitHub release) and its text under `roadmap.shipped.<slug>` in both message files. Releases up to v5.1.0 keep the anchors of their headings in `docs/changelog.md`. The roadmap, the latest version in the menu and the New pill on the home page all read that list. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` fails until the entry exists and names the anchor to use. The site deploys from `main`, so the entry belongs in the release pull request itself: add it to the branch the release bot opens, once the bot has set the version in `package.json`.
+An entry for a release at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts` is optional. It needs `changelogAnchor` set to its tag (`v5.2.0`, the anchor the changelog page gives a GitHub release) and its text under `roadmap.shipped.<slug>` in both message files. Releases up to v5.1.0 keep the anchors of their headings in `docs/changelog.md`. The roadmap, the latest version in the menu and the New pill on the home page all read that list, so they show the newest release with an entry. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` checks that every anchor exists.
 
 ## SEO
 

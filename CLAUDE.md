@@ -98,7 +98,6 @@ Specific to this repository:
 - Images: `skyfay/dbackup` on Docker Hub and GHCR for amd64 and arm64. The CI image from `ci/` is pushed only as `skyfay/dbackup:ci` and only by stable releases.
 - A pull request into `main` runs Validate with the end-to-end tests (approval through the environment `e2e`) and the Docker Build of both images (approval through `docker-build`). The release on `main` runs Validate again and waits for the environment `production` before it pushes anything.
 - The docs changelog page loads the GitHub releases since v5.1.0 in the browser. `docs/changelog.md` keeps the older releases, never edit it for a new release.
-- A minor or major release adds its roadmap entry on the release preparation branch, see [website/CLAUDE.md](website/CLAUDE.md).
 - A step of an unreleased feature, a fix of a bug only an unreleased branch had, and changes to `CLAUDE.md` files and `.claude/` go with `changelog: internal`.
 
 ## File conventions

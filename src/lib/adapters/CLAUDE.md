@@ -2,22 +2,11 @@
 
 Plugin architecture for databases, storage destinations, and notification channels. Contracts in `src/lib/core/interfaces.ts`, registration in `src/lib/core/registry.ts`.
 
-```typescript
-DatabaseAdapter      -> dumpOne(), restoreOne(), restore(), test(), ping(), getDatabases()
-StorageAdapter       -> upload(), download(), list(), delete(), ping()
-NotificationAdapter  -> send()
-
-registry.register(MySQLAdapter);
-registry.get("mysql");
-```
-
 Every database adapter method takes an `ExecutionHost` after its mandatory arguments. See [Transport](#transport-execution-host).
-
-Run `ls src/lib/adapters/{database,storage,notification}/` for the current adapter list. Never rely on a list written in a doc.
 
 ## Adding an adapter - the full checklist
 
-A complete adapter touches 8 to 11 files. Missing one produces a "half-registered adapter" that looks fine in code review and breaks at runtime or renders with a fallback icon. Work through every line:
+A half-registered adapter looks fine in review and breaks at runtime. Work through every line:
 
 1. **`{database|storage|notification}/<name>.ts`** - implement the interface. Use `<name>/index.ts` if the adapter needs sub-modules. Database adapters take `host: ExecutionHost` and run everything through it - see [Transport](#transport-execution-host).
 2. **`definitions/{database|storage|notification}.ts`** - the Zod config schema (`NewAdapterSchema`).
@@ -50,7 +39,7 @@ Rules:
 - **Build raw argv arrays. Never escape anything.** `shellEscape` is internal to `SshHost`. An adapter that escapes produces a double-escaped argument that fails only over SSH, only at runtime.
 - **`exec` returns a `code`, it does not throw on non-zero.** Check `result.code !== 0` explicitly. Code relying on a rejected promise silently stops iterating instead.
 - **Secrets go in `options.env`, never in argv.** `SshHost` renders them into an `export` prefix, which keeps them out of the process table and out of OOM kill reports.
-  - **One named exception: `database/azure-sql/exporter/sqlpackage.ts`.** SqlPackage has no environment route and rejects `/SourceConnectionString:@file`, so the connection string has to be an argument. The exception holds only because that adapter has no SSH mode at all - its schema carries no `connectionMode` and its `transport` resolver always answers a DirectHost, also for a stored config that brings SSH fields beside its schema. The argv array never reaches a shell, and the exposure is the process table of the container that already holds the password in memory. Adding an SSH mode there invalidates this and the secret handling has to be reworked first. A unit test asserts the argv so the exception cannot be quietly removed or quietly widened.
+  - **One named exception: `database/azure-sql/exporter/sqlpackage.ts`.** SqlPackage has no environment route and rejects `/SourceConnectionString:@file`, so the connection string has to be an argument. It holds only because that adapter has no SSH mode. Adding one means reworking the secret handling first.
 - **Never call `spawn` / `execFile` directly**, and never open your own connection. Use `host.spawn`, `host.exec`, `host.connect`, `host.forwardPort`.
 - **File movement uses host primitives**: `withTempFile`, `stageInput`, `captureOutput`, `putFile`, `getFile`. They are no-ops in direct mode and SFTP transfers over SSH, so one call covers both.
 - Spread `...sshFields` into the config schema. If the field layout differs, declare a `transport` resolver on the adapter instead of reading `connectionMode` in adapter code. **Zod defaults do not run at runtime** (`resolveAdapterConfig` returns decrypted JSON), so default `undefined` to direct in code.
@@ -59,7 +48,7 @@ Callers get a host from `withHost(adapter, config, fn)`, which disposes it, or f
 
 Tests use `createFakeHost` from `@/lib/testing/fake-host` and assert on argv arrays. Most suites collapse to `describe.each(["direct", "ssh"])` with identical expectations.
 
-`tests/unit/lint-guards/adapter-transport.test.ts` enforces all of this. Full reference: [docs/developer-guide/adapters/database.md](../../../docs/developer-guide/adapters/database.md).
+A lint guard enforces all of this. Full reference: [docs/developer-guide/adapters/database.md](../../../docs/developer-guide/adapters/database.md).
 
 ## Connectivity methods
 
@@ -88,8 +77,6 @@ Code that exists only for these formats carries a `LEGACY-FORMAT(write|read|shar
 
 ## Security
 
-Adapters handle decrypted credentials and build shell commands for external CLI tools (`mysqldump`, `pg_dump`, `mongodump`).
-
 - Never interpolate user-controlled values into a shell string. Pass arguments as an array to `spawn`, not a concatenated command to `exec`.
 - A config value that goes into a string another program splits or parses itself, like the `-e` command of rsync, `user@host:path`, Firebird's `host/port:path`, a connection string or the option file of the MySQL tools, is checked in the adapter right before the string is built: `validPort` and `plainHost` from `command-values.ts`, or a check of its own like `firebirdHostProblem` or `assertOptionFileValue`. The adapter checks it even though the schema does too, since a stored config of an earlier version never went through today's schema. Put the same rule into the schema of the adapter, so the form says it on save.
 - A stored config fits the schema of its adapter. `createAdapter` and `updateAdapter` check it with `assertConfigFitsSchema` from `config-check.ts`, a copy and a restore from Recently deleted with `assertCommandFields`, which checks only ports, hosts and users. A new path that stores a config asks one of them. The config is stored as it was sent, never as the parse returns it.
@@ -102,4 +89,4 @@ Adapters handle decrypted credentials and build shell commands for external CLI 
 
 ## Config decryption
 
-Adapter configs are stored encrypted. `decryptConfig(obj)` from `@/lib/crypto` recursively decrypts before the adapter receives them. Adapters receive plaintext config and must never write it back or forward it anywhere.
+Adapters receive their config decrypted (`decryptConfig`). They never write it back or forward it anywhere.

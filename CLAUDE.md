@@ -2,7 +2,7 @@
 
 Self-hosted web app for automating database and file backups with encryption, compression, and retention policies. Built with **Next.js 16 (App Router)**, **TypeScript**, **Prisma** (SQLite), and **Shadcn UI**.
 
-Supported sources include MySQL, PostgreSQL, MongoDB, MariaDB, SQLite, MSSQL, Redis, and Valkey. The adapter lists grow frequently. Never treat a hardcoded adapter list in any doc as exhaustive - run `ls src/lib/adapters/{database,storage,notification}/` for the authoritative list before making claims about supported adapters.
+No list of adapters in a doc is complete. Run `ls src/lib/adapters/{database,storage,notification}/` before you say what is supported.
 
 ## Guide map
 
@@ -12,7 +12,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | :--- | :--- |
 | Services, Server Actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
 | UI components and the design system | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
-| Dashboard pages and the look of the UI redesign | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
+| Dashboard pages and their look | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
 | Database, storage, or notification adapters | [src/lib/adapters/CLAUDE.md](src/lib/adapters/CLAUDE.md) |
 | Wiki pages | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (dbackup.app) | [website/CLAUDE.md](website/CLAUDE.md) |
@@ -40,8 +40,6 @@ src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline
 ```
 
-Data flows one direction: `page.tsx` (Server Component) fetches through a Service, then passes props to a Client Component. Server Actions are thin wrappers: auth check, Zod validation, service call, revalidate.
-
 A Server Action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` imports `@/lib/prisma`, and nothing under `src/lib` or `src/services` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
 
 ## Tenants
@@ -53,25 +51,20 @@ Every connection, job, run, key, template, API key and log belongs to one tenant
 - The filter narrows queries, it does not check the ids a write links to. A write that links records checks them with `assertOwnRecords`. Raw SQL skips the filter: select ids only and read the rows through the client.
 - A cache in memory or in a global setting that holds data of tenants is keyed by tenant or filtered on the way out, see `src/services/dashboard/cache.ts` and `getStorageVolume`.
 - A platform admin (`User.platformRole`) passes every check in every tenant. A platform group (`User.platformGroupId`) adds rights on the platform (`PLATFORM_ONLY_PERMISSIONS`, never held by a group of a tenant) and rights in the tenants of its scope, both in `ctx.permissions`. Every tenant has its own groups, and a user holds one of them per tenant through `TenantMembership`. A lookup of a group for another tenant runs in `runAsTenant` of that tenant. Nothing checks a group by its name, the group with every permission of a tenant is `Group.fullAccess`.
-- Someone in All tenants (`ctx.allTenants`, no `tenantId`), a platform admin or someone of a platform group of all tenants, reads every tenant and writes none, the scope `all` refuses it. A page offers no change there, it opens the record in its tenant first with `useOpenInTenant`, and a new record asks for its tenant with `TenantPickDialog`, which lists only the tenants where the viewer may add it.
+- Someone in All tenants (`ctx.allTenants`, no `tenantId`) reads every tenant and writes none, the scope `all` refuses it. How a page handles that is under All tenants in [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md).
 
 ## Commands
 
 ```bash
 pnpm dev                  # Dev server - auto-applies pending migrations on startup
-pnpm run build            # Production build - run before committing
 pnpm validate             # Lint + typecheck + unit tests (scripts/validate.sh), no build
-pnpm type                 # tsc --noEmit only
-pnpm test                 # Unit tests (vitest)
 pnpm test:e2e             # End-to-end tests: the image of this checkout beside the dev lab (Playwright)
 pnpm lab                  # Menu of the dev lab commands, lab:status shows what runs and what is missing
 pnpm lab:up               # Start the dev lab: test DBs, storage servers, notification receivers
 pnpm lab:seed             # Fill the dev DB with the first user and every lab connection and job
 pnpm lab:check --run      # Test every lab connection and run every lab job once
 pnpm run database:reset   # Reset dev DB from scratch via all migrations (lab:reset also seeds it)
-pnpm toolbox              # Menu of the release and maintenance commands below, see scripts/toolbox/README.md
-pnpm release:preview      # The version, title and notes the next release would get (needs gh)
-pnpm codeql:check         # CodeQL alerts open on dev that main does not have
+pnpm toolbox              # Menu of the release and maintenance commands, see scripts/toolbox/README.md
 ```
 
 Docs site and marketing site are separate workspaces: `pnpm docs:dev` (VitePress) and `pnpm website:dev`.
@@ -108,36 +101,9 @@ Specific to this repository:
 - **Path alias**: `@/` maps to `src/`.
 - **Max file size**: roughly 300 lines, then split. The runner pipeline in `src/lib/runner/steps/` is the reference for how to split.
 
-## Quick reference
-
-| Concern | Location |
-| :--- | :--- |
-| DB schema | [prisma/schema.prisma](prisma/schema.prisma) |
-| Types and interfaces | [src/lib/core/](src/lib/core/) |
-| Permissions | [src/lib/auth/permissions.ts](src/lib/auth/permissions.ts) |
-| Access control | [src/lib/auth/access-control.ts](src/lib/auth/access-control.ts) |
-| Adapters | [src/lib/adapters/](src/lib/adapters/) |
-| Services | [src/services/](src/services/) |
-| Server Actions | [src/app/actions/](src/app/actions/) |
-| Scheduler (cron) | [src/lib/server/scheduler.ts](src/lib/server/scheduler.ts) |
-| Crypto (encrypt/decrypt) | [src/lib/crypto/index.ts](src/lib/crypto/index.ts) |
-| Crypto (streams) | [src/lib/crypto/stream.ts](src/lib/crypto/stream.ts) |
-| Logger | [src/lib/logging/logger.ts](src/lib/logging/logger.ts) |
-| Error classes | [src/lib/logging/errors.ts](src/lib/logging/errors.ts) |
-| Shadcn primitives | [src/components/ui/](src/components/ui/) |
-| Task colors (tones) | [src/components/ui/tone.ts](src/components/ui/tone.ts), rules under Color in [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
-| Dev lab (test DBs, storage, seed) | [lab/](lab/), guide in [docs/developer-guide/reference/dev-lab.md](docs/developer-guide/reference/dev-lab.md) |
-
 ## Environment variables
 
-- `ENCRYPTION_KEY` - system key for encrypting secrets at rest. Required.
-- `LOG_LEVEL` - `debug` | `info` (default) | `warn` | `error`.
-- `SQLITE_WAL_MODE` - `true` (default) | `false`. WAL is on by default for the Prisma SQLite DB. See `src/lib/prisma.ts`.
-- `DISABLE_EMAIL_LOGIN` - `true` | `false` (default). Rejects browser email sign-in and sign-up. Server-side `auth.api.*` calls stay open so admin user creation and password resets keep working. See `src/lib/auth/env-flags.ts`.
-- `TRUSTED_PROXIES` - the reverse proxies whose `X-Forwarded-For` counts, comma-separated addresses, CIDR ranges and the keywords `loopback`, `private` and `cloudflare`, `none`, or unset for `loopback`, a proxy on the same machine. The custom server resolves the client address in `server/client-address.ts` and passes it in a header of its own, so the app reads `clientAddress()` from `@/lib/core/client-address` and never `X-Forwarded-For` itself. A lint guard checks that.
-- `TRUSTED_PROXY_HEADER` - `x-forwarded-for` (default) or `x-real-ip`, the one header of a trusted proxy that counts. The other one is ignored.
-- `DBACKUP_CUSTOM_SERVER` - set by `custom-server.ts` itself, never by hand. Without it `clientAddress()` answers null, since nobody replaced the header a client sent.
-- `OIDC_AUTO_REDIRECT` - `SsoProvider.providerId` to redirect to instead of rendering the login page. Format checked in `env-validation.ts`, existence in `startup-checks.ts`.
+Every variable is in [docs/developer-guide/reference/environment.md](docs/developer-guide/reference/environment.md). The app reads the address of a client from `clientAddress()` in `@/lib/core/client-address`, never from `X-Forwarded-For`. The custom server resolves it with `TRUSTED_PROXIES`, and a lint guard checks that.
 
 # This is NOT the Next.js you know
 

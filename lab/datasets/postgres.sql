@@ -46,6 +46,11 @@ CREATE VIEW sales.order_totals AS
 CREATE FUNCTION sales.mark_paid(order_id INT) RETURNS VOID LANGUAGE SQL AS
     $$ UPDATE sales.orders SET paid = TRUE WHERE id = order_id $$;
 
+COMMENT ON SCHEMA sales IS 'Verkauf';
+COMMENT ON TABLE customers IS 'Kunden, auch O''Brien';
+COMMENT ON COLUMN sales.orders.amount IS 'Betrag in CHF, inkl. MwSt.';
+COMMENT ON FUNCTION sales.mark_paid(INT) IS 'Bezahlt ✓';
+
 CREATE DATABASE inventory;
 \connect inventory
 CREATE TABLE items (sku TEXT PRIMARY KEY, title TEXT NOT NULL, stock INT NOT NULL);

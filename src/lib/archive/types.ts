@@ -72,6 +72,13 @@ export interface ArchiveManifest {
      * be unpacked with plain `tar -xf`, since a bundle has no single real path.
      */
     bundled?: boolean;
+    /**
+     * True when the `s` of every file line is the size of the bytes its entry holds. Absent on
+     * archives written before, where `s` is the size the listing of the source reported, which a
+     * file that changed before it was collected no longer has. A reader takes the size of such a
+     * file from its entry instead, see `file-entry.ts`.
+     */
+    exactFileSizes?: true;
     counts: {
         databases: number;
         directorySources: number;

@@ -6,6 +6,7 @@
 import type { AdapterConfig } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { encryptConfig } from "@/lib/crypto";
+import { healthIntervalRefusal } from "@/lib/core/health-pacing";
 import { ConflictError, ValidationError } from "@/lib/logging/errors";
 import { isStorageRole, STORAGE_ROLES } from "@/lib/core/storage-roles";
 import { registerAdapters } from "@/lib/adapters";
@@ -111,6 +112,9 @@ export async function createAdapter(input: CreateAdapterInput): Promise<AdapterC
     if (existingByName) {
         throw new ConflictError(`A ${KIND_NAMES[type] ?? type} with the name "${name}" already exists.`);
     }
+
+    const intervalRefusal = healthIntervalRefusal(input.metadata);
+    if (intervalRefusal) throw new ValidationError(intervalRefusal, { field: "metadata" });
 
     const metadata = metadataOfNew(adapterId, configObject, input.metadata, input.sshHostKey);
     return prisma.adapterConfig.create({

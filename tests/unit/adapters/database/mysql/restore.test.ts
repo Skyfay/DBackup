@@ -11,6 +11,7 @@ const {
     mockShouldRestore,
     mockGetTargetName,
     mockFsStat,
+    mockHoldsGeneratedValues,
 } = vi.hoisted(() => ({
     mockEnsureDatabase: vi.fn(),
     mockIsMultiDbTar: vi.fn(),
@@ -20,6 +21,7 @@ const {
     mockShouldRestore: vi.fn(),
     mockGetTargetName: vi.fn(),
     mockFsStat: vi.fn(),
+    mockHoldsGeneratedValues: vi.fn(),
 }));
 
 vi.mock("@/lib/adapters/database/mysql/connection", () => ({
@@ -40,6 +42,12 @@ vi.mock("@/lib/adapters/database/common/tar-utils", async (importOriginal) => ({
 vi.mock("fs/promises", () => ({
     default: { stat: (...args: unknown[]) => mockFsStat(...args) },
     stat: (...args: unknown[]) => mockFsStat(...args),
+}));
+
+// Reads the dump, which these tests do not have. `generated-columns.test.ts` covers it.
+vi.mock("@/lib/adapters/database/mysql/generated-columns", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/adapters/database/mysql/generated-columns")>()),
+    holdsGeneratedValues: (...args: unknown[]) => mockHoldsGeneratedValues(...args),
 }));
 
 import { createFakeHost, type FakeHost } from "@/lib/testing/fake-host";
@@ -83,6 +91,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockIsMultiDbTar.mockResolvedValue(false);
     mockFsStat.mockResolvedValue({ size: 4096 });
+    mockHoldsGeneratedValues.mockResolvedValue(false);
     mockCreateTempDir.mockResolvedValue("/tmp/mysql-restore-x");
     mockCleanupTempDir.mockResolvedValue(undefined);
     mockShouldRestore.mockReturnValue(true);
@@ -171,6 +180,21 @@ describe.each<HostKind>(["direct", "ssh"])("MySQL restore over a %s host", (kind
             );
 
             expect(host.calls.spawn[0]).toContain("--database=old");
+        });
+
+        it("rewrites a dump on its way to MySQL when it holds values of generated columns, and only then", async () => {
+            const rewrites = async (config: object, holds: boolean) => {
+                mockHoldsGeneratedValues.mockResolvedValue(holds);
+                const host = restoreHost(kind);
+                const staged = vi.spyOn(host, "stageInput");
+                await restore({ ...baseConfig, ...config } as never, "/tmp/dump.sql", host);
+                return staged.mock.calls[0][1].transform !== undefined;
+            };
+
+            expect(await rewrites({ type: "mysql" }, true)).toBe(true);
+            expect(await rewrites({ type: "mysql" }, false)).toBe(false);
+            // MariaDB ignores such a value on its own.
+            expect(await rewrites({ type: "mariadb" }, true)).toBe(false);
         });
 
         it("fails when the client exits non-zero", async () => {

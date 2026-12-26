@@ -2,7 +2,7 @@
  * Lint Guard: the two copies of the API reference say the same.
  *
  * `api-docs/openapi.yaml` builds the API reference of the docs site and `public/openapi.yaml`
- * is what /docs/api shows inside DBackup. `scripts/sync-version.sh` keeps their versions in step,
+ * is what /docs/api shows inside DBackup. The release sets the version of both (`versionFiles` in `.github/release.json`),
  * but an endpoint added to one only reached the other by hand, and the copy in the app lacked
  * four of them. Edit `api-docs/openapi.yaml` and copy it over.
  *

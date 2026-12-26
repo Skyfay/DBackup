@@ -16,6 +16,7 @@ import { DATABASE_MEMBER_PREFIX, SOURCE_MEMBER_PREFIX } from "./format";
 import { databaseDumpFileName, plainFileNameProblem } from "./dump-names";
 import { assertSingleReferences, bundleSlices, groupFilesByEntry, openArchiveEntry, readArchiveIndex, readArchiveManifest } from "./reader";
 import { groupFilesByArchive, OpenedChainArchive } from "./chain-source";
+import { openFileEntry } from "./file-entry";
 import { localFileSource, readAll } from "./sources";
 import { BUNDLE_READ_LIMIT } from "./limits";
 import { ENTRY_THROUGH_LINK, LINK_LEAVES_TARGET, linkLeavesTarget, throughLinkOf } from "./link-target";
@@ -174,7 +175,7 @@ export async function extractArchiveFrom(
                     // Exactly one file per non-bundled entry, so stream it straight to disk.
                     const file = files[0];
                     await writeStreamTo(
-                        await openArchiveEntry(opened.source, opened.manifest, entry, opened.masterKey, file.s),
+                        (await openFileEntry(opened.source, opened.manifest, entry, opened.masterKey, file)).stream,
                         safeJoin(rootBySourceId.get(file.src)!, file.p)
                     );
                     continue;

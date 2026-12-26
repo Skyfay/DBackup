@@ -31,6 +31,7 @@ import { shouldRestoreDatabase } from "@/lib/adapters/database/common/tar-utils"
 import { createDestinationSessions } from "./destination-sessions";
 import { forEachSnapshotFile } from "@/lib/archive/chain-source";
 import { hashingStream } from "@/lib/archive/hashing";
+import { untilAborted } from "@/lib/concurrency";
 import { resolveTransferConcurrency } from "@/lib/adapters/transfer-concurrency";
 import { resolveSelection } from "@/lib/archive/browse";
 import { matchesAnyExcludePattern } from "@/lib/exclude-patterns";
@@ -44,7 +45,7 @@ import type { RestoreInput } from "./types";
 import type { SharedRunLogs } from "./run-logs";
 import type { RestoreTracker } from "./restore-record";
 import { ENTRY_THROUGH_LINK, LINK_LEAVES_TARGET, linkLeavesTarget, throughLinkOf } from "@/lib/archive/link-target";
-import { reserveTempSpace } from "./temp-space";
+import { reserveBeyondDeclared, reserveTempSpace, type TempSpaceReservation } from "./temp-space";
 
 /**
  * Names one entry for the error list, as "<source label>/<path>".
@@ -80,6 +81,8 @@ export interface ArchiveRestoreCallbacks {
     sharedLogs?: SharedRunLogs;
     /** What the summary of the run tells, every database and folder with what it read. */
     record?: RestoreTracker;
+    /** Aborts when the run is cancelled. The restore then ends what runs and throws the reason. */
+    signal?: AbortSignal;
 }
 
 export interface ArchiveRestoreResult {
@@ -130,7 +133,7 @@ export async function restoreArchiveSnapshot(
     input: RestoreInput,
     callbacks: ArchiveRestoreCallbacks
 ): Promise<ArchiveRestoreResult> {
-    const { log, updateDetail, setStage } = callbacks;
+    const { log, updateDetail, setStage, signal } = callbacks;
     // The lines of the whole archive, which the run of a customer leaves out and the provider's run reads.
     const logFull = input.shared ? callbacks.sharedLogs?.provider : log;
 
@@ -145,6 +148,7 @@ export async function restoreArchiveSnapshot(
     callbacks.record?.opened(archive.ranged);
 
     try {
+        signal?.throwIfAborted();
         const index = archive.index;
         log(
             archive.ranged
@@ -229,6 +233,7 @@ export async function restoreArchiveSnapshot(
             const throughLink = throughLinkOf(index.files);
 
             for (const dir of selectedDirs) {
+                signal?.throwIfAborted();
                 // The picked mapping of the source, the one the preflight checked, never another
                 // mapping of the same source that was left out.
                 const mappingEntry = dirMapping.find((m) => m.entryId === dir.src && m.selected);
@@ -388,15 +393,17 @@ export async function restoreArchiveSnapshot(
                 throw error;
             }
             try {
-                await forEachSnapshotFile(archive, payloads, async (file, content) => {
+                await forEachSnapshotFile(archive, payloads, async (file, content, size) => {
                     const target = targets.get(file.src)!;
                     // In the private folder, since the file is restored data, decrypted.
                     const stagePath = await privateTempPath(`restore-${process.pid}-${crypto.randomUUID()}`);
                     const metadata = metadataFromIndex(file, target.origin);
                     let digest: string | undefined;
+                    let beyond: TempSpaceReservation | undefined;
 
                     try {
-                        await pipeline(content, hashingStream((d) => { digest = d; }), createWriteStream(stagePath, { flags: "wx" }));
+                        beyond = await reserveBeyondDeclared(size, file.s);
+                        await pipeline(content, hashingStream((d) => { digest = d; }), createWriteStream(stagePath, { flags: "wx" }), { signal });
                         // The mode the archive recorded, see `giveRecordedMode`, which an upload like rsync -a keeps.
                         await giveRecordedMode(stagePath, metadata?.mode);
                         countRead(file);
@@ -411,11 +418,13 @@ export async function restoreArchiveSnapshot(
                         // Forward the adapter's own warnings and errors (a rate-limit retry, a real
                         // rejection) into the restore log; the per-file "started/finished" info is
                         // dropped so a large restore does not bury the history.
-                        const uploadOk = await sessions.upload(
+                        signal?.throwIfAborted();
+                        // A cancel does not wait for the upload, closing its session below ends it.
+                        const uploadOk = await untilAborted(sessions.upload(
                             target, stagePath, remotePath,
                             (msg, level, type, details) => { if (level && level !== 'info') log(`${file.p}: ${msg}`, level, type ?? 'storage', details); },
                             { ...metadata, restoreRelativePath }
-                        );
+                        ), signal);
                         if (!uploadOk) {
                             throw new Error(`Adapter '${target.adapter.id}' rejected the upload`);
                         }
@@ -423,6 +432,8 @@ export async function restoreArchiveSnapshot(
                         perSourceDone.set(file.src, (perSourceDone.get(file.src) ?? 0) + 1);
                         callbacks.record?.folderEntry(file.src, "restored", file.s ?? 0);
                     } catch (e: unknown) {
+                        // A file a cancel stopped is no failed one, and no further one follows.
+                        signal?.throwIfAborted();
                         const message = e instanceof Error ? e.message : String(e);
                         perSourceFailed.set(file.src, (perSourceFailed.get(file.src) ?? 0) + 1);
                         callbacks.record?.folderEntry(file.src, "failed", 0);
@@ -430,16 +441,18 @@ export async function restoreArchiveSnapshot(
                         log(`Failed to restore '${file.p}' to ${target.label}: ${message}`, 'error', 'storage');
                     } finally {
                         await fs.unlink(stagePath).catch(() => { });
+                        beyond?.release();
                     }
 
                     done++;
 
                     doneBytes += file.s ?? 0;
                     updateDetail(detailText());
-                }, concurrency);
+                }, concurrency, signal);
 
                 // Symbolic links, once every regular file is in place.
                 for (const { src, file } of symlinks) {
+                    signal?.throwIfAborted();
                     const target = targets.get(src)!;
                     const label = labels.get(src) ?? src;
                     const link = `'${file.p}' -> '${file.lnk}'`;

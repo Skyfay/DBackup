@@ -80,15 +80,16 @@ function schemeAndPort(value: unknown): string | null {
 }
 
 /**
- * Where a config connects to, as text to compare: its hosts in its mode and in direct mode, which
- * for an SSH mode are the hosts behind the SSH server, and the scheme and port of its URLs.
+ * Where a config connects to, as text to compare: its hosts in its mode, its hosts in direct mode,
+ * which for an SSH mode are the hosts behind the SSH server, each set apart from the other, and the
+ * scheme and port of its URLs.
  */
 export function addressOf(adapterId: string, config: Config): Set<string> {
     const view = S3_BUCKET_HOSTS.has(adapterId) ? { ...config, bucket: undefined } : config;
     const parts = new Set<string>();
-    for (const mode of [view, { ...view, connectionMode: "direct" }]) {
-        for (const host of hostsOf(adapterId, mode)) parts.add(`host:${host}`);
-    }
+    // Tagged by role, so a host never moves from the SSH server to behind it and still counts as the same place.
+    for (const host of hostsOf(adapterId, view)) parts.add(`host:${host}`);
+    for (const host of hostsOf(adapterId, { ...view, connectionMode: "direct" })) parts.add(`direct:${host}`);
     for (const key of URL_KEYS) {
         const url = schemeAndPort(view[key]);
         if (url) parts.add(`${key}:${url}`);

@@ -159,6 +159,8 @@ Before it dumps a database, DBackup checks whether the login may read its events
 
 MySQL counts its versions by the year from 26 on. `mariadb-dump`, which the Docker image ships, takes every server from version 10.3 on for MariaDB and asks it for MariaDB packages when it dumps routines, which MySQL refuses. So when the tool is `mariadb-dump` and the server is MySQL 26 or later, DBackup dumps without `--routines`, reads the stored procedures and functions itself with `SHOW CREATE` and writes them at the end of the dump, in the form `mysqldump` uses. The run log says how many it wrote. MySQL's own `mysqldump` dumps them as usual.
 
+`mariadb-dump` also writes the values of generated columns, which a MySQL server refuses on a restore. So when the tool is `mariadb-dump` and the source is MySQL, DBackup writes `DEFAULT` in place of these values, and MySQL computes them again. Backups made before v5.2 hold the values, and a restore through DBackup rewrites them on the way. Loaded into MySQL by hand, such a dump fails with `ERROR 3105`.
+
 Over SSH, DBackup first checks that `mariadb-dump` or `mysqldump` exists on the SSH server, runs it there with the same flags and streams the output back over the connection.
 
 ### Password Handling

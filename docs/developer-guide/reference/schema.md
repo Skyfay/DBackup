@@ -207,7 +207,7 @@ model AdapterConfig {
 
 **Notes:**
 - `config` stores encrypted JSON decoded by `decryptConfig()` before passing to adapters
-- Health fields are cached for fast UI display without joins; populated by the `HEALTH_CHECK` system task
+- Health fields are cached for fast UI display without joins, populated by the `HEALTH_CHECK` system task
 
 ### Job
 
@@ -257,7 +257,7 @@ model JobDestination {
   configId          String
   priority          Int      @default(0) // Upload order (ascending)
   retention         String   @default("{}") // Legacy JSON (kept for backward compat)
-  retentionPolicyId String?  // References RetentionPolicy; takes precedence over retention JSON
+  retentionPolicyId String?  // References RetentionPolicy, takes precedence over retention JSON
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -311,7 +311,7 @@ model User {
   email                  String     @unique
   emailVerified          Boolean
   image                  String?
-  timezone               String     @default("")  // IANA tz string; "" = server default
+  timezone               String     @default("")  // IANA tz string, "" = server default
   dateFormat             String     @default("P")
   timeFormat             String     @default("p")
   autoRedirectOnJobStart Boolean    @default(true)

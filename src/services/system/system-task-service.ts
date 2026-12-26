@@ -262,7 +262,8 @@ export class SystemTaskService {
             case SYSTEM_TASKS.UPDATE_DB_VERSIONS:
                 return updateDbVersions();
             case SYSTEM_TASKS.HEALTH_CHECK:
-                await healthCheckService.performHealthCheck();
+                // Run now checks every connection at once, the schedule only those that are due.
+                await healthCheckService.performHealthCheck({ all: triggerType !== undefined && triggerType !== "Scheduler" });
                 return {};
             case SYSTEM_TASKS.STUCK_EXECUTION_CHECK: {
                 const { sweepStuckExecutions } = await stuckTimeout();

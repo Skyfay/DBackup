@@ -16,6 +16,7 @@ import { TarFileEntry } from "../common/types";
 import { awaitDumpProcess } from "../common/dump-process";
 import { MYSQL_DUMP, withAuthArgs } from "./args";
 import { dumpClientOf, plannedContent, readableContent } from "./dump-content";
+import { createGeneratedColumnsStream } from "./generated-columns";
 import { dumpsOwnRoutines, readRoutines } from "./routines";
 import { compareVersions } from "@/lib/utils";
 
@@ -87,7 +88,14 @@ async function dumpSingleDatabase(
         const proc = await host.spawn([dumpBin, ...authArgs, ...args]);
         const writeStream = createWriteStream(destinationPath);
 
-        proc.stdout.pipe(writeStream);
+        if (client.mariadb && config.type !== 'mariadb') {
+            // MariaDB's tool writes the values of generated columns, which MySQL refuses on a restore.
+            const defaults = createGeneratedColumnsStream();
+            defaults.on('error', (error) => writeStream.destroy(error));
+            proc.stdout.pipe(defaults).pipe(writeStream);
+        } else {
+            proc.stdout.pipe(writeStream);
+        }
         proc.stderr.on('data', (data: Buffer) => {
             const msg = data.toString().trim();
             // Benign noise from the MariaDB tools.

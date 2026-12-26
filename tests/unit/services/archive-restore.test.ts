@@ -14,6 +14,7 @@ import { createArchive } from '@/lib/archive/writer';
 import type { ArchiveSourceEntry, SourceFileEntry } from '@/lib/archive/types';
 import type { RestoreInput } from '@/services/restore/types';
 import type { StorageAdapter } from '@/lib/core/interfaces';
+import type { ExecutionHost } from '@/lib/transport';
 
 vi.mock('@/lib/core/registry', () => ({
     registry: { get: vi.fn() },
@@ -517,6 +518,57 @@ describe('restoreArchiveSnapshot', () => {
         await restoreArchiveSnapshot(makeInput({ targetSourceId: 'target-db-1' }), { log: vi.fn(), updateDetail: vi.fn(), setStage: vi.fn(), record });
 
         expect(record.view(false).databases.map((entry) => entry.state)).toEqual(['failed', 'done']);
+    });
+
+    it('ends the running command on a cancel, restores no further database and touches no folder', async () => {
+        const { sourceAdapter } = await buildRemoteBackup(['shop', 'blog'], { 'a.txt': 'a' });
+        const controller = new AbortController();
+        const cancelled = new Error('cancelled');
+        const ended: unknown[] = [];
+        const restoreOne = vi.fn(async (...args: unknown[]) => {
+            // A real process, which only the cancel ends before the test times out.
+            const proc = await (args[3] as ExecutionHost).spawn(['sleep', '60']);
+            controller.abort(cancelled);
+            ended.push(await proc.exit());
+            throw new Error('mysql exited with code null');
+        });
+        const storage = makeFakeStorageAdapter();
+        wire({ 'source-fs': sourceAdapter, mysql: makeFakeDbAdapter({ restoreOne }), 'local-filesystem': storage });
+        const record = createRestoreTracker();
+
+        await expect(restoreArchiveSnapshot(makeInput({
+            targetSourceId: 'target-db-1',
+            directoryMapping: [{ entryId: 'src-1', targetConfigId: 'target-storage-1', targetPath: '/restore/dir', selected: true }],
+        }), { log: vi.fn(), updateDetail: vi.fn(), setStage: vi.fn(), record, signal: controller.signal }))
+            .rejects.toBe(cancelled);
+
+        expect(ended).toEqual([{ code: null, signal: 'SIGTERM' }]);
+        expect(restoreOne).toHaveBeenCalledTimes(1);
+        expect(storage.upload).not.toHaveBeenCalled();
+        expect(record.view(false).databases.map((database) => database.state)).toEqual(['failed', 'waiting']);
+    });
+
+    it('stops a restore of files on a cancel, without waiting for the upload that runs', async () => {
+        const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`${i}.txt`, 'x']));
+        const { sourceAdapter } = await buildRemoteBackup([], files);
+        const controller = new AbortController();
+        const cancelled = new Error('cancelled');
+        let uploads = 0;
+        const upload = vi.fn(() => {
+            uploads++;
+            controller.abort(cancelled);
+            return new Promise<boolean>(() => {});
+        });
+        wire({ 'source-fs': sourceAdapter, 'local-filesystem': makeFakeStorageAdapter({ upload }) });
+
+        await expect(restoreArchiveSnapshot(makeInput({
+            directoryMapping: [{ entryId: 'src-1', targetConfigId: 'target-storage-1', targetPath: '/restore/dir', selected: true }],
+        }), { log: vi.fn(), updateDetail: vi.fn(), setStage: vi.fn(), signal: controller.signal }))
+            .rejects.toBe(cancelled);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        // No more than ran at once when the cancel came.
+        expect(uploads).toBeLessThan(20);
     });
 
     it('returns Partial when one database entry fails and the rest succeed', async () => {

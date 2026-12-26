@@ -19,6 +19,8 @@ const readArchiveManifest = vi.fn(async () => ({ encryption: undefined }));
 // The check of the references runs for real in archive/duplicate-references.test.ts.
 // A bundled file is the whole payload here, the slice itself is covered in bundle-slices.test.ts.
 vi.mock("@/lib/archive/reader", () => ({ openArchiveEntry, groupFilesByEntry, readArchiveManifest, assertSingleReferences: vi.fn(), bundleSlices: (payload: Buffer, files: unknown[]) => files.map(() => payload) }));
+// A standalone entry opens through openFileEntry, which goes to the same throwaway stream.
+vi.mock("@/lib/archive/file-entry", () => ({ openFileEntry: async () => ({ stream: await openArchiveEntry(), size: 1 }) }));
 
 // openChainArchive (via this) is what opens a sibling. Track how many are live at once.
 let openArchives = 0;

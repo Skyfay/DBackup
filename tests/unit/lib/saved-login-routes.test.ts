@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
     browseLocation: vi.fn(),
     // The connections of the tenant that sign in with a saved login, by its id.
     usedBy: {} as Record<string, string[]>,
+    // The saved connections a form names by its configId.
+    rows: {} as Record<string, { adapterId: string; config: string; primaryCredentialId: string | null; sshCredentialId: string | null }>,
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -66,7 +68,7 @@ vi.mock("@/lib/prisma", () => ({
         systemSetting: { findMany: async () => [] },
         connectionShare: { findFirst: async () => null },
         adapterConfig: {
-            findUnique: async () => null,
+            findUnique: async ({ where }: { where: { id: string } }) => mocks.rows[where.id] ?? null,
             findMany: async ({ where }: { where: { OR: { primaryCredentialId?: { in: string[] }; sshCredentialId?: { in: string[] } }[] } }) => {
                 const asked = where.OR.flatMap((part) => part.primaryCredentialId?.in ?? part.sshCredentialId?.in ?? []);
                 return asked.flatMap((id) => mocks.usedBy[id] ?? []).map((adapterId) => ({ adapterId }));
@@ -309,6 +311,41 @@ describe("a saved login of another kind of connection", () => {
 
     afterEach(() => {
         mocks.usedBy = {};
+        mocks.rows = {};
+    });
+
+    it("never sends the SSH login of a saved source to another SSH host through a form in direct mode", async () => {
+        // A source saved in SSH mode whose SSH login an SFTP destination signs in with as well.
+        mocks.usedBy = { [NAS_KEY]: ["postgres", "sftp"] };
+        mocks.rows = {
+            "pg-ssh": {
+                adapterId: "postgres",
+                config: JSON.stringify({ connectionMode: "ssh", host: "db.internal", port: 5432, sshHost: "legit", sshPort: 22 }),
+                primaryCredentialId: null,
+                sshCredentialId: NAS_KEY,
+            },
+        };
+        mocks.ctx = SOURCES_ONLY();
+        const direct = { host: "legit,db.internal", port: 5432, sshHost: "listener", sshPort: 22, database: "shop" };
+
+        const responses = await Promise.all([
+            testSshRoute.POST(post({ adapterId: "postgres", configId: "pg-ssh", config: { ...direct, connectionMode: "direct" }, sshCredentialId: NAS_KEY })),
+            testSshRoute.POST(post({ adapterId: "postgres", configId: "pg-ssh", config: direct, sshCredentialId: NAS_KEY })),
+        ]);
+
+        expect(responses.map((response) => response.status)).toEqual([403, 403]);
+        expect(mocks.overlay).not.toHaveBeenCalled();
+    });
+
+    it("still tests the SSH login of a saved source at the SSH host it has stored", async () => {
+        mocks.usedBy = { [NAS_KEY]: ["postgres", "sftp"] };
+        const stored = { connectionMode: "ssh", host: "db.internal", port: 5432, sshHost: "legit", sshPort: 22 };
+        mocks.rows = { "pg-ssh": { adapterId: "postgres", config: JSON.stringify(stored), primaryCredentialId: null, sshCredentialId: NAS_KEY } };
+        mocks.ctx = SOURCES_ONLY();
+
+        await testSshRoute.POST(post({ adapterId: "postgres", configId: "pg-ssh", config: stored, sshCredentialId: NAS_KEY }));
+
+        expect(mocks.overlay).toHaveBeenCalled();
     });
 
     it("never reaches a host of someone who only changes destinations, through any form of a destination", async () => {

@@ -5,6 +5,7 @@ import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Input } from "@/components/ui/input";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEFAULT_HEALTHY_INTERVAL_MINUTES, HEALTH_INTERVAL_CHOICES } from "@/lib/core/health-pacing";
 import type { GeneralSettings } from "@/services/system/settings-types";
 import { Field, PartFrame, SaveBar, useSettingsFrame, usePartSave, usePartValues } from "./settings-frame";
 import { MAX_RUN_CHOICES, STUCK_CHOICES, changesOf, minutesText, withSaved, zoneExample } from "./settings-values";
@@ -21,6 +22,10 @@ export const GENERAL_FIELDS = {
     maxRunMinutes: { label: "Fail a run that takes longer than", show: (minutes: number) => (minutes === 0 ? "No limit" : minutesText(minutes)) },
     checkForUpdates: { label: "Look for new versions" },
     showQuickSetup: { label: "Show Quick Setup in the sidebar" },
+    healthyCheckMinutes: { label: "Check healthy connections every", show: minutesText },
+    healthCheckSpread: { label: "Spread the health checks over the minute" },
+    healthCheckWindowStart: { label: "Health checks start from second", show: (second: number) => String(second) },
+    healthCheckWindowEnd: { label: "Health checks start until second", show: (second: number) => String(second) },
 } as const;
 
 /** The name of the instance, the clock of the scheduler, how many runs start at once and two switches. */
@@ -101,24 +106,93 @@ export function GeneralPart({ saved }: { saved: GeneralSettings }) {
                         </p>
                     </div>
 
-                    <SwitchList>
-                        <div data-setting="general.updates">
-                            <SwitchRow
-                                title="Look for new versions"
-                                description="DBackup asks GitHub for its newest release, marks it on the right of the header and reports it once a day. The system task Check for updates follows this switch."
-                                checked={values.checkForUpdates}
-                                onCheckedChange={(checked) => set("checkForUpdates", checked)}
-                            />
+                    <div className="space-y-2">
+                        <div className="grid gap-6 sm:grid-cols-[auto_auto_1fr]">
+                            <Field label="Check healthy connections every" setting="general.health-interval">
+                                {(id) => (
+                                    <Select value={String(values.healthyCheckMinutes)} onValueChange={(minutes) => set("healthyCheckMinutes", Number(minutes))} disabled={readOnly}>
+                                        <SelectTrigger id={id} className="w-full sm:w-56">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {withSaved(HEALTH_INTERVAL_CHOICES, values.healthyCheckMinutes).map((minutes) => (
+                                                <SelectItem key={minutes} value={String(minutes)}>
+                                                    {minutes === 1 ? "1 minute" : minutesText(minutes)}
+                                                    {minutes === DEFAULT_HEALTHY_INTERVAL_MINUTES ? " (default)" : ""}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            </Field>
+                            <Field label="From second" setting="general.health-window" error={save.errorOf("healthCheckWindowStart")}>
+                                {(id) => (
+                                    <NumberStepper
+                                        id={id}
+                                        value={values.healthCheckWindowStart}
+                                        onValueChange={(second) => set("healthCheckWindowStart", second)}
+                                        min={0}
+                                        max={values.healthCheckWindowEnd}
+                                        decrementLabel="Earlier start"
+                                        incrementLabel="Later start"
+                                        disabled={readOnly || !values.healthCheckSpread}
+                                    />
+                                )}
+                            </Field>
+                            <Field label="Until second" setting="general.health-window-end" error={save.errorOf("healthCheckWindowEnd")}>
+                                {(id) => (
+                                    <NumberStepper
+                                        id={id}
+                                        value={values.healthCheckWindowEnd}
+                                        onValueChange={(second) => set("healthCheckWindowEnd", second)}
+                                        min={values.healthCheckWindowStart}
+                                        max={59}
+                                        decrementLabel="Earlier end"
+                                        incrementLabel="Later end"
+                                        disabled={readOnly || !values.healthCheckSpread}
+                                    />
+                                )}
+                            </Field>
                         </div>
-                        <div data-setting="general.quick-setup">
-                            <SwitchRow
-                                title="Show Quick Setup in the sidebar"
-                                description="It shows by itself while no database is set up."
-                                checked={values.showQuickSetup}
-                                onCheckedChange={(checked) => set("showQuickSetup", checked)}
-                            />
+                        <p className="text-xs text-muted-foreground">
+                            A connection that failed its last check is checked every minute until it answers again, and a connection can set an interval of its own. Every check over SSH is a login on that server, so a longer interval means fewer logins there.
+                        </p>
+                        <SwitchList>
+                            <div data-setting="general.health-spread">
+                                <SwitchRow
+                                    title="Spread the health checks over the minute"
+                                    description={`Each connection is checked at a second of its own between second ${values.healthCheckWindowStart} and ${values.healthCheckWindowEnd}, the same every time. This keeps the logins of SSH checks away from cron jobs, which start at second 0. Off, every check starts at the full minute.`}
+                                    checked={values.healthCheckSpread}
+                                    onCheckedChange={(checked) => set("healthCheckSpread", checked)}
+                                />
+                            </div>
+                        </SwitchList>
+                    </div>
+
+                    <div className="space-y-2">
+                        <div className="space-y-1">
+                            <p className="text-sm font-medium">Updates and sidebar</p>
+                            <p className="text-xs text-muted-foreground">What DBackup looks for by itself and what the sidebar shows.</p>
                         </div>
-                    </SwitchList>
+                        <SwitchList>
+                            <div data-setting="general.updates">
+                                <SwitchRow
+                                    title="Look for new versions"
+                                    description="DBackup asks GitHub for its newest release, marks it on the right of the header and reports it once a day. The system task Check for updates follows this switch."
+                                    checked={values.checkForUpdates}
+                                    onCheckedChange={(checked) => set("checkForUpdates", checked)}
+                                />
+                            </div>
+                            <div data-setting="general.quick-setup">
+                                <SwitchRow
+                                    title="Show Quick Setup in the sidebar"
+                                    description="It shows by itself while no database is set up."
+                                    checked={values.showQuickSetup}
+                                    onCheckedChange={(checked) => set("showQuickSetup", checked)}
+                                />
+                            </div>
+                        </SwitchList>
+                    </div>
                 </fieldset>
             </PartFrame>
             <SaveBar

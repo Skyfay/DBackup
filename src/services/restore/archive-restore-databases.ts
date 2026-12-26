@@ -12,7 +12,9 @@ import crypto from "crypto";
 import { pipeline } from "stream/promises";
 import prisma from "@/lib/prisma";
 import { registry } from "@/lib/core/registry";
+import { endedByAbort } from "@/lib/concurrency";
 import { createHost, resolveTransport } from "@/lib/transport";
+import { withHostSignal } from "@/lib/transport/abortable-host";
 import { DatabaseAdapter } from "@/lib/core/interfaces";
 import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
 import { getTargetDatabaseName } from "@/lib/adapters/database/common/tar-utils";
@@ -141,7 +143,7 @@ export async function restoreDatabases(
     const updateProgress = (percent: number, detail?: string) =>
         (detail === undefined ? callbacks.updateProgress?.(percent) : callbacks.updateProgress?.(percent, reason(detail)));
 
-    const record = callbacks.record;
+    const { record, signal } = callbacks;
     const hasMapping = !!dbMapping && dbMapping.length > 0;
     if (!hasMapping && input.targetDatabaseName && selectedDbNames.length > 1) {
         log(
@@ -164,7 +166,8 @@ export async function restoreDatabases(
     // prepare step and every restoreOne share a single connection.
     let host: ReturnType<typeof createHost>;
     try {
-        host = createHost(resolveTransport(sourceAdapter, dbConf));
+        // A cancelled restore ends whatever command it runs at that moment.
+        host = withHostSignal(createHost(resolveTransport(sourceAdapter, dbConf)), signal);
     } catch (error) {
         space.release();
         throw error;
@@ -188,6 +191,7 @@ export async function restoreDatabases(
             try {
                 await sourceAdapter.prepareRestore(dbConf, targetNames, host);
             } catch (e: unknown) {
+                signal?.throwIfAborted();
                 const message = e instanceof Error ? e.message : String(e);
                 // The run of a customer ends on a line that says nothing of the error, so the
                 // reason stands here, in their words.
@@ -199,6 +203,7 @@ export async function restoreDatabases(
 
         const total = selectedDbNames.length;
         for (const [position, dbName] of selectedDbNames.entries()) {
+            signal?.throwIfAborted();
             const dbLine = archive.index.databases.find((d) => d.name === dbName);
             const entry = dbLine ? archive.index.entries.get(entryKey(undefined, dbLine.n)) : undefined;
             if (!dbLine || !entry) {
@@ -216,6 +221,8 @@ export async function restoreDatabases(
                 `restore-db-${process.pid}-${crypto.randomUUID()}.${EXTENSION_BY_FORMAT[dbLine.format] ?? "dump"}`
             );
 
+            // From here on a cancel leaves the target as far as the restore got.
+            let writing = false;
             try {
                 record?.startDatabase(dbName);
                 log(`Fetching dump for '${dbName}' (${archive.ranged ? "ranged read" : "from downloaded archive"})...`, 'info');
@@ -223,7 +230,8 @@ export async function restoreDatabases(
                 await pipeline(
                     await openArchiveEntry(archive.source, archive.manifest, entry, archive.masterKey, dbLine.s),
                     hashingStream((d) => { digest = d; }),
-                    createWriteStream(dumpPath, { flags: "wx", mode: PRIVATE_FILE_MODE })
+                    createWriteStream(dumpPath, { flags: "wx", mode: PRIVATE_FILE_MODE }),
+                    { signal }
                 );
                 record?.read(entry.size);
 
@@ -236,8 +244,10 @@ export async function restoreDatabases(
                 // Checked again right before the write, since staging the dump takes a while and the
                 // tenant of the server may give the database away, take it back or move it meanwhile.
                 await assertTargetsConfirmed(input, [targetName]);
+                signal?.throwIfAborted();
                 log(`Restoring database: ${dbName} → ${targetName}`, 'info');
-                await sourceAdapter.restoreOne(
+                writing = true;
+                await endedByAbort(sourceAdapter.restoreOne(
                     dbConf,
                     dumpPath,
                     targetName,
@@ -251,11 +261,16 @@ export async function restoreDatabases(
                         updateProgress(overall, `${dbName}: ${detail ?? `${Math.round(percent)}%`}`);
                     },
                     dbName
-                );
+                ), signal);
                 restoredDatabases.push(targetName);
                 record?.endDatabase(dbName, true);
                 log(`Database restored: ${targetName}`, 'success');
             } catch (e: unknown) {
+                if (signal?.aborted) {
+                    record?.endDatabase(dbName, false);
+                    if (writing) log(`The restore of '${targetName}' was stopped, so the database may be incomplete.`, 'warning');
+                    throw signal.reason;
+                }
                 // The log scrubs the line for a customer's run, the provider's run keeps the error whole.
                 const message = e instanceof Error ? e.message : String(e);
                 errors.push({ entry: `database:${dbName}`, error: reason(message) });

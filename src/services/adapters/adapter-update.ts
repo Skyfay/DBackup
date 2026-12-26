@@ -19,6 +19,7 @@ import { validateStorageRole } from "@/lib/adapters/role-validation";
 import { validateSnapshotConfig } from "@/lib/adapters/snapshot-validation";
 import { assertConfigFitsSchema } from "@/lib/adapters/config-check";
 import { logger } from "@/lib/logging/logger";
+import { healthIntervalRefusal } from "@/lib/core/health-pacing";
 import { ConflictError, ValidationError, wrapError } from "@/lib/logging/errors";
 import { runAsSystem } from "@/lib/tenant/context";
 import { currentTenantId } from "@/lib/tenant/current";
@@ -124,6 +125,9 @@ export async function updateAdapter(id: string, input: UpdateAdapterInput): Prom
     if (!existing) return null;
 
     const { name, config, metadata, primaryCredentialId, sshCredentialId, storageRole } = input;
+
+    const intervalRefusal = healthIntervalRefusal(metadata);
+    if (intervalRefusal) throw new ValidationError(intervalRefusal, { field: "metadata" });
 
     if (primaryCredentialId !== undefined || sshCredentialId !== undefined) {
         await validateCredentialAssignments(existing.adapterId, primaryCredentialId ?? null, sshCredentialId ?? null);

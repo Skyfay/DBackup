@@ -141,3 +141,18 @@ export async function reserveTempSpaceUpTo(bound: number, folder: string = getTe
     const bytes = Math.min(bound, available);
     return { ...promise(bytes), bytes, short: bytes < bound };
 }
+
+/**
+ * Promises the space a staged file needs beyond the size its index line declared, which the restore
+ * promised already. An archive of an earlier version can declare less than its entry holds, for a
+ * file that grew before it was collected, see `src/lib/archive/file-entry.ts`. Nothing is promised
+ * when the file is not larger.
+ *
+ * @param size - The size of the bytes the file is staged with
+ * @param declared - The `s` of its line, which the promise of the restore counted
+ * @throws ServiceError like `reserveTempSpace` when the server has not that much free
+ */
+export async function reserveBeyondDeclared(size: number, declared: number | undefined): Promise<TempSpaceReservation> {
+    const counted = typeof declared === "number" && Number.isFinite(declared) && declared > 0 ? declared : 0;
+    return size > counted ? reserveTempSpace([size - counted], 1) : { release: () => { } };
+}

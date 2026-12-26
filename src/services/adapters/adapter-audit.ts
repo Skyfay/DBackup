@@ -5,6 +5,7 @@ import { configFieldLabel } from "@/lib/adapters/field-label";
 import { diffFields, type AuditField, type AuditValue } from "@/lib/core/audit-diff";
 import type { AuditChange } from "@/lib/core/audit-types";
 import { STORAGE_ROLES } from "@/lib/core/storage-roles";
+import { HEALTH_INTERVAL_KEY, healthIntervalOf } from "@/lib/core/health-pacing";
 
 /**
  * What an edit of a connection changed, in the words of its form, for the audit log. Secrets are
@@ -91,6 +92,12 @@ function parseMetadata(value: string | null | undefined): Record<string, unknown
     }
 }
 
+/** "Every 15 minutes", or that the connection follows the setting. */
+function intervalText(minutes: number | null): string {
+    if (minutes === null) return "Like Settings > General";
+    return minutes === 1 ? "Every minute" : `Every ${minutes} minutes`;
+}
+
 const roleText = (role: string | null | undefined) =>
     role === STORAGE_ROLES.SOURCE ? "Directory source" : role === STORAGE_ROLES.DESTINATION ? "Destination" : null;
 
@@ -115,6 +122,7 @@ async function columnChanges(type: string, before: ConnectionColumns, after: Con
         sshCredentialId: { label: "SSH login" },
         ...(type === "storage" ? { storageRole: { label: "Role" } } : {}),
         ...Object.fromEntries(Object.entries({ ...FLAGS, ...STRAIGHT_FLAGS }).map(([key, label]) => [key, { label }])),
+        [HEALTH_INTERVAL_KEY]: { label: "Health checks" },
     };
     const values = (columns: ConnectionColumns): Record<string, AuditValue> => {
         const metadata = parseMetadata(columns.metadata);
@@ -125,6 +133,7 @@ async function columnChanges(type: string, before: ConnectionColumns, after: Con
             // On means on, like the switches of the form.
             ...Object.fromEntries(Object.keys(FLAGS).map((key) => [key, metadata[key] !== true])),
             ...Object.fromEntries(Object.keys(STRAIGHT_FLAGS).map((key) => [key, metadata[key] === true])),
+            [HEALTH_INTERVAL_KEY]: intervalText(healthIntervalOf(metadata[HEALTH_INTERVAL_KEY])),
         };
     };
     return diffFields(values(before), values(after), fields);

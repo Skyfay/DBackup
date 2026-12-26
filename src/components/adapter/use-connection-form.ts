@@ -12,6 +12,7 @@ import { buildConnectionFormSchema, type ConnectionFormValues } from "./connecti
 import { defaultConfig, fillMissingSwitches, fillRequiredText, initialRole, parseObject } from "./connection-form-defaults";
 import { serverFreeDefaults, useMayReachServer } from "./host-local-access";
 import { sshEndpointOf } from "@/lib/transport/ssh-endpoint";
+import { HEALTH_INTERVAL_KEY, healthIntervalOf } from "@/lib/core/health-pacing";
 
 export type ConnectionTestState =
     | { status: "idle" }
@@ -41,6 +42,8 @@ export interface ConnectionMetadata {
     skipVerification: boolean;
     /** Backup destinations only, connected now and then, see `lib/core/air-gap.ts`. */
     airGapped: boolean;
+    /** Minutes between the health checks while it answers, null for the setting under General. */
+    healthCheckIntervalMinutes: number | null;
 }
 
 /** What every part of the form gets to work with, whatever it shows. */
@@ -119,6 +122,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
         isRestoreExcluded: storedMetadata.isRestoreExcluded === true,
         skipVerification: storedMetadata.skipVerification === true,
         airGapped: storedMetadata.airGapped === true,
+        healthCheckIntervalMinutes: healthIntervalOf(storedMetadata[HEALTH_INTERVAL_KEY]),
     });
     const [storageRole, setStorageRole] = useState<StorageRole>(() => initialRole(adapter, initialData, defaultRole));
     const [primaryCredentialId, setPrimaryCredentialId] = useState<string | null>(initialData?.primaryCredentialId ?? null);
@@ -188,11 +192,14 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
 
     /** The flags this type of connection has, on top of whatever else the metadata holds. */
     const metadataToSave = (): Record<string, unknown> => {
+        // A connection that follows the setting keeps no interval of its own.
+        const { [HEALTH_INTERVAL_KEY]: _ownInterval, ...rest } = storedMetadata;
+        const interval = metadata.healthCheckIntervalMinutes === null ? {} : { [HEALTH_INTERVAL_KEY]: metadata.healthCheckIntervalMinutes };
         if (adapter.type === "database") {
-            return { ...storedMetadata, healthNotificationsDisabled: metadata.healthNotificationsDisabled, isRestoreExcluded: metadata.isRestoreExcluded };
+            return { ...rest, ...interval, healthNotificationsDisabled: metadata.healthNotificationsDisabled, isRestoreExcluded: metadata.isRestoreExcluded };
         }
         if (adapter.type === "storage") {
-            return { ...storedMetadata, healthNotificationsDisabled: metadata.healthNotificationsDisabled, skipVerification: metadata.skipVerification, airGapped: metadata.airGapped };
+            return { ...rest, ...interval, healthNotificationsDisabled: metadata.healthNotificationsDisabled, skipVerification: metadata.skipVerification, airGapped: metadata.airGapped };
         }
         return storedMetadata;
     };

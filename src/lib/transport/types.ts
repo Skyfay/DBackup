@@ -54,6 +54,8 @@ export interface ExecOptions {
     /** Feed a file that already lives ON THIS HOST to stdin. Mutually exclusive with `stdin`. */
     stdinFile?: string;
     timeoutMs?: number;
+    /** Ends the process when it aborts, first with SIGTERM. exec() then rejects with the reason of the abort. */
+    signal?: AbortSignal;
     /**
      * Bytes buffered per stream before the call fails. Output is never silently
      * truncated: exceeding this rejects. Defaults to 16 MiB.
@@ -102,14 +104,17 @@ export interface TempFileOptions {
 
 export interface TransferOptions {
     onProgress?: (transferred: number, total: number) => void;
+    /** Ends the transfer when it aborts. */
+    signal?: AbortSignal;
 }
 
 export interface StageInputOptions extends TransferOptions {
     /**
      * Rewrite bytes on the way in. Applied identically on both transports, which
      * is what lets adapters drop remote `sed` pipelines and their quoting bugs.
+     * Several run one after the other.
      */
-    transform?: () => Transform;
+    transform?: () => Transform | Transform[];
     /** Verify the staged byte count against what was written. Defaults to true. */
     verifySize?: boolean;
 }
@@ -150,6 +155,8 @@ export interface ExecutionHost {
     readonly label: string;
     /** Directory for temporary files on this host. */
     readonly tmpDir: string;
+    /** Set by `withHostSignal`, for a driver that talks to the server without a command of this host. */
+    readonly signal?: AbortSignal;
 
     /** Run to completion and buffer output. argv[0] is the binary. Never a shell string. */
     exec(argv: string[], options?: ExecOptions): Promise<ExecResult>;

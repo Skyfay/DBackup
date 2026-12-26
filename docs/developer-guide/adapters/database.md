@@ -199,6 +199,17 @@ Two rules carry the whole design:
 
 `exec()` is implemented once in `BaseHost` on top of `spawn()`, so a new transport only needs `spawn`, `which`, the file operations and `connect`.
 
+### Cancelling a run
+
+The backup hands `dumpOne()`, and the restore `restoreOne()`, a host from `withHostSignal()`, which lays the abort signal of the run over every `exec`, `spawn` and file transfer. An adapter needs no code for it. When the run is cancelled:
+
+- The running process gets `SIGTERM`, and `SIGKILL` after 5 seconds. Over SSH the same signals go through the channel, which is closed with the second one, since some SSH servers ignore signals.
+- A transfer over SFTP ends with its session, the next SFTP call opens a new one. A part `stageInput()` copied is removed.
+- `removeFile()` and the temp files work on, so a `finally` that cleans up on the server still runs.
+- `endedByAbort()` waits up to 10 seconds for the adapter to settle and ends the run in any case.
+
+A driver that talks to the server without a command of the host reads `host.signal` itself, like `executeQueryWithMessages()` of SQL Server, which cancels its request.
+
 ### Resolving the transport
 
 ```typescript
@@ -386,6 +397,8 @@ const MySQLSchema = z.object({
 The content flags go before the extra options, so a `--skip-routines` there still wins. `plannedContent()` leaves out a flag the extra options already set in any form, and the snapshot when they lock the tables with `--lock-tables` or `--lock-all-tables`, which the tools would silently drop or refuse next to it. Triggers need no flag, the tools include them on their own.
 
 The password reaches the tool through a `--defaults-file` that `withAuthArgs()` writes, never through argv, and stdout goes straight into the dump file.
+
+MariaDB's tool writes the values of generated columns, which MySQL refuses with `ERROR 3105`. For a MySQL source, stdout therefore goes through `createGeneratedColumnsStream()` in `mysql/generated-columns.ts`, which finds the generated columns in the `CREATE TABLE` of the dump and writes `DEFAULT` in their place. `restoreSingleFile()` runs the same stream over a dump that still holds such values, which `holdsGeneratedValues()` finds out, so the backups of earlier versions restore too.
 
 ### Restore Implementation
 

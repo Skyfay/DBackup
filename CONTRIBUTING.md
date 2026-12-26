@@ -87,7 +87,7 @@ pnpm type               # Run TypeScript type checks
 
 ### Commits
 
-- Use conventional commits: `feat:`, `fix:`, `docs:`, `chore:`, etc.
+- Write the subject in imperative English without a type prefix, like `Add Pushover as a notification channel`. Commits never reach the release notes, the pull request title does
 - Keep commits focused on a single change
 
 ### Pull Requests
@@ -96,8 +96,62 @@ pnpm type               # Run TypeScript type checks
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Title it as the line of the release notes, see [Pull request titles](#pull-request-titles)
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the docs build
+
+## Pull request titles
+
+The title of a pull request is copied into the release notes, so it describes the change for someone who runs DBackup. There is no changelog file to edit. It has two parts, `<scope>: <Text>`, like `notifications: Add Pushover as a notification channel`. The scope tells which part changed and groups the lines of the notes. A maintainer adds one `changelog: …` label, which says what kind of change it is (feature, fix, ...).
+
+### Scopes
+
+| Scope | What it covers |
+| :--- | :--- |
+| `sources` | Database and file sources and their adapters |
+| `storage` | Storage destinations, their adapters and the storage explorer |
+| `backup` | Running backups: dumps, compression, encryption, retention |
+| `restore` | Restoring backups |
+| `jobs` | Jobs, schedules and the run history |
+| `health-checks` | The connection health checks |
+| `notifications` | Notification channels and their adapters |
+| `ssh` | SSH mode and SSH connections |
+| `auth` | Sign-in, users, groups, permissions and SSO |
+| `credentials` | The credential vault |
+| `api` | The REST API, API keys and the CI image |
+| `ui` | What spans the app: design, dashboard, navigation, settings |
+| `self-hosting` | The Docker image, its settings, DBackup's own database and updates |
+| `docs` | Documentation |
+| `website` | The website dbackup.app |
+
+Only with the label `changelog: internal`, for changes nobody using DBackup notices:
+
+| Scope | What it covers |
+| :--- | :--- |
+| `ci` | GitHub Actions |
+| `tests` | Unit and end-to-end tests |
+| `release` | Release notes and tooling |
+| `repo` | README, CONTRIBUTING and other repository files |
+| `refactor` | Code changes nobody notices |
+
+The scope `deps` belongs to `changelog: dependencies` only. Pick the scope where a user notices the change. When it touches several, take the main one, or split the pull request. The list lives in [`.github/release.json`](.github/release.json).
+
+### The text
+
+- Imperative English starting with a capital letter, like a commit subject: "Add …", "Show …", "Fix …", "Let …".
+- Say what a user notices, not how it is built (files, functions, workflows, libraries).
+- No type prefix (`feat:`), no tag in brackets, no full stop. The `Changelog` check refuses these and unknown scopes.
+- For a fix, name what was wrong from the user's side.
+- If one line cannot say it, keep the title short and add a `## Changelog` section with one bullet per change to the description. Its bullets replace the title in the notes.
+- An issue the pull request resolves goes on a line `Issue: #123` in the description, never `Fixes #123`. Issues are closed by hand.
+
+| Instead of | Write |
+| :--- | :--- |
+| `feat: pushover notifications` | `notifications: Add Pushover as a notification channel` |
+| Refactor SMB client | `storage: Report a failed SMB folder creation before the upload` |
+| Fix bug in retention.ts | `backup: Keep the newest backup when a retention rule would remove all of them` |
+| Update docs | `docs: Explain the SSH login DBackup needs on the server` |
+
+Maintainers adjust the title or add the `## Changelog` section of a contributor's pull request before merging it. The full rules are in the [AGENTS.md of Skyfay Workflows](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md).
 
 ## AI-assisted contributions
 

@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import prisma from "@/lib/prisma";
 import { registry } from "@/lib/core/registry";
 import { withHost } from "@/lib/transport";
+import { withHostSignal } from "@/lib/transport/abortable-host";
 import { runAdapterTest } from "@/lib/transport/adapter-invoke";
 import { DatabaseAdapter, BackupMetadata } from "@/lib/core/interfaces";
 import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
@@ -24,6 +25,7 @@ import { verifyFileChecksum } from "@/lib/crypto/checksum";
 import { notify } from "@/services/notifications/system-notification-service";
 import { NOTIFICATION_EVENTS } from "@/lib/notifications";
 import { registerExecution, unregisterExecution } from "@/lib/execution/abort";
+import { endedByAbort, untilAborted } from "@/lib/concurrency";
 import { processQueue } from "@/lib/execution/queue-manager";
 import type { RestoreInput } from "./types";
 import { resolveDecryptionKey } from "./smart-recovery";
@@ -70,6 +72,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
     const tempSpaces: TempSpaceReservation[] = [];
     const restoreStartTime = Date.now();
     const abortController = registerExecution(executionId);
+    const { signal } = abortController;
     // Cancel in the provider's History stops the same restore.
     if (providerRun) registerExecution(providerRun.id, abortController);
 
@@ -335,11 +338,12 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
                     void logs.flush();
                 },
                 record,
+                signal,
                 ...(logs.sinks ? { sharedLogs: logs.sinks } : {}),
             });
 
             if (result.status === "Failed") {
-                const reason = `no entries could be restored (${result.errors.map(e => e.error).join('; ')})`;
+                const reason = `no entries could be restored (${result.errors.map(e => e.error).join(', ')})`;
                 logs.split(
                     input.shared ? `Restore failed: ${input.shared.databaseName} could not be restored.` : null,
                     `Restore failed: ${reason}`,
@@ -397,7 +401,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
         log(`Downloading backup file: ${file}...`, 'info');
         record.opened(false);
         const downloadStartTime = Date.now();
-        const downloadSuccess = await storageAdapter.download(sConf, file, tempFile, (processed, total) => {
+        const downloadSuccess = await untilAborted(storageAdapter.download(sConf, file, tempFile, (processed, total) => {
             record.readTotal(processed);
             const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
             currentProgress = percent;
@@ -406,7 +410,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
                 const speed = elapsed > 0 ? processed / elapsed : 0;
                 updateDetail(`${formatBytes(processed)} / ${formatBytes(total)} (${formatBytes(speed)}/s)`);
             }
-        });
+        }), signal);
 
         if (!downloadSuccess) {
             throw new Error("Failed to download file from storage");
@@ -488,7 +492,8 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
                         createNoFollowReadStream(tempFile),
                         decryptTracker,
                         decryptStream,
-                        createWriteStream(decryptedTempFile, { flags: "wx", mode: PRIVATE_FILE_MODE })
+                        createWriteStream(decryptedTempFile, { flags: "wx", mode: PRIVATE_FILE_MODE }),
+                        { signal }
                     );
                 } catch (e: unknown) {
                     // A failed tag or read leaves no half decrypted file behind.
@@ -552,7 +557,8 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
                             decompTracker,
                             decompStream,
                             byteLimit(inflateSpace.bytes, "the decompressed dump"),
-                            createWriteStream(unpackedFile, { flags: "wx", mode: PRIVATE_FILE_MODE })
+                            createWriteStream(unpackedFile, { flags: "wx", mode: PRIVATE_FILE_MODE }),
+                            { signal }
                         );
                     } catch (e: unknown) {
                         await fs.promises.unlink(unpackedFile).catch(() => {});
@@ -609,6 +615,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
         // --- END MULTI-DB TAR DETECTION ---
 
         // 4. Restore (v1 archives only, by construction - see above)
+        signal.throwIfAborted();
         if (!sourceConfig || !sourceAdapter) {
             throw new Error("Missing targetSourceId");
         }
@@ -679,7 +686,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
         const restoreFile = tempFile;
         if (!restoreFile) throw new Error("Restore source file was not staged");
 
-        const restoreResult = await withHost(sourceAdapter, dbConf, (restoreHost) => sourceAdapter.restore(dbConf, restoreFile, restoreHost, (msg, level?: LogLevel, type?: LogType, details?: string) => {
+        const restoreResult = await withHost(sourceAdapter, dbConf, (restoreHost) => endedByAbort(sourceAdapter.restore(dbConf, restoreFile, withHostSignal(restoreHost, signal), (msg, level?: LogLevel, type?: LogType, details?: string) => {
             let finalLevel: LogLevel = level || 'info';
 
             if (!level) {
@@ -695,7 +702,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
             currentProgress = p;
             currentDetail = detail || null;
             void logs.flush();
-        }));
+        }), signal));
 
         if (!restoreResult.success) {
             if (restoreResult.error) {

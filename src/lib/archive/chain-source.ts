@@ -153,7 +153,9 @@ export async function forEachSnapshotFile(
     snapshot: OpenedSnapshot,
     files: readonly { file: IndexFileLine }[],
     visit: (file: IndexFileLine, content: NodeJS.ReadableStream, size: number) => Promise<void>,
-    concurrency = 1
+    concurrency = 1,
+    /** Opens no further entry once it aborts. */
+    signal?: AbortSignal
 ): Promise<void> {
     // Symbolic links have no entry to open - their content is the target in the index, and
     // every caller handles them separately, after the files. Filtered here as well, because a
@@ -177,6 +179,7 @@ export async function forEachSnapshotFile(
             // writes each entry into a single stream, so files must arrive in index order.
             if (concurrency <= 1) {
                 for (const [key, entryFiles] of entryGroups) {
+                    signal?.throwIfAborted();
                     const entry = snapshot.index.entries.get(key);
                     if (!entry) throw new Error(`Archive index is inconsistent: missing entry ${key}`);
 
@@ -204,7 +207,11 @@ export async function forEachSnapshotFile(
             // file even though the bytes were already in memory, which is exactly where a
             // restore of many small files crawled. Sharing the gate lets them go out in
             // parallel without entry-level and file-level concurrency multiplying.
-            const run = createConcurrencyGate(concurrency);
+            const gate = createConcurrencyGate(concurrency);
+            const run = <T>(fn: () => Promise<T>) => gate(async () => {
+                signal?.throwIfAborted();
+                return fn();
+            });
 
             await Promise.all(entryGroups.map(async ([key, entryFiles]) => {
                 const entry = snapshot.index.entries.get(key);

@@ -74,6 +74,42 @@ export function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undef
     });
 }
 
+/** How long a cancelled run waits for its work to end, longer than a process gets before it is killed. */
+const ABORT_GRACE_MS = 10_000;
+
+/**
+ * The dump or restore of a database, or the reason of the abort once the run is cancelled.
+ *
+ * The abort ends the command through its host, and the adapter then removes its files on the server
+ * and settles, which this waits for. Work that cannot be ended, like an export that runs at a cloud
+ * provider, is left behind after `ABORT_GRACE_MS`, so the run ends all the same. Work that finished
+ * after the cancel counts as cancelled as well.
+ */
+export async function endedByAbort<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+    if (!signal) return work;
+
+    let timer: NodeJS.Timeout | undefined;
+    let onAbort = () => {};
+    const givenUp = new Promise<never>((_, reject) => {
+        onAbort = () => {
+            timer = setTimeout(() => reject(signal.reason), ABORT_GRACE_MS);
+        };
+        if (signal.aborted) onAbort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+    });
+    try {
+        const result = await Promise.race([work, givenUp]);
+        signal.throwIfAborted();
+        return result;
+    } catch (error) {
+        // The error of an ended command, like "exited with code null", says nothing to the reader.
+        throw signal.aborted ? signal.reason : error;
+    } finally {
+        signal.removeEventListener("abort", onAbort);
+        clearTimeout(timer);
+    }
+}
+
 export async function mapWithConcurrency<T, R>(
     items: readonly T[],
     limit: number,

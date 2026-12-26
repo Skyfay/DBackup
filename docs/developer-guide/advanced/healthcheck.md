@@ -71,7 +71,7 @@ const DEFAULT_REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 h: re-notify int
 1. Loads all configured adapters (database sources and storage destinations)
 2. Picks the ones that are due and gives each its second of the minute, see [Pacing](#pacing)
 3. Waits for that second, then runs the check, at most `MAX_CONCURRENT_CHECKS` at once
-4. For each adapter: calls `ping()` first; falls back to `test()` if `ping()` is not implemented
+4. For each adapter: calls `ping()` first, falls back to `test()` if `ping()` is not implemented
 5. Each check is wrapped with a `ADAPTER_CHECK_TIMEOUT_MS` timeout to prevent hangs
 6. Evaluates status based on result and consecutive failure count
 7. Writes a `HealthCheckLog` record and updates the cached fields on `AdapterConfig`

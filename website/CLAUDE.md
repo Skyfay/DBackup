@@ -2,13 +2,6 @@
 
 `dbackup-website`, the public site at dbackup.app. Next.js 16 App Router with `output: "export"` and `trailingSlash: true`, so it builds to a static bundle in `out/` and ships to Cloudflare. A workspace of its own with its own `pnpm-lock.yaml`.
 
-```bash
-pnpm dev     # local dev server
-pnpm build   # static export to out/
-pnpm type    # tsc --noEmit
-pnpm lint    # eslint
-```
-
 ## Layout
 
 ```
@@ -24,12 +17,12 @@ src/lib/                   blog, content, integrations, highlight, roadmap, seo,
 
 ## Effects on touch screens
 
-The effects live in `components/site/fx.tsx` and `globals.css`, and two `@media (hover: none)` blocks there keep iOS Safari from freezing:
+The effects live in `components/site/fx.tsx` and `globals.css`. Two `@media (hover: none)` blocks there keep iOS Safari from freezing, which draws a blur on the main thread and held pages for seconds:
 
 - Every endless animation of a big element carries a class the first block stops, like `fx-floor` or `fx-drift`. A new effect joins that list. `fx-border` on a spinning conic layer is left out there instead, since a border standing still at a random angle looks broken. The marquees keep moving, a shifted layer costs the main thread nothing.
 - `html` carries `touch-action: manipulation`, so iOS does not hold taps back while it waits for a double tap.
 - Decorative layers may reach past the screen, and on touch screens the stand-in of a glow reaches twice its blur further. `<main>` in `RootShell` clips them sideways with `overflow-x: clip`, since on `body` alone mobile browsers let the page scroll sideways anyway. A grid that only sets its columns from `lg` gets `grid-cols-1` below it, or a `truncate` inside sizes the column to the full length of its text.
-- No `filter: blur()` goes on a big element without a stand-in from the second block. iOS Safari draws a blur on the main thread, again whenever anything near it repaints, and the large blurred layers held the page for seconds on an iPhone. `will-change` does not save a layer wider than about 1280px with its blur. A soft light is a `Glow` or carries `fx-glow` with `--glow` and `--glow-blur` (touch screens draw a radial gradient instead), a gradient that only gets softer carries `fx-haze` (touch screens drop the blur), and anything else carries `fx-halo` (touch screens leave it out).
+- No `filter: blur()` goes on a big element without a stand-in from the second block. `will-change` does not save it. A soft light is a `Glow` or carries `fx-glow` with `--glow` and `--glow-blur` (touch screens draw a radial gradient instead), a gradient that only gets softer carries `fx-haze` (touch screens drop the blur), and anything else carries `fx-halo` (touch screens leave it out).
 
 ## Languages
 
@@ -58,10 +51,8 @@ Every fact on these pages comes from the code of the adapter, never from the doc
 
 ## Releases
 
-A minor or major release adds its entry at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts`, with `changelogAnchor` set to the anchor of its heading in `docs/changelog.md` and its text under `roadmap.shipped.<slug>` in both message files. The roadmap, the latest version in the menu and the New pill on the home page all read that list. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` fails until the entry exists and names the anchor to use. The site deploys from `main`, so the entry belongs in the release itself.
+An entry for a release at the top of `SHIPPED_ITEMS` in `src/lib/roadmap.ts` is optional. It needs `changelogAnchor` set to its tag (`v5.2.0`, the anchor the changelog page gives a GitHub release) and its text under `roadmap.shipped.<slug>` in both message files. Releases up to v5.1.0 keep the anchors of their headings in `docs/changelog.md`. The roadmap, the latest version in the menu and the New pill on the home page all read that list, so they show the newest release with an entry. The lint guard `tests/unit/lint-guards/website-latest-release.test.ts` checks that every anchor exists.
 
 ## SEO
 
 `pageMetadata()` in `src/lib/seo.ts` sets the title, the description, the canonical, the hreflang alternates and the social cards of a page, and every page builds its metadata with it. The cards are route handlers at `og.png` and `blog/[slug]/og.png`, since a `.png` path makes the host send them as images. The sitemap lists every language a page exists in, with x-default, trailing slashes and a lastmod only where a real date exists. The 404 page is `app/global-not-found.tsx`, served through `not_found_handling` in `wrangler.jsonc`.
-
-Changelog scope for anything in this directory is `**website**`.

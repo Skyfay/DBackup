@@ -8,7 +8,7 @@ const login = { username: "testuser", password: "testpassword" };
 const clients: Clients = { cli: `psql -U ${login.username}`, dump: `pg_dump -U ${login.username}` };
 
 async function fingerprint(run: Run, database: string, tools: Clients): Promise<string> {
-    const dump = await run(`${tools.dump} --no-comments --no-owner --no-privileges ${database}`);
+    const dump = await run(`${tools.dump} --no-owner --no-privileges ${database}`);
     // pg_dump of newer minor versions guards its script with a random key per dump.
     return dump.split("\n").filter((line) => !/^\\(un)?restrict /.test(line)).join("\n");
 }

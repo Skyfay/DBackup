@@ -17,6 +17,7 @@ import {
 import { formatBytes } from "@/lib/utils";
 import { MYSQL_CLIENT, NO_LOCAL_INFILE, buildConnectionArgs, withAuthArgs } from "./args";
 import { connectionClientOf } from "./dump-content";
+import { createGeneratedColumnsStream, holdsGeneratedValues } from "./generated-columns";
 import { createDatabaseRenameStream } from "./rename-stream";
 import { lockedDownClientArgs } from "./client-lock";
 
@@ -206,14 +207,22 @@ async function restoreSingleFile(
         }
 
         const needsRename = Boolean(originalDb && originalDb !== targetDb);
+        // Only the dumps of earlier versions hold them, `dump.ts` writes none anymore.
+        const needsDefaults = config.type !== 'mariadb' && await holdsGeneratedValues(sourcePath);
+        if (needsDefaults) {
+            onLog("The dump holds values of generated columns, which MySQL refuses. MySQL computes them again.");
+        }
         const transferStart = Date.now();
 
         try {
             await host.stageInput(
                 sourcePath,
                 {
-                    transform: needsRename
-                        ? () => createDatabaseRenameStream(originalDb!, targetDb)
+                    transform: needsRename || needsDefaults
+                        ? () => [
+                            ...(needsRename ? [createDatabaseRenameStream(originalDb!, targetDb)] : []),
+                            ...(needsDefaults ? [createGeneratedColumnsStream()] : []),
+                        ]
                         : undefined,
                     onProgress: (transferred) => {
                         if (!onProgress || totalSize <= 0) return;
@@ -250,7 +259,8 @@ async function restoreSingleFile(
                 },
             );
         } catch (error) {
-            await logPostFailureDiagnostics(config, host, mysqlBin, authArgs, onLog);
+            // A cancelled restore says nothing about the health of the server.
+            if (!host.signal?.aborted) await logPostFailureDiagnostics(config, host, mysqlBin, authArgs, onLog);
             throw error;
         }
     });

@@ -146,12 +146,15 @@ jobs:
   # Waits for an approval through the environment e2e, whose required reviewers are set in the
   # settings of the repository, like the Docker Build does with docker-build. Only this job names
   # the environment, so a run asks once and not once per job. Until the environment has a
-  # reviewer, GitHub runs the tests without asking.
+  # reviewer, GitHub runs the tests without asking. `deployment: false` keeps the approval but
+  # creates no deployment entry for every run.
   approve:
     name: Approve
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    environment: e2e
+    environment:
+      name: e2e
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - name: Approved

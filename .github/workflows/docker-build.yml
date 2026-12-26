@@ -10,7 +10,8 @@
 # One job, Approve, waits for an approval through the environment docker-build, whose required
 # reviewers are set in the settings of the repository, and the builds wait for Approve. GitHub asks
 # for a review once per job that names the environment, so only Approve names it: a run sends one
-# request, not one per build.
+# request, not one per build. `deployment: false` keeps the approval but creates no deployment:
+# a run that waits and is cancelled by a newer push would otherwise show up as a failed deployment.
 #
 # Keep the images in step with release.yml.
 
@@ -31,7 +32,9 @@ permissions:
 jobs:
   approve:
     name: Approve
-    environment: docker-build
+    environment:
+      name: docker-build
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - name: Approved

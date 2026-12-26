@@ -250,7 +250,8 @@ async function restoreSingleFile(
                 },
             );
         } catch (error) {
-            await logPostFailureDiagnostics(config, host, mysqlBin, authArgs, onLog);
+            // A cancelled restore says nothing about the health of the server.
+            if (!host.signal?.aborted) await logPostFailureDiagnostics(config, host, mysqlBin, authArgs, onLog);
             throw error;
         }
     });

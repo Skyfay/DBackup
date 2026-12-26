@@ -108,8 +108,9 @@ export interface StageInputOptions extends TransferOptions {
     /**
      * Rewrite bytes on the way in. Applied identically on both transports, which
      * is what lets adapters drop remote `sed` pipelines and their quoting bugs.
+     * Several run one after the other.
      */
-    transform?: () => Transform;
+    transform?: () => Transform | Transform[];
     /** Verify the staged byte count against what was written. Defaults to true. */
     verifySize?: boolean;
 }

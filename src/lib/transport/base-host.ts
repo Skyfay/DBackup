@@ -257,7 +257,7 @@ export abstract class BaseHost implements ExecutionHost {
 
         const target = await this.openHostWriteStream(hostPath);
         const stages = options.transform
-            ? [createReadStream(localPath), options.transform(), counter, target]
+            ? [createReadStream(localPath), ...[options.transform()].flat(), counter, target]
             : [createReadStream(localPath), counter, target];
 
         await pipeline(stages as never);

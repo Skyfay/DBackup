@@ -18,6 +18,7 @@
     {"id": "website", "description": "the website dbackup.app"}
   ],
   "maintainers": ["Skyfay"],
+  "titleExample": "storage: Keep the real age of a remote listing",
   "versionFiles": [
     "package.json",
     "docs/package.json",

@@ -398,6 +398,8 @@ The content flags go before the extra options, so a `--skip-routines` there stil
 
 The password reaches the tool through a `--defaults-file` that `withAuthArgs()` writes, never through argv, and stdout goes straight into the dump file.
 
+MariaDB's tool writes the values of generated columns, which MySQL refuses with `ERROR 3105`. For a MySQL source, stdout therefore goes through `createGeneratedColumnsStream()` in `mysql/generated-columns.ts`, which finds the generated columns in the `CREATE TABLE` of the dump and writes `DEFAULT` in their place. `restoreSingleFile()` runs the same stream over a dump that still holds such values, which `holdsGeneratedValues()` finds out, so the backups of earlier versions restore too.
+
 ### Restore Implementation
 
 ```typescript

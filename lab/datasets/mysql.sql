@@ -22,6 +22,9 @@ CREATE TABLE orders (
     paid BOOLEAN NOT NULL DEFAULT FALSE,
     receipt BLOB NULL,
     ordered_on DATE NOT NULL,
+    -- MySQL refuses a dump that holds the values of these two.
+    vat DECIMAL(12, 2) GENERATED ALWAYS AS (amount * 0.081) STORED,
+    ordered_year INT GENERATED ALWAYS AS (YEAR(ordered_on)) VIRTUAL,
     INDEX idx_orders_customer (customer_id),
     FOREIGN KEY (customer_id) REFERENCES customers (id)
 );

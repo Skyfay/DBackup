@@ -29,7 +29,7 @@ type Internals = {
     loadCurrentCache: (id: string, tenantId: string) => Promise<unknown>;
     mutateStorageListCache: (id: string, change: (files: { path: string }[]) => unknown, tenantId?: string) => Promise<void>;
     readListingRow: (id: string, tenantId: string) => Promise<{ filesJson: string } | null>;
-    writeListingRow: (id: string, tenantId: string, data: { filesJson?: string; cachedAt: Date }) => Promise<unknown>;
+    writeListingRow: (id: string, tenantId: string, data: { filesJson?: string; cachedAt?: Date }) => Promise<unknown>;
     runReconcile: (id: string, tenantId: string) => Promise<void>;
 };
 const service = storageService as unknown as Internals;
@@ -78,6 +78,22 @@ describe("the row a run adds to the listing of its destination (#201)", () => {
         const first = { name: "mysql_clienti.tar", path: PATH, size: 100, createdAt: FIRST_RUN, verification: { passed: true } };
         const other = { name: "other.tar", path: "other/other.tar", size: 5 };
         expect(change([first, other])).toEqual([other, second]);
+    });
+});
+
+describe("listing freshness during local mutations", () => {
+    it("does not refresh the remote listing timestamp when a cached row is updated", async () => {
+        vi.spyOn(service, "listingTenant").mockResolvedValue("default");
+        vi.spyOn(service, "loadCurrentCache").mockResolvedValue({
+            v: CACHE_SCHEMA_VERSION, files: [{ path: PATH, size: 100 }],
+        });
+        const write = vi.spyOn(service, "writeListingRow").mockResolvedValue(undefined);
+
+        await storageService.updateStorageListCacheEntry("wasabi", PATH, { size: 120 });
+
+        expect(write).toHaveBeenCalledOnce();
+        expect(write.mock.calls[0][2]).not.toHaveProperty("cachedAt");
+        expect(JSON.parse(write.mock.calls[0][2].filesJson!).files[0].size).toBe(120);
     });
 });
 

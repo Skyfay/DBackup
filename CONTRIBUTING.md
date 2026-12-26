@@ -3,10 +3,12 @@
 Contributions are welcome! Before submitting a pull request, please:
 
 1. Check existing issues and discussions to avoid duplicates
-2. For significant changes, open an issue first to discuss the approach
-3. More information can be found in the [Developer Guide](https://docs.dbackup.app/developer-guide/) for setup instructions
+2. Send a bug fix straight as a pull request, without an issue. Describe the bug, how you reproduced it and how you tested the fix in the pull request itself
+3. Open an issue first for a new feature, a larger change or anything that needs a discussion before code is written, and wait for an answer there before you start the pull request
+4. Never open an issue and a pull request for the same change
+5. More information can be found in the [Developer Guide](https://docs.dbackup.app/developer-guide/) for setup instructions
 
-Small fixes (language translations, typos, documentation improvements) can be submitted directly as PRs.
+Small fixes (bug fixes, language translations, typos, documentation improvements) can be submitted directly as PRs.
 
 ## Branches
 

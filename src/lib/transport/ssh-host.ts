@@ -3,7 +3,9 @@ import { Readable, type Duplex, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { Client, ClientChannel, SFTPWrapper } from "ssh2";
 
+import { untilAborted } from "@/lib/concurrency";
 import { logger } from "@/lib/logging/logger";
+import { stopOnAbort } from "./abortable-host";
 import { BaseHost } from "./base-host";
 import { openSshClient } from "./ssh-connection";
 import { buildRemoteCommand, renderEnvFile } from "./ssh-escape";
@@ -132,6 +134,7 @@ export class SshHost extends BaseHost {
         // The environment goes into a 0600 file the command sources and removes, not
         // into the command string, which is an argument of the remote shell and so
         // visible in `ps` there. The file is written before a channel is taken.
+        options.signal?.throwIfAborted();
         const envContent = renderEnvFile(options.env);
         const client = await this.client();
         const envFile = envContent === null ? undefined : ((await this.writeEnvFile(envContent)) ?? undefined);
@@ -146,6 +149,11 @@ export class SshHost extends BaseHost {
             ? undefined
             : (code: number | null) => (code === 0 ? Promise.resolve() : this.removeFile(envFile).catch(() => {}));
         const release = await this.acquireChannel();
+        if (options.signal?.aborted) {
+            release();
+            await cleanup?.(null);
+            throw options.signal.reason;
+        }
 
         // The channel is wrapped inside the callback, synchronously.
         //
@@ -163,6 +171,15 @@ export class SshHost extends BaseHost {
                     void (cleanup?.(null) ?? Promise.resolve()).finally(() => reject(err));
                     return;
                 }
+                // TERM alone first, since closing the channel only cuts the output off and a command
+                // that writes nothing at the moment runs on. A server that ignores the signal, like
+                // OpenSSH before 7.9, gets the channel closed when it is forced.
+                const ended = stopOnAbort(options.signal, () => ch.signal("TERM"), () => {
+                    ch.signal("KILL");
+                    ch.close();
+                });
+                ch.once("close", ended);
+                ch.once("error", ended);
                 resolve(wrapChannel(ch, options.stdin === true, release, cleanup));
             });
         });
@@ -292,10 +309,10 @@ export class SshHost extends BaseHost {
                     host: this.label,
                     reason: error instanceof Error ? error.message : String(error),
                 });
-                return this.getFileViaCat(hostPath, localPath);
+                return this.getFileViaCat(hostPath, localPath, options.signal);
             }
 
-            await new Promise<void>((resolve, reject) => {
+            const transfer = new Promise<void>((resolve, reject) => {
                 const opts: Record<string, unknown> = {};
                 if (options.onProgress) {
                     opts.step = (transferred: number, _chunk: number, total: number) =>
@@ -305,14 +322,25 @@ export class SshHost extends BaseHost {
                     err ? reject(new Error(`SFTP download failed: ${err.message}`)) : resolve(),
                 );
             });
+            try {
+                await untilAborted(transfer, options.signal);
+            } catch (error) {
+                // A running fastGet only stops with its session. The next SFTP call, like the
+                // removal of the file on the target, opens a new one.
+                if (options.signal?.aborted) {
+                    this.sftpPromise = null;
+                    sftp.end();
+                }
+                throw error;
+            }
             return;
         }
 
-        return this.getFileViaCat(hostPath, localPath);
+        return this.getFileViaCat(hostPath, localPath, options.signal);
     }
 
-    private async getFileViaCat(hostPath: string, localPath: string): Promise<void> {
-        const proc = await this.spawn(["cat", hostPath]);
+    private async getFileViaCat(hostPath: string, localPath: string, signal?: AbortSignal): Promise<void> {
+        const proc = await this.spawn(["cat", hostPath], { signal });
         const stderrChunks: Buffer[] = [];
         proc.stderr.on("data", (chunk: Buffer) => stderrChunks.push(Buffer.from(chunk)));
 

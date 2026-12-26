@@ -338,8 +338,16 @@ export async function executeQueryWithMessages(
                 if (onMessage) onMessage(info);
             });
 
-            const result = await request.query(query);
-            return { result, messages };
+            // The driver runs no command the host could end, so a cancelled run cancels the request.
+            const cancel = () => request.cancel();
+            host.signal?.throwIfAborted();
+            host.signal?.addEventListener("abort", cancel, { once: true });
+            try {
+                const result = await request.query(query);
+                return { result, messages };
+            } finally {
+                host.signal?.removeEventListener("abort", cancel);
+            }
         }, { database, requestTimeout });
     } catch (error: unknown) {
         // Enhance the error with captured SQL Server messages

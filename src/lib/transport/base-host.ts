@@ -89,6 +89,7 @@ export abstract class BaseHost implements ExecutionHost {
             env: options.env,
             cwd: options.cwd,
             stdinFile: options.stdinFile,
+            signal: options.signal,
             stdin: options.stdin !== undefined,
         });
 
@@ -157,6 +158,7 @@ export abstract class BaseHost implements ExecutionHost {
                 Promise.all([stdout.drained, stderr.drained]),
                 yieldTurns(DRAIN_GRACE_TURNS),
             ]);
+            options.signal?.throwIfAborted();
             if (overflow) throw overflow;
             if (timedOut) {
                 throw new Error(`Command timed out after ${options.timeoutMs} ms: ${argv[0]}`);

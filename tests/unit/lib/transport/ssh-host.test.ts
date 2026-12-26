@@ -391,6 +391,44 @@ describe("SshHost", () => {
         await host.dispose();
     });
 
+    it("signals a running command on an abort and closes its channel only when it goes on", async () => {
+        const host = new SshHost(config);
+        const controller = new AbortController();
+        const spawned = host.spawn(["pg_dump"], { signal: controller.signal });
+        await vi.waitFor(() => expect(channels.length).toBe(1));
+        await spawned;
+
+        vi.useFakeTimers();
+        try {
+            controller.abort();
+            expect(channels[0].signal.mock.calls).toEqual([["TERM"]]);
+            expect(channels[0].close).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(5_000);
+            expect(channels[0].signal).toHaveBeenLastCalledWith("KILL");
+            expect(channels[0].close).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
+        await host.dispose();
+    });
+
+    it("stops a download on an abort by ending its SFTP session", async () => {
+        const sftp = { fastGet: vi.fn(), end: vi.fn() };
+        client.sftp.mockImplementation((cb: (err: undefined, session: typeof sftp) => void) => cb(undefined, sftp));
+        const host = new SshHost(config);
+        const controller = new AbortController();
+
+        const download = host.getFile("/srv/shop.bak", "/tmp/shop.bak", { signal: controller.signal });
+        await vi.waitFor(() => expect(sftp.fastGet).toHaveBeenCalled());
+        const reason = new Error("cancelled");
+        controller.abort(reason);
+
+        await expect(download).rejects.toBe(reason);
+        expect(sftp.end).toHaveBeenCalledTimes(1);
+        await host.dispose();
+    });
+
     it("closes the client on dispose and stays idempotent", async () => {
         const host = new SshHost(config);
         const pending = host.exec(["true"]);

@@ -205,14 +205,14 @@ export abstract class BaseHost implements ExecutionHost {
         const hostPath = this.hostTempPath();
         const verifySize = options.verifySize ?? true;
 
-        let expectedBytes: number | null = null;
-        if (options.transform) {
-            expectedBytes = await this.streamToHost(localPath, hostPath, options);
-        } else {
-            await this.putFile(localPath, hostPath, options);
-        }
-
         try {
+            // Inside the try, so a copy that broke off or was cancelled leaves no part of it behind.
+            let expectedBytes: number | null = null;
+            if (options.transform) {
+                expectedBytes = await this.streamToHost(localPath, hostPath, options);
+            } else {
+                await this.putFile(localPath, hostPath, options);
+            }
             if (verifySize) {
                 await this.verifyStagedSize(localPath, hostPath, expectedBytes);
             }
@@ -262,7 +262,7 @@ export abstract class BaseHost implements ExecutionHost {
             ? [createReadStream(localPath), options.transform(), counter, target]
             : [createReadStream(localPath), counter, target];
 
-        await pipeline(stages as never);
+        await pipeline(stages as never, { signal: options.signal });
         return written;
     }
 

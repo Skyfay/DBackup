@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/lib/adapters/config-resolver", () => ({ resolveAdapterConfig: async () => ({ connectionMode: "direct" }) }));
 
+import { endedByAbort } from "@/lib/concurrency";
 import { dumpDatabases } from "@/lib/runner/steps/dump-databases";
-import { endedByAbort } from "@/lib/runner/steps/dump-helpers";
 import type { DumpState, RunnerContext } from "@/lib/runner/types";
 import type { ExecutionHost } from "@/lib/transport";
 

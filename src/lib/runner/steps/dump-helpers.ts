@@ -76,42 +76,6 @@ export function parseJobDatabases(databasesJson: string | null | undefined): str
     }
 }
 
-/** How long a cancelled run waits for its dump to end, longer than a process gets before it is killed. */
-const ABORT_GRACE_MS = 10_000;
-
-/**
- * The dump, or the reason of the abort once the run is cancelled.
- *
- * The abort ends the command of the dump through its host, and the dump then removes its files on
- * the server and settles, which this waits for. A dump that cannot be ended, like an export that
- * runs at a cloud provider, is left behind after `ABORT_GRACE_MS`, so the run ends all the same.
- * A dump that finished after the cancel counts as cancelled as well.
- */
-export async function endedByAbort<T>(dump: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
-    if (!signal) return dump;
-
-    let timer: NodeJS.Timeout | undefined;
-    let onAbort = () => {};
-    const givenUp = new Promise<never>((_, reject) => {
-        onAbort = () => {
-            timer = setTimeout(() => reject(signal.reason), ABORT_GRACE_MS);
-        };
-        if (signal.aborted) onAbort();
-        else signal.addEventListener("abort", onAbort, { once: true });
-    });
-    try {
-        const result = await Promise.race([dump, givenUp]);
-        signal.throwIfAborted();
-        return result;
-    } catch (error) {
-        // The error of an ended command, like "exited with code null", says nothing to the reader.
-        throw signal.aborted ? signal.reason : error;
-    } finally {
-        signal.removeEventListener("abort", onAbort);
-        clearTimeout(timer);
-    }
-}
-
 const WATCH_INTERVAL_MS = 800;
 
 /**

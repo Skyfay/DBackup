@@ -413,18 +413,20 @@ describe("SshHost", () => {
         await host.dispose();
     });
 
-    it("stops a download on an abort by ending its SFTP session", async () => {
-        const sftp = { fastGet: vi.fn(), end: vi.fn() };
+    it.each(["fastGet", "fastPut"] as const)("stops a transfer (%s) on an abort by ending its SFTP session", async (method) => {
+        const sftp = { fastGet: vi.fn(), fastPut: vi.fn(), end: vi.fn() };
         client.sftp.mockImplementation((cb: (err: undefined, session: typeof sftp) => void) => cb(undefined, sftp));
         const host = new SshHost(config);
         const controller = new AbortController();
 
-        const download = host.getFile("/srv/shop.bak", "/tmp/shop.bak", { signal: controller.signal });
-        await vi.waitFor(() => expect(sftp.fastGet).toHaveBeenCalled());
+        const transfer = method === "fastGet"
+            ? host.getFile("/srv/shop.bak", "/tmp/shop.bak", { signal: controller.signal })
+            : host.putFile("/tmp/shop.bak", "/srv/shop.bak", { signal: controller.signal });
+        await vi.waitFor(() => expect(sftp[method]).toHaveBeenCalled());
         const reason = new Error("cancelled");
         controller.abort(reason);
 
-        await expect(download).rejects.toBe(reason);
+        await expect(transfer).rejects.toBe(reason);
         expect(sftp.end).toHaveBeenCalledTimes(1);
         await host.dispose();
     });

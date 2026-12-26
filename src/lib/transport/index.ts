@@ -16,7 +16,6 @@ export type {
 } from "./types";
 
 export { createHost, withHost } from "./factory";
-export { withHostSignal } from "./abortable-host";
 export {
     PREFIXED_SSH_KEYS,
     UNPREFIXED_SSH_KEYS,

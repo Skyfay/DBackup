@@ -1,12 +1,14 @@
 import path from "path";
 import fs from "fs/promises";
 import { RunnerContext, type DumpState } from "../types";
-import { createHost, resolveTransport, withHostSignal } from "@/lib/transport";
+import { createHost, resolveTransport } from "@/lib/transport";
+import { withHostSignal } from "@/lib/transport/abortable-host";
 import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
 import { ArchiveSourceEntry, DumpFormat } from "@/lib/archive/types";
 import { EXTENSION_BY_FORMAT } from "@/lib/archive/format";
 import { PIPELINE_STAGES } from "@/lib/core/logs";
-import { endedByAbort, parseJobDatabases, watchDumpSize } from "./dump-helpers";
+import { endedByAbort } from "@/lib/concurrency";
+import { parseJobDatabases, watchDumpSize } from "./dump-helpers";
 
 /**
  * On-disk format of each adapter's single-database dump.

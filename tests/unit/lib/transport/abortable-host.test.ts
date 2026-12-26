@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeHost } from "@/lib/testing/fake-host";
 import { FORCE_KILL_AFTER_MS, stopOnAbort, withHostSignal } from "@/lib/transport/abortable-host";
@@ -43,6 +44,24 @@ describe("a host under the signal of a run", () => {
 
         expect(seen).toEqual([{ env: { PGPASSWORD: "x" }, signal }]);
         expect(host.signal).toBe(signal);
+    });
+
+    it("stops a copy to the host and leaves no part of it behind", async () => {
+        const controller = new AbortController();
+        const direct = new DirectHost();
+        const removed = vi.spyOn(direct, "removeFile");
+        const used = vi.fn();
+
+        const staging = withHostSignal(direct, controller.signal).stageInput(
+            process.execPath,
+            { transform: () => new PassThrough(), onProgress: () => controller.abort(cancelled) },
+            used,
+        );
+
+        await expect(staging).rejects.toThrow();
+        expect(used).not.toHaveBeenCalled();
+        expect(removed).toHaveBeenCalledTimes(1);
+        expect(await direct.stat(removed.mock.calls[0][0])).toBeNull();
     });
 
     it("still cleans up after the abort", async () => {

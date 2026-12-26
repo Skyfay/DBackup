@@ -1,4 +1,4 @@
-import type { ExecOptions, ExecutionHost, SpawnOptions, TransferOptions } from "./types";
+import type { ExecOptions, ExecutionHost, SpawnOptions, StageInputOptions, TransferOptions } from "./types";
 
 /** How long a process may take to end by itself after an abort before it is killed. */
 export const FORCE_KILL_AFTER_MS = 5_000;
@@ -26,7 +26,7 @@ export function stopOnAbort(signal: AbortSignal | undefined, terminate: () => vo
 }
 
 /**
- * The host with `signal` laid over every command it runs and every file it brings back, so an
+ * The host with `signal` laid over every command it runs and every file it moves, so an
  * adapter needs no code of its own to be cancelled. A driver that talks to the server by itself
  * reads `host.signal`.
  *
@@ -47,6 +47,12 @@ export function withHostSignal(host: ExecutionHost, signal: AbortSignal | undefi
                 case "getFile":
                     return (hostPath: string, localPath: string, options?: TransferOptions) =>
                         target.getFile(hostPath, localPath, { ...options, signal });
+                case "putFile":
+                    return (localPath: string, hostPath: string, options?: TransferOptions) =>
+                        target.putFile(localPath, hostPath, { ...options, signal });
+                case "stageInput":
+                    return <T>(localPath: string, options: StageInputOptions, fn: (hostPath: string) => Promise<T>) =>
+                        target.stageInput(localPath, { ...options, signal }, fn);
                 case "captureOutput":
                     return <T>(localPath: string, options: TransferOptions, fn: (hostPath: string) => Promise<T>) =>
                         target.captureOutput(localPath, { ...options, signal }, fn);

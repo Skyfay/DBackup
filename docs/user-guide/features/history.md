@@ -78,7 +78,7 @@ While a run is live, its page follows it:
 - The runs that wait for it
 - The log, which follows the newest line until you scroll up, and then counts the new lines
 
-The progress of an upload fills one line instead of writing a new one every few seconds. **Cancel run** stops it after asking first, since a restore that stops leaves its database as far as it got. A backup that is dumping a database ends the dump tool, on an SSH server as well, usually within a second and after about 10 seconds at the latest.
+The progress of an upload fills one line instead of writing a new one every few seconds. **Cancel run** stops it after asking first, since a restore that stops leaves its database as far as it got. The tool that dumps or restores a database is ended as well, also on an SSH server, usually within a second or two and after about 10 seconds at the latest.
 
 On a phone the page is one column: what to look at or the live state first, then the steps and the log.
 

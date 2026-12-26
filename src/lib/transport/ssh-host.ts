@@ -284,7 +284,7 @@ export class SshHost extends BaseHost {
 
     async putFile(localPath: string, hostPath: string, options: TransferOptions = {}): Promise<void> {
         const sftp = await this.sftp();
-        await new Promise<void>((resolve, reject) => {
+        const transfer = new Promise<void>((resolve, reject) => {
             const opts: Record<string, unknown> = {};
             if (options.onProgress) {
                 opts.step = (transferred: number, _chunk: number, total: number) =>
@@ -294,6 +294,24 @@ export class SshHost extends BaseHost {
                 err ? reject(new Error(`SFTP upload failed: ${err.message}`)) : resolve(),
             );
         });
+        await this.endWithSession(transfer, sftp, options.signal);
+    }
+
+    /**
+     * Waits for an SFTP transfer and ends its session on an abort, since a running fastGet or
+     * fastPut only stops with it. The next SFTP call, like the removal of the file on the target,
+     * opens a new session.
+     */
+    private async endWithSession(transfer: Promise<void>, sftp: SFTPWrapper, signal: AbortSignal | undefined): Promise<void> {
+        try {
+            await untilAborted(transfer, signal);
+        } catch (error) {
+            if (signal?.aborted) {
+                this.sftpPromise = null;
+                sftp.end();
+            }
+            throw error;
+        }
     }
 
     async getFile(hostPath: string, localPath: string, options: TransferOptions = {}): Promise<void> {
@@ -322,17 +340,7 @@ export class SshHost extends BaseHost {
                     err ? reject(new Error(`SFTP download failed: ${err.message}`)) : resolve(),
                 );
             });
-            try {
-                await untilAborted(transfer, options.signal);
-            } catch (error) {
-                // A running fastGet only stops with its session. The next SFTP call, like the
-                // removal of the file on the target, opens a new one.
-                if (options.signal?.aborted) {
-                    this.sftpPromise = null;
-                    sftp.end();
-                }
-                throw error;
-            }
+            await this.endWithSession(transfer, sftp, options.signal);
             return;
         }
 

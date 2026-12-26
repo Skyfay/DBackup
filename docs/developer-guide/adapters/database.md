@@ -199,14 +199,14 @@ Two rules carry the whole design:
 
 `exec()` is implemented once in `BaseHost` on top of `spawn()`, so a new transport only needs `spawn`, `which`, the file operations and `connect`.
 
-### Cancelling a dump
+### Cancelling a run
 
-The runner hands `dumpOne()` a host from `withHostSignal()`, which lays the abort signal of the run over every `exec`, `spawn` and `getFile`. An adapter needs no code for it. When the run is cancelled:
+The backup hands `dumpOne()`, and the restore `restoreOne()`, a host from `withHostSignal()`, which lays the abort signal of the run over every `exec`, `spawn` and file transfer. An adapter needs no code for it. When the run is cancelled:
 
 - The running process gets `SIGTERM`, and `SIGKILL` after 5 seconds. Over SSH the same signals go through the channel, which is closed with the second one, since some SSH servers ignore signals.
-- A download over SFTP ends with its session, the next SFTP call opens a new one.
+- A transfer over SFTP ends with its session, the next SFTP call opens a new one. A part `stageInput()` copied is removed.
 - `removeFile()` and the temp files work on, so a `finally` that cleans up on the server still runs.
-- `endedByAbort()` waits up to 10 seconds for `dumpOne()` to settle and ends the run in any case.
+- `endedByAbort()` waits up to 10 seconds for the adapter to settle and ends the run in any case.
 
 A driver that talks to the server without a command of the host reads `host.signal` itself, like `executeQueryWithMessages()` of SQL Server, which cancels its request.
 

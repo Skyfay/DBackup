@@ -104,7 +104,7 @@ export interface TempFileOptions {
 
 export interface TransferOptions {
     onProgress?: (transferred: number, total: number) => void;
-    /** Ends a transfer from the host when it aborts. */
+    /** Ends the transfer when it aborts. */
     signal?: AbortSignal;
 }
 

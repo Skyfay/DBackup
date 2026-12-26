@@ -147,11 +147,12 @@ jobs:
   # settings of the repository, like the Docker Build does with docker-build. Only this job names
   # the environment, so a run asks once and not once per job. Until the environment has a
   # reviewer, GitHub runs the tests without asking. `deployment: false` keeps the approval but
-  # creates no deployment entry for every run.
+  # creates no deployment entry for every run. The release pull request (dev of this repository
+  # into main) needs no approval: Approve is skipped there and the tests start at once.
   approve:
     name: Approve
     needs: changes
-    if: needs.changes.outputs.e2e == 'true'
+    if: ${{ needs.changes.outputs.e2e == 'true' && !(github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository) }}
     environment:
       name: e2e
       deployment: false
@@ -171,8 +172,9 @@ jobs:
   # load an image of over a gigabyte. The first start runs in every job.
   e2e:
     name: E2E (${{ matrix.family }})
-    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
-    needs: approve
+    # Runs when the tests are needed and Approve passed, or was skipped for the release pull request.
+    if: ${{ !cancelled() && needs.changes.outputs.e2e == 'true' && (needs.approve.result == 'success' || needs.approve.result == 'skipped') && !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
+    needs: [changes, approve]
     # MongoDB 8.0 and later refuse to start on a kernel from 6.19 to 7.0.13, which ubuntu-latest and
     # ubuntu-24.04 run now, see https://jira.mongodb.org/browse/SERVER-121912. The mongodb family runs
     # on ubuntu-22.04 with its kernel 6.8 until the newer images get 7.0.14 or later. GitHub stops

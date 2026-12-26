@@ -12,6 +12,8 @@
 # for a review once per job that names the environment, so only Approve names it: a run sends one
 # request, not one per build. `deployment: false` keeps the approval but creates no deployment:
 # a run that waits and is cancelled by a newer push would otherwise show up as a failed deployment.
+# The release pull request (dev of this repository into main) needs no approval: Approve is
+# skipped there and the builds start at once. Every other pull request into main waits for it.
 #
 # Keep the images in step with release.yml.
 
@@ -32,6 +34,7 @@ permissions:
 jobs:
   approve:
     name: Approve
+    if: ${{ !(github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository) }}
     environment:
       name: docker-build
       deployment: false
@@ -43,6 +46,8 @@ jobs:
   image:
     name: Image
     needs: approve
+    # Approved, or skipped on the release pull request.
+    if: ${{ !cancelled() && (needs.approve.result == 'success' || needs.approve.result == 'skipped') }}
     uses: Skyfay/Workflows/.github/workflows/image-pr-build.yml@v1
     with:
       tool-ref: v1

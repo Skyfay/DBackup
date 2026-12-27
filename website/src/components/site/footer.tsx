@@ -6,6 +6,8 @@ import {
   CHANGELOG_URL,
   DISCORD_URL,
   GITHUB_URL,
+  LEGAL_NOTICE_URL,
+  PRIVACY_URL,
   SPONSOR_URL,
 } from "@/lib/content";
 import { DATABASE_NAMES, DATABASE_SLUGS } from "@/lib/integrations";
@@ -13,7 +15,8 @@ import { localePath, type Locale } from "@/i18n/config";
 import { createTranslator, type MessageKey } from "@/i18n/translate";
 
 interface FooterLink {
-  href: string;
+  /** One address, or one per language for a page outside this site. */
+  href: string | Record<Locale, string>;
   /** A key, or the name of a product, which reads the same in every language. */
   label: { key: MessageKey } | { name: string };
   external?: boolean;
@@ -55,14 +58,21 @@ const FOOTER_COLUMNS: { title: MessageKey; links: FooterLink[] }[] = [
       { href: SPONSOR_URL, label: { key: "footer.sponsor" }, external: true },
     ],
   },
+  {
+    title: "footer.legal",
+    links: [
+      { href: LEGAL_NOTICE_URL, label: { key: "footer.legalNotice" }, external: true },
+      { href: PRIVACY_URL, label: { key: "footer.privacy" }, external: true },
+    ],
+  },
 ];
 
 export function Footer({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   return (
     <footer className="relative mt-28 border-t border-border/70 text-[13px] sm:mt-36">
-      <div className="mx-auto grid max-w-[1200px] gap-8 px-6 py-10 grid-cols-2 sm:grid-cols-4 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-        <div className="col-span-2 flex flex-col gap-2.5 sm:col-span-4 lg:col-span-1">
+      <div className="mx-auto grid max-w-[1200px] gap-8 px-6 py-10 grid-cols-2 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr]">
+        <div className="col-span-2 flex flex-col gap-2.5 sm:col-span-3 lg:col-span-1">
           <Link href={localePath(locale, "/")} className="flex items-center gap-2.5 text-sm font-semibold">
             <Image src="/logo.svg" alt="" width={24} height={24} />
             DBackup
@@ -73,21 +83,25 @@ export function Footer({ locale }: { locale: Locale }) {
         {FOOTER_COLUMNS.map((column) => (
           <div key={column.title} className="flex flex-col gap-2">
             <h2 className="font-medium">{t(column.title)}</h2>
-            {column.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.external ? link.href : localePath(locale, link.href)}
-                target={link.external ? "_blank" : undefined}
-                rel={link.external ? "noreferrer" : undefined}
-                className={
-                  link.strong
-                    ? "w-fit font-medium text-foreground"
-                    : "w-fit text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                {"key" in link.label ? t(link.label.key) : link.label.name}
-              </Link>
-            ))}
+            {column.links.map((link) => {
+              const target = typeof link.href === "string" ? link.href : link.href[locale];
+              const href = link.external ? target : localePath(locale, target);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  target={link.external ? "_blank" : undefined}
+                  rel={link.external ? "noreferrer" : undefined}
+                  className={
+                    link.strong
+                      ? "w-fit font-medium text-foreground"
+                      : "w-fit text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                >
+                  {"key" in link.label ? t(link.label.key) : link.label.name}
+                </Link>
+              );
+            })}
           </div>
         ))}
       </div>

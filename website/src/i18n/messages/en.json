@@ -60,7 +60,10 @@
     "blog": "Blog",
     "sponsor": "Sponsor",
     "databases": "Databases",
-    "allIntegrations": "All integrations"
+    "allIntegrations": "All integrations",
+    "legal": "Legal",
+    "legalNotice": "Legal notice",
+    "privacy": "Privacy"
   },
   "notFound": {
     "title": "This page does not exist.",

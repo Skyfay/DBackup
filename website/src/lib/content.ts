@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import type { MessageKey } from "@/i18n/translate";
 
 export const GITHUB_REPO = "Skyfay/DBackup";
@@ -6,6 +7,15 @@ export const API_DOCS_URL = "https://api.dbackup.app";
 export const DISCORD_URL = "https://discord.com/invite/YvgPyky";
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const SPONSOR_URL = "https://github.com/sponsors/Skyfay";
+/** The legal pages of every Skyfay site live on skyfay.ch, English at the root and German under /de/. */
+export const LEGAL_NOTICE_URL: Record<Locale, string> = {
+  en: "https://skyfay.ch/legal/",
+  de: "https://skyfay.ch/de/legal/",
+};
+export const PRIVACY_URL: Record<Locale, string> = {
+  en: "https://skyfay.ch/privacy/",
+  de: "https://skyfay.ch/de/privacy/",
+};
 export const CHANGELOG_URL = `${DOCS_URL}/changelog`;
 export const ARCHIVE_FORMAT_URL = `${DOCS_URL}/developer-guide/reference/archive-format`;
 export const TENANTS_GUIDE_URL = `${DOCS_URL}/user-guide/admin/tenants`;

@@ -60,7 +60,10 @@
     "blog": "Blog",
     "sponsor": "Unterstützen",
     "databases": "Datenbanken",
-    "allIntegrations": "Alle Integrationen"
+    "allIntegrations": "Alle Integrationen",
+    "legal": "Rechtliches",
+    "legalNotice": "Impressum",
+    "privacy": "Datenschutz"
   },
   "notFound": {
     "title": "Diese Seite gibt es nicht.",

@@ -120,6 +120,25 @@ describe("a restore of a copy made by v4.0.2", () => {
         expect(keys).toMatchObject({ encryptionKey: KEY_A, authSecret: SECRET_A });
     });
 
+    it("stages an older copy that predates DatabaseListCache without retaining sessions", async () => {
+        const file = await copyOfV402("without-database-cache.db");
+        const copy = openCopy(file);
+        await copy.$executeRawUnsafe(`DROP TABLE IF EXISTS "DatabaseListCache"`);
+        await copy.$disconnect();
+        const liveDir = path.join(root, "without-database-cache-live");
+        mkdirSync(liveDir, { recursive: true });
+        mocks.live = path.join(liveDir, "dbackup.db");
+        const { keys } = await inspectDatabaseCopy(file);
+        await stageDatabaseRestore(file, keys, { actorName: "Manu", fileName: "old.db" });
+        const pending = path.join(liveDir, "restore-pending.db");
+        expect(existsSync(pending)).toBe(true);
+        expect(mocks.restart).toHaveBeenCalledTimes(1);
+        const staged = openCopy(pending);
+        const [{ n }] = await staged.$queryRawUnsafe<{ n: number | bigint }[]>(`SELECT COUNT(*) AS n FROM "Session"`);
+        expect(Number(n)).toBe(0);
+        await staged.$disconnect();
+    });
+
     it("notes the restore in the audit log of the copy, re-encrypts it and lays it down for the next start", async () => {
         const file = await copyOfV402("stage.db");
         const liveDir = path.join(root, "live");

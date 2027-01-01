@@ -83,7 +83,12 @@ async function prepareCopy(file: string, keys: CopyKeys | null, record: RestoreR
         await assertAccountsStandAlone(copy);
         if (keys) await rekeyCopy(copy, keys);
         await copy.$executeRawUnsafe(`DELETE FROM "SystemSetting" WHERE "key" = ?`, COPY_KEYS_SETTING);
-        for (const table of DROPPED_TABLES) await copy.$executeRawUnsafe(`DELETE FROM "${table}"`);
+        // An older copy can predate a cache table. Clear only existing tables; migrations
+        // create missing tables at the next start. Do not ignore other cleanup failures.
+        const tables = new Set((await copy.$queryRawUnsafe<{ name: string }[]>(`SELECT name FROM sqlite_master WHERE type = 'table'`)).map((table) => table.name));
+        for (const table of DROPPED_TABLES) {
+            if (tables.has(table)) await copy.$executeRawUnsafe(`DELETE FROM "${table}"`);
+        }
         await noteRestore(copy, record);
         const [{ accounts }] = await copy.$queryRawUnsafe<{ accounts: bigint | number }[]>(`SELECT COUNT(*) AS accounts FROM "User"`);
         if (Number(accounts) === 0) throw new ValidationError(LEAVES_NO_ACCOUNT);

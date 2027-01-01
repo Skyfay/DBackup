@@ -155,7 +155,7 @@ export type Compression = "NONE" | "GZIP" | "BROTLI";
 export const KEEP_COUNT = 10;
 
 /** Sources that back up as a whole, so there is nothing to pick from. */
-const WHOLE_SOURCES = ["sqlite", "redis", "valkey"];
+const WHOLE_SOURCES = ["redis", "valkey"];
 
 export function canPickDatabases(adapterId: string | undefined): boolean {
     return !!adapterId && !WHOLE_SOURCES.includes(adapterId);

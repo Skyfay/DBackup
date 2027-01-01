@@ -22,7 +22,7 @@ SQLite in SSH mode requires an `SSH_KEY` [Credential Profile](/user-guide/securi
 | Field | Description |
 | :--- | :--- |
 | **Where the file is** | Pick **This machine** |
-| **Database file** | Absolute path to the `.sqlite` or `.db` file |
+| **Database file** | Absolute path to the `.sqlite` or `.db` file. **Add another file** adds more, see [Several Files](#several-files) |
 
 Local mode reads a file of the server DBackup runs on, so only a platform admin, signed in with a session in the home tenant, adds, changes, copies or tests such a source, and **This machine** is offered to nobody else. Anyone else opens it read-only and may still pick it in a job, see [Connections to the Server DBackup Runs On](/user-guide/admin/tenants#connections-to-the-server-dbackup-runs-on). No backup or restore reads or writes DBackup's own database, a file in its folder or in its temporary folder, also through a symbolic link, whoever saved the source.
 
@@ -36,8 +36,17 @@ The folder button beside **Database file** opens a browser that starts where the
 | **SSH host** | SSH server hostname, in the **SSH server** part |
 | **Port** | SSH port (default: `22`) |
 | **SSH login** | `SSH_KEY` credential profile (username + key or password) |
-| **Database file** | Remote path to the SQLite file, in the **Database file** part. The folder button browses the server over SSH |
+| **Database file** | Remote path to the SQLite file, in the **Database file** part. The folder button browses the server over SSH, and **Add another file** adds more files |
 | **sqlite3 binary** | Remote path to the `sqlite3` binary (default: `sqlite3`) |
+
+### Several Files
+
+An app that keeps its data in several SQLite files, like NetBird with `store.db`, `events.db` and `idp.db`, needs one connection. **Add another file** adds a row for each.
+
+- A job backs up every file of the connection, also the ones added later, or the ones you pick in it.
+- Jobs, backups and restores show a file under its file name. When two files are called the same, the later one gets its folder in front, like `app2-data.db`, and the form shows that name under the path.
+- A file keeps its name when its folder changes or when another file of that name is added. A file with another file name counts as another database, so pick it again in the jobs that select their databases.
+- The files are backed up one after the other, not at the same moment.
 
 ## Local Mode Setup
 
@@ -147,7 +156,7 @@ Start the restore from **Backups** and pick the SQLite connection it goes into, 
 - A name the connection has goes into the file of that database. The current state is kept beside it as `<file>.bak-<timestamp>`.
 - Any other name becomes a new file of that name in the folder of the original, and overwrites no database of the connection.
 
-`sqlite3` writes the backup into the existing file and takes its locks. An app that has the file open reads the restored data afterwards, and the file keeps its owner and its permissions. Still, stop the app where you can, since it may hold old data in its own memory. With several files of one app, stop it for the whole restore, because the files are restored one after the other.
+`sqlite3` writes the backup into the existing file and takes its locks. An app that has the file open reads the restored data afterwards, and the file keeps its owner and its permissions. DBackup needs write access to the file and to its folder. Still, stop the app where you can, since it may hold old data in its own memory. With several files of one app, stop it for the whole restore, because the files are restored one after the other.
 
 ### Another Page Size
 

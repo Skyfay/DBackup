@@ -14,10 +14,10 @@ import type { RestoreDatabases } from "./use-restore-databases";
  * already, since the server would turn it down too, and so is a server DBackup cannot connect to.
  */
 export function DatabaseTarget({ databases }: { databases: RestoreDatabases }) {
-    const { engine, options, target, setTarget, loadingServer, compatibility, connectionsLoaded, problem, retryServer } = databases;
+    const { engine, options, target, setTarget, loadingServer, compatibility, connectionsLoaded, problem, retryServer, isSqlite } = databases;
     const name = options.find((option) => option.id === target)?.name ?? "the server";
     return (
-        <Section title="Restore into" note={`A ${engine} server of your connections. Only servers of the same kind are offered.`}>
+        <Section title="Restore into" note={isSqlite ? "A SQLite connection. Only connections of the same kind are offered." : `A ${engine} server of your connections. Only servers of the same kind are offered.`}>
             <div className="max-w-xl">
                 <ConnectionPicker kind="database" options={options} value={target} onChange={setTarget} placeholder={`Pick a ${engine} server`} aria-label="Server to restore into" />
             </div>

@@ -20,6 +20,39 @@ export function sqliteFileName(filePath: string): string {
     return filePath.split(/[\\/]/).pop() || "database.sqlite";
 }
 
+/** The names a file can get, in order: its own, then with the folders it is in, like `app2-data.db`, then numbered. */
+function* namesOf(filePath: string): Generator<string> {
+    const parts = filePath.split(/[\\/]/).filter((part) => part !== "" && part !== ".");
+    const own = sqliteFileName(filePath);
+    for (let folders = 0; folders < Math.max(parts.length, 1); folders++) {
+        // A leading - would read as an option, see `databaseNameProblem`.
+        yield [...parts.slice(parts.length - 1 - folders, -1), own].join("-").replace(/^-+(?=.)/, "");
+    }
+    for (let number = 2; ; number++) yield `${own}-${number}`;
+}
+
+/**
+ * The files of a form with the name of each, which the form does not ask for: the name of the file,
+ * and with its folder when another file has that name already. A saved file keeps its name while the
+ * file is called the same, also in another folder or beside a later file of that name, since jobs,
+ * backups and databases given to customers refer to it.
+ */
+export function nameSqliteFiles(files: readonly SqliteDatabase[], saved: readonly SqliteDatabase[]): SqliteDatabase[] {
+    const kept = files.map(({ name, path }) => {
+        const before = name ? saved.find((entry) => entry.name === name) : undefined;
+        return before !== undefined && sqliteFileName(before.path) === sqliteFileName(path) ? name : null;
+    });
+    const taken = new Set(kept.filter((name) => name !== null));
+    return files.map(({ path }, index) => {
+        let name = kept[index];
+        if (name === null) {
+            for (name of namesOf(path)) if (!taken.has(name)) break;
+            taken.add(name as string);
+        }
+        return { name: name as string, path };
+    });
+}
+
 /** The folder of a file with its last separator, empty for a bare name. */
 function folderOf(filePath: string): string {
     return filePath.slice(0, filePath.length - (filePath.split(/[\\/]/).pop() ?? "").length);

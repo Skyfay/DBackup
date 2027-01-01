@@ -525,11 +525,12 @@ A SQLite connection lists its files under a name each in `databases`, like the a
 | `sqlitePathOf(config, name)` | The file of one database. Throws for a name the connection does not have |
 | `sqliteTargetPath(config, target, original)` | The file a restore writes into: the one of that database, or a new one beside the original |
 | `sqlitePaths(config)` | Every path of the config, for the check against DBackup's own data |
+| `nameSqliteFiles(files, saved)` | The name of each file in the form, which asks for none. The file name, with the folder in front when another file has it, and a saved file keeps its name |
 | `sqliteFilesProblem(config)` | What the schema cannot say, like a name or a file listed twice. `config-check.ts` asks it on save |
 
 `dumpOne()` runs `.backup` and checks first that the file exists, since `sqlite3` creates one that does not.
 
-`restoreOne()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It takes a copy with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database is copied as it is and replaced.
+`restoreOne()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It creates a copy with `cp`, which keeps the permissions, and fills it with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database keeps the plain copy and is replaced.
 
 On a connection that gives databases to customers, `customer-databases.ts` treats a restore target like one on Firebird: a file name counts as every database whose file is called like it, and a target that is no database of the connection asks the same confirmation.
 

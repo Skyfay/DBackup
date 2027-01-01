@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AdapterDefinition } from "@/lib/adapters/definitions";
 import { managedConfigKeys, PRIMARY_CREDENTIAL_KEYS } from "@/lib/adapters/credential-keys";
+import { sqliteRowsSchema } from "./sqlite-file-config";
 
 /** What the connection form holds. The config is whatever the adapter's schema describes. */
 export interface ConnectionFormValues {
@@ -62,6 +63,8 @@ export function buildConnectionFormSchema(adapter: AdapterDefinition) {
     }
     if (adapter.id === "sqlite") {
         shape.mode = z.enum(["local", "ssh"], { error: "Choose where the database file is." });
+        // The form always holds rows. A config with the single path of an earlier version fits too, like the ones the lab seeds.
+        shape.databases = sqliteRowsSchema.optional();
     }
     if (adapter.id === "email" && "to" in shape) {
         // The form edits recipients as a list, also where an older config stored one address.

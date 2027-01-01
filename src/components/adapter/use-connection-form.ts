@@ -10,6 +10,7 @@ import type { CredentialProfileSummary } from "@/components/settings/credential-
 import type { AdapterConfig } from "./types";
 import { buildConnectionFormSchema, type ConnectionFormValues } from "./connection-form-schema";
 import { defaultConfig, fillMissingSwitches, fillRequiredText, initialRole, parseObject } from "./connection-form-defaults";
+import { sqliteConfigToSave, sqliteFormConfig } from "./sqlite-file-config";
 import { serverFreeDefaults, useMayReachServer } from "./host-local-access";
 import { sshEndpointOf } from "@/lib/transport/ssh-endpoint";
 import { HEALTH_INTERVAL_KEY, healthIntervalOf } from "@/lib/core/health-pacing";
@@ -105,12 +106,19 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
     // A new connection opens on a mode the viewer may save, see `host-local.ts`.
     const mayReachServer = useMayReachServer();
     const fresh = () => (mayReachServer ? defaultConfig(adapter) : serverFreeDefaults(adapter.id, defaultConfig(adapter)));
+    const savedConfig = useMemo(() => parseObject(initialData?.config), [initialData?.config]);
+    const startConfig = () => {
+        const config = fillRequiredText(adapter, initialData ? fillMissingSwitches(adapter, parseObject(initialData.config)) : fresh());
+        return adapter.id === "sqlite" ? sqliteFormConfig(config) : config;
+    };
+    /** The config as it is tested and saved. SQLite edits its files in a form of their own. */
+    const configOf = (values: ConnectionFormValues) => (adapter.id === "sqlite" ? sqliteConfigToSave(values.config, savedConfig) : values.config);
     const form = useForm<ConnectionFormValues>({
         resolver: zodResolver(schema) as unknown as Resolver<ConnectionFormValues>,
         defaultValues: {
             name: initialData?.name ?? "",
             adapterId: adapter.id,
-            config: fillRequiredText(adapter, initialData ? fillMissingSwitches(adapter, parseObject(initialData.config)) : fresh()),
+            config: startConfig(),
         },
         // The form moves to the part with the error itself. Focusing a field in a hidden part fails.
         shouldFocusError: false,
@@ -154,7 +162,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 adapterId: adapter.id,
-                config: values.config,
+                config: configOf(values),
                 configId: initialData?.id,
                 primaryCredentialId,
                 sshCredentialId,
@@ -220,7 +228,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
                     name: values.name,
                     adapterId: adapter.id,
                     type: adapter.type,
-                    config: values.config,
+                    config: configOf(values),
                     metadata: metadataToSave(),
                     primaryCredentialId,
                     sshCredentialId,

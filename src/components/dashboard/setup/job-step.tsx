@@ -39,6 +39,11 @@ const SCOPES: ModeOption[] = [
     { value: "some", title: "Some databases", description: "Pick them from the server" },
 ];
 
+const SQLITE_SCOPES = [
+    { value: "all", title: "All databases", description: "Also the files added later" },
+    { value: "some", title: "Some databases", description: "Pick them from the files of the connection" },
+];
+
 interface JobStepProps {
     number: number;
     step: SetupStep;
@@ -162,7 +167,7 @@ export function JobStep({ number, step, state, draft, onDraftChange, schedulerTi
                                     <FormItem>
                                         <FormLabel>Databases</FormLabel>
                                         <FormControl>
-                                            <ChoiceCards value={field.value} onValueChange={field.onChange} options={SCOPES} aria-label="Which databases" />
+                                            <ChoiceCards value={field.value} onValueChange={field.onChange} options={adapterId === "sqlite" ? SQLITE_SCOPES : SCOPES} aria-label="Which databases" />
                                         </FormControl>
                                     </FormItem>
                                 )}

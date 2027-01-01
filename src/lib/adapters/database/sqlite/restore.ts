@@ -15,10 +15,10 @@ const LOCK_WAIT = ".timeout 15000";
 const problemOf = (result: ExecResult) => result.stderr.trim() || result.stdout.trim() || `exit code ${result.code}`;
 
 /** sqlite3 does not read the file as a database, like one that is encrypted or something else entirely. */
-const notADatabase = (result: ExecResult) => /not a database|file is encrypted/i.test(`${result.stderr}\n${result.stdout}`);
+const notADatabase = (result: ExecResult) => /not a database|file is encrypted/i.test(problemOf(result));
 
 /** What sqlite3 says when the page size of the backup differs from that of a target in WAL mode. */
-const readOnlyTarget = (result: ExecResult) => /readonly database/i.test(`${result.stderr}\n${result.stdout}`);
+const readOnlyTarget = (result: ExecResult) => /readonly database/i.test(problemOf(result));
 
 interface Target {
     host: ExecutionHost;
@@ -27,7 +27,7 @@ interface Target {
     log: (msg: string) => void;
 }
 
-/** Runs one command of a tool on the host, thrown with its output when it fails. */
+/** Runs one command on the host, thrown with its output when it fails. */
 async function run(host: ExecutionHost, argv: string[], failure: string): Promise<void> {
     const result = await host.exec(argv);
     if (result.code !== 0) throw new Error(`${failure}: ${problemOf(result)}`);
@@ -36,9 +36,10 @@ async function run(host: ExecutionHost, argv: string[], failure: string): Promis
 /**
  * Keeps a copy of the current database beside it before a restore writes into it.
  *
- * sqlite3 takes the copy, since a copy of the file alone misses what an app in WAL mode wrote last,
- * which still lies in the `-wal` file. A file that is no database is copied as it is and moved out
- * of the way, since sqlite3 cannot write into it either.
+ * `cp` creates the copy, so it gets the permissions of the database, and sqlite3 then writes the
+ * state of the database into it. A copy of the file alone misses what an app in WAL mode wrote last,
+ * which still lies in the `-wal` file. A file that is no database keeps the plain copy and is moved
+ * out of the way, since sqlite3 cannot write into it either.
  */
 async function keepExisting({ host, binary, dbPath, log }: Target): Promise<void> {
     if (!(await host.stat(dbPath))) {
@@ -46,14 +47,20 @@ async function keepExisting({ host, binary, dbPath, log }: Target): Promise<void
         return;
     }
 
+    const writable = await host.exec(["test", "-w", dbPath]);
+    if (writable.code !== 0) throw new Error(`DBackup has no permission to write to ${dbPath}`);
+
     const copyPath = `${dbPath}.bak-${Date.now()}`;
     log(`Backing up existing database to ${copyPath}`);
+    await run(host, ["cp", dbPath, copyPath], "Could not back up the existing database");
     const copied = await host.exec([binary, "-cmd", LOCK_WAIT, dbPath, `.backup ${dotArgument(copyPath)}`]);
     if (copied.code === 0) return;
-    if (!notADatabase(copied)) throw new Error(`Could not back up the existing database: ${problemOf(copied)}`);
+    if (!notADatabase(copied)) {
+        await host.exec(["rm", "-f", copyPath]);
+        throw new Error(`Could not back up the existing database: ${problemOf(copied)}`);
+    }
 
-    log("The existing file is no database sqlite3 can read, so it is copied as it is and replaced.");
-    await run(host, ["cp", dbPath, copyPath], "Could not back up the existing file");
+    log("The existing file is no database sqlite3 can read, so it is replaced.");
     await run(host, ["rm", "-f", dbPath, `${dbPath}-wal`, `${dbPath}-shm`, `${dbPath}-journal`], "Could not remove the existing file");
 }
 

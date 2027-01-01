@@ -18,7 +18,7 @@ import { createDecryptionStream } from "@/lib/crypto/stream";
 import { getDecompressionStream, CompressionType } from "@/lib/crypto/compression";
 import { LogEntry, LogLevel, LogType, RESTORE_STAGES } from "@/lib/core/logs";
 import { isMultiDbTar, readTarManifest } from "@/lib/adapters/database/common/tar-utils";
-import { resolveSqliteTargetPath } from "@/lib/adapters/database/sqlite/restore";
+import { legacySqliteTarget } from "./legacy-sqlite-target";
 import { logger } from "@/lib/logging/logger";
 import { wrapError, getErrorMessage, ServiceError } from "@/lib/logging/errors";
 import { verifyFileChecksum } from "@/lib/crypto/checksum";
@@ -651,30 +651,20 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
 
         // Override database name if provided
         if (targetDatabaseName) {
-            if (sourceConfig.adapterId === 'sqlite' && dbConf.path) {
-                dbConf.path = resolveSqliteTargetPath(dbConf.path as string, targetDatabaseName, undefined);
-            } else {
-                dbConf.originalDatabase = dbConf.database;
-                dbConf.targetDatabaseName = targetDatabaseName;
-                dbConf.database = targetDatabaseName;
-            }
+            dbConf.originalDatabase = dbConf.database;
+            dbConf.targetDatabaseName = targetDatabaseName;
+            dbConf.database = targetDatabaseName;
         }
 
         if (databaseMapping) {
             dbConf.databaseMapping = databaseMapping;
+        }
 
-            // For SQLite: getDatabases() returns the filename, so a mapping entry means
-            // "restore to a different file name". Translate the selected target name into
-            // the adapter path so the restore lands in the right file instead of the original.
-            if (sourceConfig.adapterId === 'sqlite' && dbConf.path && Array.isArray(databaseMapping)) {
-                type MappingEntry = { originalName: string; targetName: string; selected: boolean };
-                const rename = (databaseMapping as MappingEntry[])
-                    .find(m => m.selected && m.targetName && m.targetName !== m.originalName);
-                if (rename) {
-                    dbConf.path = resolveSqliteTargetPath(dbConf.path as string, rename.targetName, rename.originalName);
-                    log(`SQLite target path overridden by mapping: ${dbConf.path}`, 'info');
-                }
-            }
+        // A SQLite target is a file of the connection or a new one beside them, never a name on a server.
+        if (sourceConfig.adapterId === 'sqlite') {
+            dbConf.path = await legacySqliteTarget(input, dbConf);
+            dbConf.databases = undefined;
+            log(`SQLite target file: ${dbConf.path}`, 'info');
         }
 
         if (privilegedAuth) {

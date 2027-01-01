@@ -1,6 +1,8 @@
 import type { ExecutionHost } from "@/lib/transport";
 import { TableInfo, ColumnInfo, TableDataOptions, TableDataResult } from "@/lib/core/interfaces";
 import { ValidationError } from "@/lib/logging/errors";
+import { binaryOf } from "./connection";
+import { sqlitePathOf } from "./databases";
 
 /** Sanitize a SQLite identifier for double-quote quoting. */
 function escapeIdentifier(name: string): string {
@@ -50,11 +52,11 @@ function escapeSqliteLiteral(value: string): string {
 
 export async function getTables(
     config: Record<string, unknown>,
-    _database: string,
+    database: string,
     host: ExecutionHost,
 ): Promise<TableInfo[]> {
-    const dbPath = config.path as string;
-    const binary = await host.which((config.sqliteBinaryPath as string) || "sqlite3");
+    const dbPath = sqlitePathOf(config, database);
+    const binary = await host.which(binaryOf(config));
     const query = "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name;";
 
     const result = await host.exec([binary, dbPath, query]);
@@ -149,7 +151,7 @@ export async function getTableData(
 ): Promise<TableDataResult> {
     const { table, page, pageSize, sortBy, sortDir, search, searchColumn, matchMode } = options;
     const offset = (page - 1) * pageSize;
-    const dbPath = config.path as string;
+    const dbPath = sqlitePathOf(config, options.database);
     const tblId = `"${escapeIdentifier(table)}"`;
     const whereClause = (search && searchColumn)
         ? matchMode === "equals"
@@ -167,7 +169,7 @@ export async function getTableData(
     const countQuery = `SELECT COUNT(*) FROM ${tblId}${whereClause};`;
     const dataQuery = `SELECT * FROM ${tblId}${whereClause}${sortClause} LIMIT ${pageSize} OFFSET ${offset};`;
 
-    const binary = await host.which((config.sqliteBinaryPath as string) || "sqlite3");
+    const binary = await host.which(binaryOf(config));
     await assertListed(host, binary, dbPath, table, [searchColumn, sortBy]);
 
     // Three concurrent queries. Over SSH each one is a separate channel, which

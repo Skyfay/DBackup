@@ -157,9 +157,13 @@ mongorestore --uri "mongodb://..." --archive=backup.archive --gzip --drop
 
 ### SQLite
 
-- Replaces entire database file
-- Or restores via `.read` command
-- Path remapping supported
+```bash
+sqlite3 /path/to/database.db ".restore backup.sqlite"
+```
+
+- Replaces the content of the database file, and keeps the current state beside it as `<file>.bak-<timestamp>`
+- Another name becomes a new file in the same folder
+- Each file of a connection with several restores on its own, see [SQLite](/user-guide/sources/sqlite#restore)
 
 ### Microsoft SQL Server
 

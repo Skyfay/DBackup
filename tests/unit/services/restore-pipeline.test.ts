@@ -287,6 +287,29 @@ describe('runRestorePipeline', () => {
         expect(restoredConfig.path).toBe('/data/newdb');
     });
 
+    it('asks for the database when an older sqlite backup goes to a connection with several files', async () => {
+        const sqliteConfig = {
+            ...mockSourceConfig,
+            adapterId: 'sqlite',
+            config: JSON.stringify({ databases: [{ name: 'store.db', path: '/data/store.db' }, { name: 'idp.db', path: '/srv/idp.db' }] }),
+        };
+        const dbAdapter = { restore: vi.fn().mockResolvedValue({ success: true }) };
+        prismaMock.adapterConfig.findUnique
+            .mockResolvedValueOnce(mockStorageConfig as any)
+            .mockResolvedValueOnce(sqliteConfig as any);
+
+        useAdapters(makeStorageAdapter(), dbAdapter);
+        await runRestorePipeline('exec-sqlite-unnamed', makeInput());
+        expect(dbAdapter.restore).not.toHaveBeenCalled();
+
+        prismaMock.adapterConfig.findUnique
+            .mockResolvedValueOnce(mockStorageConfig as any)
+            .mockResolvedValueOnce(sqliteConfig as any);
+        useAdapters(makeStorageAdapter(), dbAdapter);
+        await runRestorePipeline('exec-sqlite-named', makeInput({ targetDatabaseName: 'idp.db' }));
+        expect(dbAdapter.restore.mock.calls[0][0]).toMatchObject({ path: '/srv/idp.db', databases: undefined });
+    });
+
     it('injects databaseMapping into the restore config', async () => {
         const storageAdapter = makeStorageAdapter();
         const dbAdapter = makeDbAdapter();

@@ -79,6 +79,15 @@ describe.each<HostKind>(["direct", "ssh"])("SQLite connection over a %s host", (
             expect(result.message).toContain("not found");
         });
 
+        it("names every missing file of a connection with several", async () => {
+            const databases = ["a", "b", "c"].map((name) => ({ name, path: `/data/${name}.db` }));
+            const host = createFakeHost({ kind, files: { "/data/b.db": 1 }, onExec: () => ({ stdout: "3.45.1\n" }) });
+            const result = await testConnection({ mode: "local", databases } as never, host);
+
+            expect(result.success).toBe(false);
+            expect(result.message).toBe("Database files at '/data/a.db', '/data/c.db' not found.");
+        });
+
         it("fails when sqlite3 is not available", async () => {
             const host = createFakeHost({ kind, onWhich: () => null });
             expect((await testConnection(baseConfig as never, host)).success).toBe(false);
@@ -124,7 +133,7 @@ describe.each<HostKind>(["direct", "ssh"])("SQLite connection over a %s host", (
             });
 
             expect(await getDatabasesWithStats(baseConfig as never, host)).toEqual([
-                { name: "app.sqlite", sizeInBytes: 8192, tableCount: 7 },
+                { name: "app.sqlite", path: "/data/app.sqlite", sizeInBytes: 8192, tableCount: 7 },
             ]);
         });
 
@@ -136,14 +145,14 @@ describe.each<HostKind>(["direct", "ssh"])("SQLite connection over a %s host", (
             });
 
             expect(await getDatabasesWithStats(baseConfig as never, host)).toEqual([
-                { name: "app.sqlite", sizeInBytes: 8192, tableCount: undefined },
+                { name: "app.sqlite", path: "/data/app.sqlite", sizeInBytes: 8192 },
             ]);
         });
 
         it("still reports the name when nothing can be read", async () => {
             const host = createFakeHost({ kind, onWhich: () => null });
             expect(await getDatabasesWithStats(baseConfig as never, host)).toEqual([
-                { name: "app.sqlite", sizeInBytes: undefined, tableCount: undefined },
+                { name: "app.sqlite", path: "/data/app.sqlite" },
             ]);
         });
     });

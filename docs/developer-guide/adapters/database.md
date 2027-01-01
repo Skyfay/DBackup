@@ -36,7 +36,7 @@ Each adapter declares the format of its dump in `DB_FORMAT_BY_ADAPTER` in `src/l
 
 "Stored as-is" means the dump is already compressed, so the job's compression is not applied to it again.
 
-Adapters whose snapshot cannot be split per database implement `listDumpEntries()` to say what one backup consists of. Redis and Valkey return a single entry, because one RDB holds every logical database. SQLite returns the file's name.
+Adapters whose snapshot cannot be split per database implement `listDumpEntries()` to say what one backup consists of. Redis and Valkey return a single entry, because one RDB holds every logical database. SQLite returns the files the job picked, or every file of the connection, and fails for a picked one the connection no longer has.
 
 ## Interface
 
@@ -517,32 +517,21 @@ async function dumpSingleDatabase(dbName: string, outputPath: string, config: Mo
 
 ## SQLite Adapter
 
-SQLite is unique-it's just a file copy:
+A SQLite connection lists its files under a name each in `databases`, like the aliases of Firebird. A connection of an earlier version, or of an API client, holds a single `path` instead, whose database is called like its file. Both forms go through `sqlite/databases.ts`, so no other code reads `config.path`:
 
-```typescript
-async dump(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
+| Function | Answers |
+| :--- | :--- |
+| `sqliteDatabases(config)` | The databases with the file of each |
+| `sqlitePathOf(config, name)` | The file of one database. Throws for a name the connection does not have |
+| `sqliteTargetPath(config, target, original)` | The file a restore writes into: the one of that database, or a new one beside the original |
+| `sqlitePaths(config)` | Every path of the config, for the check against DBackup's own data |
+| `sqliteFilesProblem(config)` | What the schema cannot say, like a name or a file listed twice. `config-check.ts` asks it on save |
 
-  // Use .dump command for SQL output
-  const { stdout } = await execAsync(
-    `sqlite3 "${validated.path}" .dump`
-  );
+`dumpOne()` runs `.backup` and checks first that the file exists, since `sqlite3` creates one that does not.
 
-  await writeFile(destinationPath, stdout);
+`restoreOne()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It takes a copy with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database is copied as it is and replaced.
 
-  return {
-    success: true,
-    size: (await stat(destinationPath)).size,
-    logs: ["SQLite database dumped"],
-  };
-}
-
-// Alternative: Binary copy (faster, smaller)
-async dumpBinary(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
-  await copyFile(validated.path, destinationPath);
-}
-```
+On a connection that gives databases to customers, `customer-databases.ts` treats a restore target like one on Firebird: a file name counts as every database whose file is called like it, and a target that is no database of the connection asks the same confirmation.
 
 ## Redis Adapter
 

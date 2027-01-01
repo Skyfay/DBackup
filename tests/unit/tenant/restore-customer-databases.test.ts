@@ -205,12 +205,12 @@ describe("the databases of customers on a Firebird server, whose restore target 
         // A link or a mount to acme.fdb, which no comparison of paths finds.
         const target = "/srv/firebird-link/acme.fdb";
         const api = { storageConfigId: "nas", file: "nightly/fb.tar", targetSourceId: "shared-firebird", databaseMapping: [{ originalName: "fb_acme", targetName: target, selected: true }] };
-        await expect(asHome(() => assertCustomerDatabasesConfirmed(api))).rejects.toThrow(/writes into \/srv\/firebird-link\/acme\.fdb, which is no saved database of this Firebird server\..*Confirm overwriting to restore\./);
+        await expect(asHome(() => assertCustomerDatabasesConfirmed(api))).rejects.toThrow(/writes into \/srv\/firebird-link\/acme\.fdb, which is no saved database of this connection\..*Confirm overwriting to restore\./);
         // Confirmed, it goes through, and names no customer, since none holds the path by an alias.
         await expect(asHome(() => assertCustomerDatabasesConfirmed({ ...api, overwriteCustomerDatabases: true }))).resolves.toEqual([]);
 
         // At the write the request has to carry the confirmation too.
-        await expect(asHome(() => assertTargetsConfirmed({ ...api, confirmedCustomerDatabases: [] }, [target]))).rejects.toThrow(/no saved database of this Firebird server.*The request did not confirm it/);
+        await expect(asHome(() => assertTargetsConfirmed({ ...api, confirmedCustomerDatabases: [] }, [target]))).rejects.toThrow(/no saved database of this connection.*The request did not confirm it/);
         await expect(asHome(() => assertTargetsConfirmed({ ...api, overwriteCustomerDatabases: true, confirmedCustomerDatabases: [] }, [target]))).resolves.toBeUndefined();
     });
 
@@ -224,5 +224,38 @@ describe("the databases of customers on a Firebird server, whose restore target 
         await base.adapterConfig.update({ where: { id: "shared-firebird" }, data: { config: JSON.stringify({ host: "fb", databases: [...aliases, { name: "fb_free", path: "/firebird/data/free.fdb" }] }) } });
         await expect(asHome(() => assertCustomerDatabasesConfirmed(intoPath("shared-firebird", "fb_free")))).resolves.toEqual([]);
         await expect(asHome(() => assertCustomerDatabasesConfirmed(intoPath("shared-firebird", "/firebird/data/free.fdb")))).resolves.toEqual([]);
+    });
+});
+
+describe("the databases of customers on a SQLite connection, whose restore target is a file", () => {
+    const files = [{ name: "Acme", path: "/srv/apps/acme.db" }, { name: "intern.db", path: "/srv/apps/intern.db" }];
+    const into = (targetName: string, extra: Record<string, unknown> = {}) => ({
+        storageConfigId: "nas", file: "nightly/lite.tar", targetSourceId: "shared-sqlite",
+        databaseMapping: [{ originalName: "intern.db", targetName, selected: true }], ...extra,
+    });
+
+    beforeAll(async () => {
+        await base.adapterConfig.create({ data: { id: "shared-sqlite", name: "shared-sqlite", type: "database", adapterId: "sqlite", config: JSON.stringify({ mode: "local", databases: files }) } });
+        await base.databaseListCache.create({ data: { adapterConfigId: "shared-sqlite", databasesJson: JSON.stringify(files.map(({ name }) => ({ name }))) } });
+        await asHome(() => databaseAssignmentService.assign("shared-sqlite", [{ databaseName: "Acme", tenantId: "acme", validFrom: JAN }], "u-msp", JAN));
+        await asHome(() => databaseAssignmentService.addRule("shared-sqlite", { pattern: "glob_*", tenantId: "globex", validFrom: JAN }, JAN));
+    });
+
+    it("counts the file name of a customer's database as that database", async () => {
+        await expect(asHome(() => assertCustomerDatabasesConfirmed(into("Acme")))).rejects.toThrow(/customers hold now: Acme\./);
+        await expect(asHome(() => assertCustomerDatabasesConfirmed(into("acme.db")))).rejects.toThrow(/customers hold now: Acme\./);
+        await expect(asHome(() => assertCustomerDatabasesConfirmed(into("intern.db")))).resolves.toEqual([]);
+    });
+
+    it("asks the confirmation for a file the connection does not know, before and at the write", async () => {
+        await expect(asHome(() => assertCustomerDatabasesConfirmed(into("other.db")))).rejects.toThrow(/writes into other\.db, which is no saved database/);
+        await expect(asHome(() => assertTargetsConfirmed(into("other.db"), ["other.db"]))).rejects.toThrow(/The request did not confirm it/);
+        await expect(asHome(() => assertTargetsConfirmed(into("other.db", { overwriteCustomerDatabases: true }), ["other.db"]))).resolves.toBeUndefined();
+    });
+
+    it("lets a customer restore only into a file of the connection, also under a rule that gives them the name", async () => {
+        const shared = (tenantId: string, databaseName: string) => into(databaseName, { shared: { tenantId, databaseName } });
+        await expect(asHome(() => assertTargetsConfirmed(shared("acme", "Acme"), ["Acme"]))).resolves.toBeUndefined();
+        await expect(asHome(() => assertTargetsConfirmed(shared("globex", "glob_new"), ["glob_new"]))).rejects.toThrow(/no longer on the server/);
     });
 });

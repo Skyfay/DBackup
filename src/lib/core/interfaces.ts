@@ -139,7 +139,7 @@ export interface DatabaseInfo {
     sizeInBytes?: number;
     /** Number of tables/collections in the database. Undefined if not available. */
     tableCount?: number;
-    /** Firebird only: filesystem path for this alias, used to prefill the restore target field. */
+    /** Firebird and SQLite only: the file of this database, which the restore page shows or fills in. */
     path?: string;
 }
 

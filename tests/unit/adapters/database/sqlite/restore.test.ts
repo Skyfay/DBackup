@@ -8,7 +8,7 @@ const baseConfig = { mode: "local", path: "/data/app.sqlite" };
 
 /** The sqlite3 dot command a recorded call issued, if any. */
 function dotCommandOf(argv: string[]): string | undefined {
-    return argv.find(a => a.startsWith("."));
+    return argv.find(a => /^\.(backup|restore) /.test(a));
 }
 
 function restoreHost(kind: HostKind, opts: { files?: Record<string, number>; code?: number; stderr?: string } = {}): FakeHost {
@@ -32,40 +32,86 @@ describe.each<HostKind>(["direct", "ssh"])("SQLite restore over a %s host", (kin
         const result = await restore(baseConfig as never, "/tmp/in.sqlite", host);
 
         expect(result.success).toBe(true);
-        const restoreCall = host.calls.exec.find(a => dotCommandOf(a)?.startsWith(".restore"))!;
-        expect(restoreCall[1]).toBe("/data/app.sqlite");
+        const restoreCall = host.calls.exec.find(a => a.at(-1)?.startsWith(".restore"))!;
+        expect(restoreCall).toContain("/data/app.sqlite");
     });
 
-    it("moves an existing database aside before replacing it", async () => {
+    it("lets sqlite3 copy an existing database and writes into the file an app may have open", async () => {
         const host = restoreHost(kind, { files: { "/data/app.sqlite": 4096 } });
         await restore(baseConfig as never, "/tmp/in.sqlite", host);
 
-        const copy = host.calls.exec.find(a => a[0] === "cp")!;
-        expect(copy[1]).toBe("/data/app.sqlite");
-        expect(copy[2]).toMatch(/^\/data\/app\.sqlite\.bak-\d+$/);
-        expect(host.calls.exec.some(a => a[0] === "rm")).toBe(true);
+        const commands = host.calls.exec.map(dotCommandOf);
+        expect(host.calls.exec[0]).toContain("/data/app.sqlite");
+        expect(host.calls.exec.map((argv) => argv.at(-1))).toEqual([
+            expect.stringMatching(/^\.backup \/data\/app\.sqlite\.bak-\d+$/),
+            expect.stringMatching(/^\.restore /),
+        ]);
+        expect(commands).toHaveLength(2);
+        // The file is never deleted under the app.
+        expect(host.calls.exec.some((argv) => argv[0] === "rm")).toBe(false);
+    });
+
+    it("replaces an existing file that is no database, and keeps a copy of it", async () => {
+        const host = createFakeHost({
+            kind,
+            files: { "/data/app.sqlite": 4096 },
+            onExec: (argv) => (argv.at(-1)?.startsWith(".backup") ? { code: 1, stderr: "Error: file is not a database" } : { code: 0 }),
+        });
+        const result = await restore(baseConfig as never, "/tmp/in.sqlite", host);
+
+        expect(result.success).toBe(true);
+        expect(host.calls.exec.find((argv) => argv[0] === "cp")?.[2]).toMatch(/^\/data\/app\.sqlite\.bak-\d+$/);
+        expect(host.calls.exec.find((argv) => argv[0] === "rm")).toEqual(["rm", "-f", "/data/app.sqlite", "/data/app.sqlite-wal", "/data/app.sqlite-shm", "/data/app.sqlite-journal"]);
+    });
+
+    it("leaves WAL mode when the page size of the backup differs, then restores", async () => {
+        let attempts = 0;
+        const host = createFakeHost({
+            kind,
+            files: { "/data/app.sqlite": 4096 },
+            onExec: (argv) => (argv.at(-1)?.startsWith(".restore") && attempts++ === 0 ? { code: 1, stderr: "Error: attempt to write a readonly database" } : { code: 0 }),
+        });
+        const result = await restore(baseConfig as never, "/tmp/in.sqlite", host);
+
+        expect(result.success).toBe(true);
+        expect(host.calls.exec.map((argv) => argv.at(-1)).slice(-2)).toEqual(["PRAGMA journal_mode=DELETE;", expect.stringMatching(/^\.restore /)]);
+    });
+
+    it("asks to stop the app when the page size differs and the database is open", async () => {
+        const host = createFakeHost({
+            kind,
+            files: { "/data/app.sqlite": 4096 },
+            onExec: (argv) => {
+                if (argv.at(-1)?.startsWith(".restore")) return { code: 1, stderr: "Error: attempt to write a readonly database" };
+                return argv.at(-1)?.startsWith("PRAGMA") ? { code: 5, stderr: "Error: database is locked" } : { code: 0 };
+            },
+        });
+        const result = await restore(baseConfig as never, "/tmp/in.sqlite", host);
+
+        expect(result.success).toBe(false);
+        expect(result.error).toMatch(/Stop the app/);
     });
 
     it("skips the safety copy when there is nothing to replace", async () => {
         const host = restoreHost(kind);
         await restore(baseConfig as never, "/tmp/in.sqlite", host);
 
-        expect(host.calls.exec.some(a => a[0] === "cp")).toBe(false);
+        expect(host.calls.exec.some(a => a.at(-1)?.startsWith(".backup"))).toBe(false);
     });
 
-    it("stops when the existing database cannot be moved aside", async () => {
+    it("stops when the existing database cannot be copied", async () => {
         const host = createFakeHost({
             kind,
             files: { "/data/app.sqlite": 4096 },
-            onExec: (argv) => argv[0] === "cp" ? { code: 1, stderr: "permission denied" } : { code: 0 },
+            onExec: (argv) => argv.at(-1)?.startsWith(".backup") ? { code: 1, stderr: "permission denied" } : { code: 0 },
         });
 
         const result = await restore(baseConfig as never, "/tmp/in.sqlite", host);
 
         expect(result.success).toBe(false);
         expect(result.error).toContain("permission denied");
-        // The original must still be there: nothing was removed.
-        expect(host.calls.exec.some(a => a[0] === "rm")).toBe(false);
+        // The original must still be there: nothing was written.
+        expect(host.calls.exec).toHaveLength(1);
     });
 
     it("fails when sqlite3 exits non-zero", async () => {

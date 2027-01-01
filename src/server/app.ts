@@ -27,8 +27,9 @@ const LONGEST_ADDRESS = 64 * 1024;
 export interface ServerApp {
     handle: (req: IncomingMessage, res: ServerResponse) => void;
     close: () => Promise<void>;
-    /** The Fastify app itself, for the tests. */
+    /** The Fastify app itself and every route it has, for the tests. */
     fastify: FastifyInstance;
+    routes: { method: string; url: string }[];
 }
 
 export async function createServerApp(next: NextHandler): Promise<ServerApp> {
@@ -43,6 +44,10 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
         },
     });
 
+    const routes: ServerApp["routes"] = [];
+    app.addHook("onRoute", ({ method, url }) => {
+        for (const one of [method].flat()) routes.push({ method: one, url });
+    });
     app.addHook("onRequest", securityHeaders);
     app.addHook("onRequest", bodyLimit);
     app.addHook("onRequest", gate);
@@ -54,15 +59,15 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
         return reply.code(status).send({ success: false, error: status >= 500 ? "Internal Server Error" : "Bad Request" });
     });
 
-    app.register(async (routes) => {
-        addRequestScope(routes);
-        healthRoute(routes);
-        authRoutes(routes);
+    app.register(async (scope) => {
+        addRequestScope(scope);
+        healthRoute(scope);
+        authRoutes(scope);
     });
     registerNext(app, next);
 
     await app.ready();
-    return { handle: handle!, close: () => app.close(), fastify: app };
+    return { handle: handle!, close: () => app.close(), fastify: app, routes };
 }
 
 /** What DBackup does once when its process starts, see `src/lib/server/startup.ts`. */

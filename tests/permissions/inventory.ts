@@ -1,7 +1,8 @@
 /**
- * Every entry point of the app, found in the source: the handlers of `src/app/api` and the Server
- * Actions of `src/app/actions`. `hiddenForms` finds what is written in a way this search does not
- * read, so nothing slips past it.
+ * Every entry point of the app, found in the source: the handlers of `src/app/api`, the routes of
+ * `src/server/routes` and the Server Actions of `src/app/actions`. `hiddenForms` finds what is
+ * written in a way this search does not read, and `completeness.test.ts` compares the routes of the
+ * server with those it really has, so nothing slips past it.
  */
 import { readFileSync, readdirSync } from "fs";
 import path from "path";
@@ -10,6 +11,7 @@ import ts from "typescript";
 export const SRC = path.resolve(__dirname, "../../src");
 const API = "app/api";
 const ACTIONS = "app/actions";
+const SERVER_ROUTES = "server/routes";
 const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
 export interface EntryPoint {
@@ -22,6 +24,8 @@ export interface EntryPoint {
     name: string;
     /** The path of a route like `jobs/[id]`, empty for an action. */
     route: string;
+    /** A route of `src/server`, which only the server itself can answer. */
+    onServer?: true;
 }
 
 /** The files of the app with their text, by their path inside `src`. */
@@ -56,6 +60,45 @@ function exportedNames(source: ts.SourceFile): string[] {
     });
 }
 
+/** The address of a route of Fastify as the folders of `src/app/api` write it, so a route that moves keeps its row. */
+export const routePath = (url: string) => url.replace(/^\/api\//, "").replace(/:(\w+)/g, "[$1]").replace(/\*$/, "[...all]");
+
+export interface ServerRoute {
+    method: string;
+    /** As Fastify takes it, like `/api/jobs/:id`. */
+    url: string;
+    /** The call that registers it. */
+    node: ts.CallExpression;
+}
+
+/** The text of a string, or of every string in a list. */
+function textsOf(node: ts.Expression | undefined): string[] {
+    if (!node) return [];
+    if (ts.isStringLiteralLike(node)) return [node.text];
+    return ts.isArrayLiteralExpression(node) ? node.elements.flatMap((element) => textsOf(element)) : [];
+}
+
+/** The routes a file registers with `app.get("/api/...", ...)` or `app.route({ method, url, ... })`. */
+export function serverRoutes(source: ts.SourceFile): ServerRoute[] {
+    const found: ServerRoute[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+            const called = node.expression.name.text;
+            const first = node.arguments[0];
+            if (called === "route" && first && ts.isObjectLiteralExpression(first)) {
+                const option = (name: string) => textsOf(first.properties.filter(ts.isPropertyAssignment).find((property) => property.name.getText(source) === name)?.initializer);
+                for (const url of option("url")) for (const method of option("method")) found.push({ method, url, node });
+            } else if (HTTP_METHODS.includes(called.toUpperCase())) {
+                for (const url of textsOf(first)) if (url.startsWith("/")) found.push({ method: called.toUpperCase(), url, node });
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+}
+
+export const isServerRouteFile = (file: string) => file.startsWith(`${SERVER_ROUTES}/`);
 const isRouteFile = (file: string) => file.startsWith(`${API}/`) && file.endsWith("/route.ts");
 const isActionFile = (file: string) => file.startsWith(`${ACTIONS}/`);
 
@@ -66,6 +109,11 @@ export function entryPoints(sources: Sources): EntryPoint[] {
             const route = path.posix.relative(API, path.posix.dirname(file));
             for (const name of exportedNames(parse(file, code))) {
                 if (HTTP_METHODS.includes(name)) found.push({ key: `${name} /api/${route}`, kind: "route", file, name, route });
+            }
+        } else if (isServerRouteFile(file)) {
+            for (const { method, url } of serverRoutes(parse(file, code))) {
+                const route = routePath(url);
+                found.push({ key: `${method} /api/${route}`, kind: "route", file, name: method, route, onServer: true });
             }
         } else if (isActionFile(file)) {
             for (const name of exportedNames(parse(file, code))) {

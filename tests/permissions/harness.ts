@@ -17,6 +17,7 @@ import { EVERY_PERMISSION, PLATFORM_PERMISSIONS, isPlatformOnly } from "@/lib/au
 import { CHILD_MODELS, TENANT_MODELS } from "@/lib/tenant/prisma-scope";
 import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } from "../unit/tenant/tenant-sweep";
 import { seedExtras } from "./extras";
+import type { ServerApp } from "@/server/app";
 import type { EntryPoint } from "./inventory";
 import type { ActionInput, Input, RouteInput, Who } from "./inputs/types";
 
@@ -102,6 +103,23 @@ function closeNetwork(app: ProbeApp): () => void {
     return () => { connect.mockRestore(); lookup.mockRestore(); lookupPromise.mockRestore(); };
 }
 
+let server: Promise<ServerApp> | undefined;
+
+/** Sends a request through the whole server, its hooks included, as the routes of `src/server` get it. */
+async function throughServer(request: Request): Promise<Response> {
+    server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); }));
+    // Every call comes from the same address, which the limits would stop after a few.
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for("dbackup.rateLimiters")];
+    const { pathname, search } = new URL(request.url);
+    const answer = await (await server).fastify.inject({
+        method: request.method as "GET",
+        url: pathname + search,
+        headers: Object.fromEntries(request.headers),
+        ...(request.body ? { payload: Buffer.from(await request.arrayBuffer()) } : {}),
+    });
+    return new Response([204, 304].includes(answer.statusCode) ? null : answer.body, { status: answer.statusCode });
+}
+
 /** The request a route gets, with the login of the caller. */
 function requestOf(entry: EntryPoint, input: RouteInput, login: Headers, who: Who): NextRequest {
     const params = input.params ?? {};
@@ -139,7 +157,7 @@ async function within<T>(work: Promise<T>): Promise<T> {
 }
 
 async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Pick<Answer, "status" | "ok" | "text">> {
-    const loaded = (await import(path.join(__dirname, "../../src", entry.file))) as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    const loaded = (entry.onServer ? {} : await import(path.join(__dirname, "../../src", entry.file))) as Record<string, (...args: unknown[]) => Promise<unknown>>;
     const target = loaded[entry.name];
     try {
         if (entry.kind === "action") {
@@ -147,7 +165,8 @@ async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): P
             return { status: 200, ok: saysOk(result), text: asText(result) };
         }
         const { params = {} } = input as RouteInput;
-        const response = (await within(target(requestOf(entry, input as RouteInput, login, who), { params: Promise.resolve(params) }))) as Response;
+        const request = requestOf(entry, input as RouteInput, login, who);
+        const response = (await within(entry.onServer ? throughServer(request) : target(request, { params: Promise.resolve(params) }))) as Response;
         const text = await within(response.text());
         let json: unknown;
         try { json = JSON.parse(text); } catch { json = null; }

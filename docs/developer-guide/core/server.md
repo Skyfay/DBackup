@@ -33,6 +33,7 @@ A body is cut off with 413 once 11 MB of it were read, a megabyte above the larg
 
 ## Adding a Route
 
+- Register it in `src/server/routes`, with its method and address written out. It has a row in the permission matrix under the name it would have in Next.js, see `tests/CLAUDE.md`, so one that moves keeps its row.
 - Check the permission first, as in a route of Next.js. `getAuthContext`, `requestHeaders()` and the tenant filter work inside a handler, since `request-scope.ts` runs it with the headers of its request.
 - A handler may return an object, or a standard `Response`.
 - A route that reads the body itself goes into a scope with `leaveBodyUnread` and takes `webRequest(request)`.

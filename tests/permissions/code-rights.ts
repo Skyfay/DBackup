@@ -6,10 +6,10 @@
 import path from "path";
 import ts from "typescript";
 import { PERMISSIONS } from "@/lib/auth/permissions";
-import { parse, type EntryPoint, type Sources } from "./inventory";
+import { isServerRouteFile, parse, routePath, serverRoutes, type EntryPoint, type Sources } from "./inventory";
 
 /** Where guards live. An import from anywhere else is followed only to a constant that names rights. */
-const GUARDS = /^lib\/(auth|server)\//;
+const GUARDS = /^(lib\/(auth|server)|server)\//;
 /** They name every right there is, to list or to store them, which decides nothing for one caller. */
 const LISTS = new Set(["lib/auth/permissions.ts", "lib/auth/owner-permissions.ts", "lib/auth/access-control.ts"]);
 /** The sign-in library, whose hooks judge its own endpoints and no entry point that reads a session. */
@@ -68,14 +68,14 @@ function rightOf(node: ts.PropertyAccessExpression): string | undefined {
 const isMember = (node: ts.Identifier) => (ts.isPropertyAccessExpression(node.parent) || ts.isPropertyAssignment(node.parent)) && node.parent.name === node;
 
 /** Makes a search over these sources, which reads every file once. */
-export function codeRights(sources: Sources): (entry: Pick<EntryPoint, "file" | "name">) => string[] {
+export function codeRights(sources: Sources): (entry: Pick<EntryPoint, "file" | "name" | "route">) => string[] {
     const modules = new Map<string, Module>();
     const moduleOf = (file: string) => {
         if (!modules.has(file)) modules.set(file, read(sources, file));
         return modules.get(file) as Module;
     };
 
-    return ({ file: start, name }) => {
+    return ({ file: start, name, route }) => {
         const rights = new Set<string>();
         const seen = new Set<Declaration>();
         const follow = (file: string, called: string) => {
@@ -98,7 +98,13 @@ export function codeRights(sources: Sources): (entry: Pick<EntryPoint, "file" | 
             };
             walk(declaration.node);
         };
-        follow(start, name);
+        if (isServerRouteFile(start)) {
+            for (const { method, url, node } of serverRoutes(parse(start, sources.get(start) ?? ""))) {
+                if (method === name && routePath(url) === route) visit({ node, file: start, isConstant: false });
+            }
+        } else {
+            follow(start, name);
+        }
         return [...rights].sort();
     };
 }

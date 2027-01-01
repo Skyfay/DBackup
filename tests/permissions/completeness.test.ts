@@ -3,12 +3,17 @@
  * The matrix against the source: every API route and every Server Action has its row, no row
  * outlives its entry point, and nothing is written in a form the search would miss.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createServerApp } from "@/server/app";
+import { NEXT_ROUTES_UNDER_AUTH } from "@/server/next-scope";
 import { INPUTS } from "./inputs";
 import { isInput } from "./inputs/types";
-import { entryPoints, hiddenForms, readSources, type Sources } from "./inventory";
+import { entryPoints, hiddenForms, readSources, routePath, type Sources } from "./inventory";
 import { MATRIX } from "./matrix";
 import { rowsOf } from "./matrix/types";
+
+vi.mock("@/lib/auth", () => ({ auth: {} }));
+vi.mock("@/lib/prisma", () => ({ default: {} }));
 
 const sources = readSources();
 const keys = entryPoints(sources).map((entry) => entry.key);
@@ -46,6 +51,17 @@ describe("the permission matrix and the app", () => {
     it("finds every route and action, none is written in a form it does not read", () => {
         expect(hiddenForms(sources)).toEqual([]);
     });
+
+    it("finds every route the server really has", async () => {
+        const { routes, close } = await createServerApp(async () => undefined);
+        await close();
+        const handedOn = new Set([...NEXT_ROUTES_UNDER_AUTH, "/*"]);
+        const gets = new Set(routes.filter(({ method }) => method === "GET").map(({ url }) => url));
+        // Fastify answers a HEAD beside every GET, with the same handler.
+        const own = routes.filter(({ method, url }) => !handedOn.has(url) && !(method === "HEAD" && gets.has(url)));
+        const found = entryPoints(sources).filter(({ onServer }) => onServer).map(({ key }) => key);
+        expect(own.map(({ method, url }) => `${method} /api/${routePath(url)}`).sort(), "register a route in src/server/routes, with its method and address written out").toEqual(found.sort());
+    });
 });
 
 describe("the search for entry points", () => {
@@ -55,6 +71,11 @@ describe("the search for entry points", () => {
         expect(entryPoints(of("app/api/probe/[id]/route.ts", "export async function GET() {}\nexport const POST = withAuth(async () => {});\nexport const dynamic = 'force-dynamic';")).map(({ key }) => key))
             .toEqual(["GET /api/probe/[id]", "POST /api/probe/[id]"]);
         expect(entryPoints(of("app/actions/probe.ts", `"use server";\nexport async function save() {}\nasync function helper() {}`)).map(({ key }) => key)).toEqual(["probe.ts save"]);
+    });
+
+    it("reads the routes of the server under the name they would have in Next.js", () => {
+        expect(entryPoints(of("server/routes/probe.ts", `app.get<Query>("/api/probe/:id", read);\napp.route({ method: ["PUT", "DELETE"], url: "/api/probe/*", handler });\nheaders.get("x-probe");`)).map(({ key }) => key))
+            .toEqual(["DELETE /api/probe/[...all]", "GET /api/probe/[id]", "PUT /api/probe/[...all]"]);
     });
 
     it.each([

@@ -4,8 +4,15 @@ import { runAsSystem } from "@/lib/tenant/context";
 
 const log = logger.child({ module: "Shutdown" });
 
-/** Whether a shutdown has been requested */
-let isShuttingDown = false;
+/**
+ * On globalThis, since a build loads this module once per bundle. The handlers of the signals run
+ * in another instance than the queue of a run started by hand, which must start no further run,
+ * and the custom server reads `registered` to leave the end of the process to this module.
+ * server/stop-on-signal.ts keeps the same name.
+ */
+const STATE_KEY = Symbol.for("dbackup.shutdown");
+const store = globalThis as typeof globalThis & { [STATE_KEY]?: { registered: boolean; requested: boolean } };
+const state = (store[STATE_KEY] ??= { registered: false, requested: false });
 
 /** Poll interval for checking running executions */
 const POLL_INTERVAL_MS = 2000;
@@ -52,7 +59,7 @@ async function abortRunningExecutions(): Promise<void> {
  * Can be checked by the queue manager to skip starting new jobs.
  */
 export function isShutdownRequested(): boolean {
-    return isShuttingDown;
+    return state.requested;
 }
 
 /**
@@ -62,7 +69,7 @@ export function isShutdownRequested(): boolean {
  * Shutdown sequence:
  * 1. Set shutdown flag (prevents new jobs from starting)
  * 2. Stop scheduler (no new cron triggers)
- * 3. Wait indefinitely for running executions to finish
+ * 3. Wait for running executions to finish, up to `SHUTDOWN_GRACE_MS`, then cancel them
  * 4. Cancel any pending executions (they won't be picked up)
  * 5. Disconnect database
  * 6. Exit process
@@ -71,12 +78,12 @@ export function isShutdownRequested(): boolean {
  */
 export function registerShutdownHandlers(): void {
     const handler = (signal: string) => {
-        if (isShuttingDown) {
+        if (state.requested) {
             log.warn("Forced shutdown - second signal received", { signal });
             process.exit(1);
         }
 
-        isShuttingDown = true;
+        state.requested = true;
         log.info(`Received ${signal} - starting graceful shutdown...`);
 
         // A signal arrives outside the scope the listeners were registered in, and the runs of
@@ -92,6 +99,7 @@ export function registerShutdownHandlers(): void {
 
     process.on("SIGTERM", () => handler("SIGTERM"));
     process.on("SIGINT", () => handler("SIGINT"));
+    state.registered = true;
 
     log.info("Graceful shutdown handlers registered");
 }

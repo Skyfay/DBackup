@@ -6,10 +6,14 @@
  * other tests of the tenants check one feature each, this one keeps a new route from slipping
  * past them. server-action-sweep.test.ts does the same for the Server Actions.
  */
-import { readFileSync, readdirSync } from "fs";
+import { readFileSync } from "fs";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import type { ServerApp } from "@/server/app";
+import { entryPoints, readSources, type EntryPoint } from "../../permissions/inventory";
+import { inject } from "../server/serve-routes";
+import { freshLimiters } from "../server/server-app";
 import { ACTORS, ALL_IDS, G, MARK, POISON, expectBoundaryKept, holdsRecords, openSweepDatabase, rowsOf, type SweepApp, type SweepDatabase } from "./tenant-sweep";
 
 const app: SweepApp = vi.hoisted(() => ({
@@ -61,8 +65,7 @@ vi.mock("child_process", async (importOriginal) => {
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn(async () => undefined) } }));
 vi.mock("@/lib/execution/queue-manager", () => ({ processQueue: vi.fn(async () => undefined) }));
 
-const API = path.resolve(__dirname, "../../../src/app/api");
-const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+const SRC = path.resolve(__dirname, "../../../src");
 
 /**
  * The routes that never reach the data of a tenant, each with why. They are left out of the sweep.
@@ -73,19 +76,24 @@ const NOT_OF_A_TENANT: Record<string, string> = {
 
 let db: SweepDatabase;
 
-/** The handlers of a route file, with the path of the route like `jobs/[id]/runs`. */
-function routes() {
-    const found: { route: string; file: string }[] = [];
-    const walk = (dir: string) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) walk(full);
-            else if (entry.name === "route.ts") found.push({ route: path.relative(API, dir).split(path.sep).join("/"), file: full });
-        }
+/** Every route, those of Next.js and those of the server, as the permission matrix finds them. */
+const routes = entryPoints(readSources()).filter((entry) => entry.kind === "route");
+
+type Handler = (request: NextRequest, props: { params: Promise<object> }) => Promise<Response>;
+
+/** What answers a route: its handler in Next.js, or the whole server. */
+async function handlerOf({ file, name, onServer }: EntryPoint): Promise<Handler> {
+    if (!onServer) return ((await import(path.join(SRC, file))) as Record<string, Handler>)[name];
+    const { fastify } = await server();
+    return async (request) => {
+        freshLimiters();
+        const { pathname, search } = new URL(request.url);
+        const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
+        return inject(fastify, name, pathname + search, { body, headers: Object.fromEntries(request.headers) });
     };
-    walk(API);
-    return found.sort((a, b) => a.route.localeCompare(b.route));
 }
+let opened: Promise<ServerApp> | undefined;
+const server = () => (opened ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); })));
 
 /**
  * The ids of the other tenant a route is tried with, by the first part of its path. A route not
@@ -128,8 +136,8 @@ function paramsOf(route: string): Record<string, string | string[]>[] {
  * The fields the request names records by. A route that works with a saved login gets a second
  * pass with the OAuth login of the other tenant, since a login of the wrong type stops early.
  */
-function poisonsOf(file: string): Record<string, unknown>[] {
-    if (!/credential/i.test(readFileSync(file, "utf8"))) return [POISON];
+function poisonsOf({ file }: EntryPoint): Record<string, unknown>[] {
+    if (!/credential/i.test(readFileSync(path.join(SRC, file), "utf8"))) return [POISON];
     const oauth = Object.fromEntries(Object.keys(POISON).filter((key) => /credential/i.test(key)).map((key) => [key, G.oauth]));
     return [POISON, { ...POISON, ...oauth }];
 }
@@ -146,7 +154,7 @@ function requestFor(method: string, route: string, params: Record<string, string
 }
 
 /** The answer of one call as text, with a call that throws or hangs reported as such. */
-async function call(handler: (...args: unknown[]) => Promise<Response>, request: NextRequest, params: object) {
+async function call(handler: Handler, request: NextRequest, params: object) {
     const timeout = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("no answer within 10 s")), 10_000));
     try {
         const response = await Promise.race([handler(request, { params: Promise.resolve(params) }), timeout]);
@@ -173,24 +181,21 @@ describe("every API route", () => {
         const broken: string[] = [];
 
         const statuses = new Map<number, number>();
-        for (const { route, file } of routes()) {
+        for (const entry of routes) {
+            const { route, name: method } = entry;
             if (route in NOT_OF_A_TENANT) continue;
-            const handlers = (await import(file)) as Partial<Record<(typeof METHODS)[number], (...args: unknown[]) => Promise<Response>>>;
-            for (const method of METHODS) {
-                const handler = handlers[method];
-                if (typeof handler !== "function") continue;
-                for (const params of paramsOf(route)) for (const [pass, poison] of poisonsOf(file).entries()) {
-                    db.actAs(actor);
-                    const label = `${method} /api/${route} ${JSON.stringify(params)}${pass > 0 ? " (OAuth login)" : ""}`;
-                    const { status, text } = await call(handler, requestFor(method, route, params, poison), params);
-                    if (text.includes(MARK)) leaks.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
-                    // A route that names a record of the other tenant in its path never hands one out.
-                    if (Object.keys(params).length > 0 && status >= 200 && status < 300 && !(route in NOT_OF_A_TENANT) && holdsRecords(text)) {
-                        answered.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
-                    }
-                    statuses.set(status, (statuses.get(status) ?? 0) + 1);
-                    if (status === -1) broken.push(`${label}: ${text}`);
+            const handler = await handlerOf(entry);
+            for (const params of paramsOf(route)) for (const [pass, poison] of poisonsOf(entry).entries()) {
+                db.actAs(actor);
+                const label = `${method} /api/${route} ${JSON.stringify(params)}${pass > 0 ? " (OAuth login)" : ""}`;
+                const { status, text } = await call(handler, requestFor(method, route, params, poison), params);
+                if (text.includes(MARK)) leaks.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
+                // A route that names a record of the other tenant in its path never hands one out.
+                if (Object.keys(params).length > 0 && status >= 200 && status < 300 && holdsRecords(text)) {
+                    answered.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
                 }
+                statuses.set(status, (statuses.get(status) ?? 0) + 1);
+                if (status === -1) broken.push(`${label}: ${text}`);
             }
         }
 

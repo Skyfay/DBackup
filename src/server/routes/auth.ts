@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 
 import { auth } from "@/lib/auth";
 import { withSsoFetchReach } from "@/lib/auth/sso-fetch-reach";
-import { leaveBodyUnread, webRequest } from "../web";
+import { webRequest } from "../web";
 
 /**
  * The endpoints of better-auth, public on purpose: sign-in, sign-up, sign-out, the second factor,
@@ -14,17 +14,13 @@ import { leaveBodyUnread, webRequest } from "../web";
  * the audit log.
  */
 export function authRoutes(app: FastifyInstance): void {
-    app.register(async (scope) => {
-        // better-auth reads the body itself.
-        leaveBodyUnread(scope);
-        scope.route({
-            method: ["GET", "POST"],
-            url: "/api/auth/*",
-            handler: async (request) => {
-                const sent = webRequest(request);
-                // The fetches of a sign-in through a provider keep to the reach of its tenant, see `sso-fetch-reach.ts`.
-                return withSsoFetchReach(sent, () => auth.handler(sent));
-            },
-        });
+    app.route({
+        method: ["GET", "POST"],
+        url: "/api/auth/*",
+        handler: async (request) => {
+            const sent = webRequest(request);
+            // The fetches of a sign-in through a provider keep to the reach of its tenant, see `sso-fetch-reach.ts`.
+            return withSsoFetchReach(sent, () => auth.handler(sent));
+        },
     });
 }

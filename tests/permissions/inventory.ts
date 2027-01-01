@@ -78,18 +78,21 @@ function textsOf(node: ts.Expression | undefined): string[] {
     return ts.isArrayLiteralExpression(node) ? node.elements.flatMap((element) => textsOf(element)) : [];
 }
 
-/** The routes a file registers with `app.get("/api/...", ...)` or `app.route({ method, url, ... })`. */
+/** The routes a file registers with `apiRoute(app, { method, url, ... })`, `app.route({ ... })` or `app.get("/api/...", ...)`. */
 export function serverRoutes(source: ts.SourceFile): ServerRoute[] {
     const found: ServerRoute[] = [];
+    const withOptions = (node: ts.CallExpression, options: ts.Expression | undefined) => {
+        if (!options || !ts.isObjectLiteralExpression(options)) return;
+        const option = (name: string) => textsOf(options.properties.filter(ts.isPropertyAssignment).find((property) => property.name.getText(source) === name)?.initializer);
+        for (const url of option("url")) for (const method of option("method")) found.push({ method, url, node });
+    };
     const visit = (node: ts.Node): void => {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "apiRoute") withOptions(node, node.arguments[1]);
         if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
             const called = node.expression.name.text;
-            const first = node.arguments[0];
-            if (called === "route" && first && ts.isObjectLiteralExpression(first)) {
-                const option = (name: string) => textsOf(first.properties.filter(ts.isPropertyAssignment).find((property) => property.name.getText(source) === name)?.initializer);
-                for (const url of option("url")) for (const method of option("method")) found.push({ method, url, node });
-            } else if (HTTP_METHODS.includes(called.toUpperCase())) {
-                for (const url of textsOf(first)) if (url.startsWith("/")) found.push({ method: called.toUpperCase(), url, node });
+            if (called === "route") withOptions(node, node.arguments[0]);
+            else if (HTTP_METHODS.includes(called.toUpperCase())) {
+                for (const url of textsOf(node.arguments[0])) if (url.startsWith("/")) found.push({ method: called.toUpperCase(), url, node });
             }
         }
         ts.forEachChild(node, visit);

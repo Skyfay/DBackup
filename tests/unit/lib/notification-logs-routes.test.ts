@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -34,15 +33,17 @@ vi.mock("@/services/notifications/notification-log-service", () => ({
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { shapeOf: (...args: unknown[]) => mocks.shapeOf(...args) } }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 
-import { GET as list } from "@/app/api/notification-logs/route";
-import { GET as single } from "@/app/api/notification-logs/[id]/route";
+import { notificationLogRoutes } from "@/server/routes/notification-logs";
+import { serveRoutes } from "../server/serve-routes";
+
+const send = serveRoutes(notificationLogRoutes);
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
-const callList = (query = "") => list(new NextRequest(`http://localhost/api/notification-logs${query}`));
+const callList = (query = "") => send("GET", `/api/notification-logs${query}`);
 const asPlatformAdmin = (allTenants: boolean) => mocks.getAuthContext.mockResolvedValue({
     userId: "u1", permissions: [PERMISSIONS.HISTORY.READ], isPlatformAdmin: true, tenantId: allTenants ? null : "acme", allTenants,
 });
-const callSingle = () => single(new NextRequest("http://localhost/api/notification-logs/n1"), { params: Promise.resolve({ id: "n1" }) });
+const callSingle = () => send("GET", "/api/notification-logs/n1");
 
 describe("the notification log routes", () => {
     beforeEach(() => {

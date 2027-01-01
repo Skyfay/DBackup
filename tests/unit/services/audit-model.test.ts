@@ -8,7 +8,13 @@ vi.mock("@/services/system/data-retention-service", () => ({ getDataRetentionVal
 const { addressShownWhere, buildAuditWhere, whoWhere } = await import("@/services/audit/audit-query");
 const { actorOf, networkOf, newPlacesOf } = await import("@/services/audit/audit-rows");
 const { csvCell } = await import("@/services/audit/audit-export");
-const { parseAuditFilter } = await import("@/services/audit/audit-params");
+const { AuditFilterSchema, auditFilterOf } = await import("@/services/audit/audit-params");
+const { readQuery } = await import("@/lib/server/query");
+
+function parseAuditFilter(params: URLSearchParams) {
+    const query = readQuery(AuditFilterSchema, params);
+    return query && auditFilterOf(query);
+}
 
 const NOW = new Date("2026-09-29T12:00:00Z");
 const at = (iso: string) => new Date(iso);

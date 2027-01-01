@@ -16,6 +16,8 @@ import { ALL_TENANTS, HOME_TENANT_ID } from "@/lib/tenant/home";
 import { EVERY_PERMISSION, PLATFORM_PERMISSIONS, isPlatformOnly } from "@/lib/auth/owner-permissions";
 import { CHILD_MODELS, TENANT_MODELS } from "@/lib/tenant/prisma-scope";
 import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } from "../unit/tenant/tenant-sweep";
+import { inject } from "../unit/server/serve-routes";
+import { freshLimiters } from "../unit/server/server-app";
 import { seedExtras } from "./extras";
 import type { ServerApp } from "@/server/app";
 import type { EntryPoint } from "./inventory";
@@ -109,15 +111,10 @@ let server: Promise<ServerApp> | undefined;
 async function throughServer(request: Request): Promise<Response> {
     server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); }));
     // Every call comes from the same address, which the limits would stop after a few.
-    delete (globalThis as Record<symbol, unknown>)[Symbol.for("dbackup.rateLimiters")];
+    freshLimiters();
     const { pathname, search } = new URL(request.url);
-    const answer = await (await server).fastify.inject({
-        method: request.method as "GET",
-        url: pathname + search,
-        headers: Object.fromEntries(request.headers),
-        ...(request.body ? { payload: Buffer.from(await request.arrayBuffer()) } : {}),
-    });
-    return new Response([204, 304].includes(answer.statusCode) ? null : answer.body, { status: answer.statusCode });
+    const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
+    return inject((await server).fastify, request.method, pathname + search, { body, headers: Object.fromEntries(request.headers) });
 }
 
 /** The request a route gets, with the login of the caller. */

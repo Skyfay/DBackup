@@ -22,6 +22,7 @@ Services do not perform permission checks, that is the caller's job, and never i
 Every request passes the hooks of `src/server/hooks/` before a route or Next.js answers it, see [server.md](../docs/developer-guide/core/server.md). There is no `proxy.ts` and no `instrumentation.ts`.
 
 - A check by path uses `requestPath()`, never the raw address, which has many spellings.
+- A new route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in. The ones in `src/app/api` move there area by area.
 - A route of Fastify wins over one of `src/app/api`. A wildcard that covers routes still there names them, like `NEXT_ROUTES_UNDER_AUTH`.
 - Work at start goes into `startServer()`.
 

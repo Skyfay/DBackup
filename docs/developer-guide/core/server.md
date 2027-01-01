@@ -33,12 +33,28 @@ A body is cut off with 413 once 11 MB of it were read, a megabyte above the larg
 
 ## Adding a Route
 
-- Register it in `src/server/routes`, with its method and address written out. It has a row in the permission matrix under the name it would have in Next.js, see `tests/CLAUDE.md`, so one that moves keeps its row.
-- Check the permission first, as in a route of Next.js. `getAuthContext`, `requestHeaders()` and the tenant filter work inside a handler, since `request-scope.ts` runs it with the headers of its request.
-- A handler may return an object, or a standard `Response`.
-- A route that reads the body itself goes into a scope with `leaveBodyUnread` and takes `webRequest(request)`.
-- Answer a failure with a fixed sentence. What a handler throws is logged and answered with 500 without its message.
+Routes live in `src/server/routes`, a file per area, and are listed in `routes/index.ts`. Each is written with `apiRoute`:
+
+```typescript
+apiRoute(app, {
+    method: "GET",
+    url: "/api/audit/:id",
+    requires: PERMISSIONS.AUDIT.READ,
+    failure: "The entry could not be loaded",
+    handler: async ({ ctx, params }) => {
+        const data = await getAuditEntryDetails(params.id, await logViewOf(ctx));
+        return data ? Response.json({ success: true, data }) : refuse(404, "The entry is no longer in the audit log");
+    },
+});
+```
+
+- It says who gets in: `requires` with a right or a list of which any one is enough, `signedIn` with why no single right is asked for, or `open` with why it needs no login. Without one of them it does not compile. A right that depends on what is asked is checked in the handler with `checkPermissionWithContext(ctx, ...)`.
+- `query` and `body` are Zod schemas. A name of the query that takes a list may repeat. The body is read as JSON whatever content type it was sent with. What does not fit is answered with 400 and the sentence in `invalid`.
+- A request without a login gets 401, one without the right 403, and only then the query and the body are read.
+- What the handler throws is answered by `serviceRefusal` when it is a refusal written for the user. Anything else goes to the log, and the answer is 500 with the sentence in `failure`.
+- Write the method and the address out. The permission matrix finds the route by them and knows it under the name it would have in Next.js, see `tests/CLAUDE.md`, so one that moves keeps its row.
 - A route in Fastify wins over one in Next.js, a wildcard included. `tests/unit/server/app.test.ts` fails when one takes a route that still lives in `src/app/api`.
+- A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`.
 
 The lint guards for routes look at `src/server` as well: permissions, error details, the 401 answer, no Prisma client and no Next.js.
 

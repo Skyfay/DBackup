@@ -13,11 +13,9 @@ import { wrapError } from "@/lib/logging/errors";
 import { runAsSystem } from "@/lib/tenant/context";
 import { bodyLimit } from "./hooks/body-limit";
 import { gate } from "./hooks/gate";
-import { addRequestScope } from "./hooks/request-scope";
 import { securityHeaders } from "./hooks/security-headers";
 import { registerNext, type NextHandler } from "./next-scope";
-import { authRoutes } from "./routes/auth";
-import { healthRoute } from "./routes/health";
+import { serverRoutes } from "./routes";
 
 const log = logger.child({ module: "Server" });
 
@@ -59,11 +57,7 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
         return reply.code(status).send({ success: false, error: status >= 500 ? "Internal Server Error" : "Bad Request" });
     });
 
-    app.register(async (scope) => {
-        addRequestScope(scope);
-        healthRoute(scope);
-        authRoutes(scope);
-    });
+    serverRoutes(app);
     registerNext(app, next);
 
     await app.ready();

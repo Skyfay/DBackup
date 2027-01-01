@@ -3,8 +3,8 @@
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { Filter, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { createExcludePatternPreset, updateExcludePatternPreset } from "@/app/actions/templates";
-import { bulkDeleteExcludePatternPresets } from "@/app/actions/templates-bulk";
+import { createExcludePatternPreset, updateExcludePatternPreset } from "@/client/actions/templates";
+import { bulkDeleteExcludePatternPresets } from "@/client/actions/templates-bulk";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { ExcludePatternPresetDialog } from "@/components/settings/templates/exclude-pattern-preset-dialog";
 import type { BulkAction } from "@/components/ui/data-table";

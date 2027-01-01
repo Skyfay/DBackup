@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Globe, Loader2, Lock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { createPlatformGroup, updatePlatformGroup } from "@/app/actions/auth/platform-group";
+import { createPlatformGroup, updatePlatformGroup } from "@/client/actions/auth/platform-group";
 import { NameField } from "@/components/dashboard/groups/group-form-dialog";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogBackButton, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

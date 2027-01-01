@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArchiveRestore, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { purgeDeletedAction, restoreDeletedAction } from "@/app/actions/settings/trash";
+import { purgeDeletedAction, restoreDeletedAction } from "@/client/actions/settings/trash";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { reportRestore } from "@/components/trash/use-undo-delete";
 import { Button } from "@/components/ui/button";

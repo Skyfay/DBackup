@@ -14,8 +14,8 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 vi.mock("@/hooks/use-user-preferences", () => ({ useUserPreferences: () => ({ autoRedirectOnJobStart: true }) }));
-vi.mock("@/app/actions/templates", () => ({ getExcludePatternPresets: vi.fn().mockResolvedValue({ success: true, data: [] }) }));
-vi.mock("@/app/actions/backup/config-management", () => ({ restoreFromStorageAction: vi.fn() }));
+vi.mock("@/client/actions/templates", () => ({ getExcludePatternPresets: vi.fn().mockResolvedValue({ success: true, data: [] }) }));
+vi.mock("@/client/actions/backup/config-management", () => ({ restoreFromStorageAction: vi.fn() }));
 // The dialogs and the tree have tests of their own. Here they only have to mount.
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/components/dashboard/storage/archive-file-tree", () => ({ ArchiveFileTree: () => <p>The files of the folder</p> }));

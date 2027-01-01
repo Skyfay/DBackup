@@ -21,12 +21,6 @@ function backupForm(): FormData {
 }
 
 /** Two files that hold no certificate. A real pair would put a private key into the repository. */
-function certificateForm(): FormData {
-    const form = new FormData();
-    for (const field of ["certificate", "privateKey"]) form.append(field, new File(["nothing"], `${field}.pem`));
-    return form;
-}
-
 const limit = { points: 100, duration: 60 };
 
 export const settings: Inputs = {
@@ -48,7 +42,7 @@ export const settings: Inputs = {
         args: () => [{ enabled: false, storageId: "home-storage", profileId: "home-key", schedule: "0 3 * * *", includeStatistics: false, retention: 5 }],
     },
     "backup/config-management.ts restoreFromStorageAction": { worksIn: "default", args: () => ["home-storage", "config/config_backup.json"] },
-    "settings/certificate.ts uploadCertificate": { args: () => [certificateForm()], stopsEarly: "the right is checked before the files, which hold no certificate in this test" },
+    "settings/certificate.ts uploadCertificate": { args: () => [{ certificate: "nothing", privateKey: "nothing" }], stopsEarly: "the right is checked before the files, which hold no certificate in this test" },
     "settings/data-retention.ts saveDataRetentionAction": call({ "auditLog": 90 }),
     "settings/notification-settings.ts saveDefaultChannelsAction": { worksIn: "default", args: () => [["home-mail"]] },
     "settings/notification-settings.ts saveNotificationEventsAction": { worksIn: "default", args: () => [["user_login"], { enabled: true }] },

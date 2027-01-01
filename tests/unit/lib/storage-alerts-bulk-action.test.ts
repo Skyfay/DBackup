@@ -22,7 +22,7 @@ vi.mock("@/services/storage/storage-alert-service", () => ({ saveAlertConfig: vi
 vi.mock("@/services/storage/storage-alert-changes", () => ({ applyAlertChanges: mocks.apply, saveDestinationAlerts: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 
-const { updateStorageAlertsOfMany } = await import("@/app/actions/storage/storage-alerts");
+const { updateStorageAlertsOfMany } = await import("@/server/actions/storage/storage-alerts");
 
 describe("changing the alerts of several destinations in one step", () => {
     beforeEach(() => {

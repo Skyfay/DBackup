@@ -4,7 +4,7 @@ import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "r
 import { useRouter } from "next/navigation";
 import { Globe, Trash } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { bulkDeleteTenantGroupTemplates } from "@/app/actions/auth/tenant-group-template";
+import { bulkDeleteTenantGroupTemplates } from "@/client/actions/auth/tenant-group-template";
 import { GroupCard } from "@/components/dashboard/groups/group-card";
 import { countWord, GroupTile } from "@/components/dashboard/groups/group-cells";
 import { groupColumns, groupLine } from "@/components/dashboard/groups/group-columns";

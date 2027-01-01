@@ -27,13 +27,12 @@ vi.mock("@/lib/auth/access-control", () => ({
         return mocks.viewer;
     }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reaches: mocks.reaches, reachOf: mocks.reachOf } }));
 vi.mock("@/services/tenant/tenant-on-demand", () => ({ tenantOnDemandService: mocks.service }));
 
-const { followTenantOnDemand, getTenantOnDemand, setTenantOnDemand } = await import("@/app/actions/tenant/tenant-on-demand");
+const { followTenantOnDemand, getTenantOnDemand, setTenantOnDemand } = await import("@/server/actions/tenant/tenant-on-demand");
 
 beforeEach(() => {
     vi.clearAllMocks();

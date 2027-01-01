@@ -23,7 +23,7 @@ describe("joining a tenant through an invitation", () => {
         vi.doMock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
         vi.doMock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
         vi.doMock("@/lib/auth/client", () => ({ signOut: vi.fn() }));
-        vi.doMock("@/app/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));
+        vi.doMock("@/client/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));
         vi.doMock("@/components/tenant/tenant-sync", () => ({ announceTenantSwitch: (...args: unknown[]) => mocks.announce(...args) }));
         mocks.accept.mockResolvedValue({ success: true, data: { tenantId: "acme", tenantName: "Acme GmbH", joined: true } });
         const order: string[] = [];
@@ -51,7 +51,7 @@ describe("joining a tenant through an invitation", () => {
         vi.doMock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
         vi.doMock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
         vi.doMock("@/lib/auth/client", () => ({ signOut: vi.fn() }));
-        vi.doMock("@/app/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));
+        vi.doMock("@/client/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));
         vi.doMock("@/components/tenant/tenant-sync", () => ({ announceTenantSwitch: vi.fn() }));
         const { InviteStep } = await import("@/components/auth/invite-step");
         const invitation = { tenantId: "globex", tenantName: "Globex AG", groupName: "Operators", expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
@@ -68,7 +68,6 @@ describe("joining a tenant through an invitation", () => {
     });
 
     it("answers with the tenant joined by its id, which the page announces", async () => {
-        vi.doMock("next/cache", () => ({ revalidatePath: vi.fn() }));
         vi.doMock("@/lib/auth/access-control", () => ({
             checkPermission: vi.fn(),
             currentSessionId: () => mocks.sessionId(),
@@ -81,7 +80,7 @@ describe("joining a tenant through an invitation", () => {
         mocks.viewer.mockResolvedValue({ id: "u1", isPlatformAdmin: false });
         mocks.sessionId.mockResolvedValue("s1");
         mocks.acceptService.mockResolvedValue({ tenantId: "acme", tenantName: "Acme GmbH", joined: true });
-        const { acceptInvitation } = await vi.importActual<typeof import("@/app/actions/tenant/invitation")>("@/app/actions/tenant/invitation");
+        const { acceptInvitation } = await import("@/server/actions/tenant/invitation");
 
         const result = await acceptInvitation("t".repeat(32));
 

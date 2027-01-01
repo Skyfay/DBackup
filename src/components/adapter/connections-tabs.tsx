@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, Database, FolderTree, HardDrive, Lock, Plus, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { AdapterManager, type AdapterManagerHandle } from "@/components/adapter/adapter-manager";
 import { Button } from "@/components/ui/button";
 import { PageHead } from "@/components/ui/page-head";

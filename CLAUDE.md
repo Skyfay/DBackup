@@ -10,7 +10,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 
 | Working on | Guide |
 | :--- | :--- |
-| Services, Server Actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
+| Services, actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
 | UI components and the design system | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
 | Dashboard pages and their look | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
 | Database, storage, or notification adapters | [src/lib/adapters/CLAUDE.md](src/lib/adapters/CLAUDE.md) |
@@ -27,21 +27,22 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 4. **Typography**: No semicolons in text. Use a comma, or start a new sentence where a comma does not fit. This holds for docs, user-facing strings in every language, code comments, commit messages and pull requests, not for code. No em dashes either, use a hyphen.
 5. **Language**: all code, comments, and documentation in English.
 6. **Never run `prisma migrate dev` while `pnpm dev` is running**, and never use `prisma db push`. See [Prisma migrations](#prisma-migrations).
-7. **Every Server Action and API route starts with a permission check.** See [src/CLAUDE.md](src/CLAUDE.md).
+7. **Every action and API route starts with a permission check.** See [src/CLAUDE.md](src/CLAUDE.md).
 8. **Commit on the feature branch, never push or merge on your own.** Commit finished work with `git commit` once `pnpm validate` passes, in the style of `git log` (an imperative subject, no prefix). Never add a `Co-Authored-By` trailer or any other AI attribution. Never run `git push` or `git merge` unless the maintainer asks for it in that conversation, never commit on `dev` or `main`, and never force-push without asking first.
 9. **Branches: feature branch, then `dev`, then `main`.** Work happens on a feature branch off `dev`, its pull request goes into `dev`, and a release merges `dev` into `main`. A pull request or a base branch suggested to anyone points at `dev`, never at `main`.
 
 ## Architecture (5 layers)
 
 ```
-src/server/       The Fastify server every request reaches first, with the routes of the API - NO business logic
-src/app/          Pages and Server Actions of Next.js - NO business logic
+src/server/       The Fastify server every request reaches first, with the routes of the API and the actions of the pages - NO business logic
+src/app/          Pages of Next.js - NO business logic
+src/client/       What the browser calls the actions with, only types from src/server
 src/services/     All business logic, organized by domain          <- core
 src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline
 ```
 
-A Server Action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` or `src/server` imports `@/lib/prisma`, and nothing under `src/lib`, `src/services` or `src/server` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
+An action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` or `src/server` imports `@/lib/prisma`, and nothing under `src/lib`, `src/services` or `src/server` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
 
 ## Tenants
 

@@ -25,7 +25,7 @@ export async function requestBulk(url: string, body: unknown): Promise<BulkResul
 }
 
 /**
- * Same contract as `requestBulk`, for the entities that go through a Server Action.
+ * Same contract as `requestBulk`, for the entities that go through an action.
  *
  * Worth spelling out because the surrounding code has a habit of writing
  * `toast.promise(action, ...)`, which treats the resolved envelope as success and would

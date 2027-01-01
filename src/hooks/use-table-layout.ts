@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { saveTableLayout } from "@/app/actions/auth/table-preferences";
+import { saveTableLayout } from "@/client/actions/auth/table-preferences";
 import { logger } from "@/lib/logging/logger";
 import type { TablePreferences } from "@/lib/core/table-preferences";
 

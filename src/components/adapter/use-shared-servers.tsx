@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { downloadSharedBackup, restoreSharedDatabase } from "@/app/actions/tenant/shared-databases";
+import { downloadSharedBackup, restoreSharedDatabase } from "@/client/actions/tenant/shared-databases";
 import { runHref } from "@/components/dashboard/history/run-links";
 import { SharedRestoreDialog } from "@/components/dashboard/shared/shared-restore-dialog";
 import { backupRef, restoreStarted, type SharedRow } from "@/components/dashboard/shared/shared-model";

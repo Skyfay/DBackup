@@ -1,6 +1,6 @@
 # The Server
 
-Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API and hands everything else, the pages and the Server Actions, to Next.js, which runs in the same process.
+Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API and the actions of the pages, and hands the pages themselves to Next.js, which runs in the same process.
 
 ```
 custom-server.ts         The image and pnpm start: TLS, port, signals
@@ -18,6 +18,7 @@ src/server/
 │   ├── gate.ts          Rate limits, cross-site check, redirect to the login page, API log
 │   └── request-scope.ts The headers of the request for its handler
 ├── api-route.ts         How a route of the API is written
+├── actions/             What the pages change and ask for, a file per area
 └── routes/              The routes of the API, a file per area
 scripts/build-server.mjs Bundles src/server to server/app.mjs, part of pnpm build
 ```
@@ -62,6 +63,31 @@ apiRoute(app, {
 - Write the method and the address out. The permission matrix finds the route by them, see `tests/CLAUDE.md`.
 - A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`, or with `listenTo` when it reads a download bit by bit.
 - Next.js serves no routes. A `route.ts` under `src/app` fails `tests/permissions/completeness.test.ts`.
+
+## Actions
+
+What a page changes goes through an action, an async function exported by a file in `src/server/actions`. It is called at `POST /api/app/<file>/<name>`, like `/api/app/auth/user/createUser`. Those addresses follow the names in the code, so they are not part of the public API, take no API key and count for no API limit.
+
+```typescript
+// src/server/actions/storage/lock.ts, on the server
+export async function lockBackup(destinationId: string, file: string) {
+    const viewer = await checkPermission(PERMISSIONS.STORAGE.DELETE);
+    // Zod validation, one call of a service, the audit entry
+    return { success: true };
+}
+
+// src/client/actions/storage/lock.ts, what a component imports
+const { change } = remoteActions<typeof actions>("storage/lock");
+export const lockBackup = change("lockBackup");
+```
+
+- A new action needs its line in `src/client/actions`, a new file also one in `src/server/actions/index.ts`. `tests/unit/server/actions.test.ts` compares both sides.
+- `change` has the page read its data again once the action worked, `call` is for one that only reads.
+- The arguments and the result travel as JSON. A date arrives as its ISO text, which the types of the browser say with `Sent<...>`. A file is sent as its text.
+- The arguments come from the browser whatever the types say, so the action checks who calls and what it got. A refusal is part of the result or thrown with one of the errors in `src/lib/logging/errors.ts`. Anything else thrown is logged and answered with a fixed sentence.
+- Everything a file exports as a function is served, so a helper stays unexported.
+- An action takes a megabyte at most. A larger upload gets a route of its own.
+- A cookie is set with `setResponseCookie`.
 
 The lint guards for routes look at `src/server` as well: permissions, error details, the 401 answer, no Prisma client and no Next.js.
 

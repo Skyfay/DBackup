@@ -24,7 +24,7 @@ vi.mock("@/services/storage/storage-alert-service", () => ({
 }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
 
-const { updateStorageAlertSettings } = await import("@/app/actions/storage/storage-alerts");
+const { updateStorageAlertSettings } = await import("@/server/actions/storage/storage-alerts");
 
 const ALERTS = {
     usageSpikeEnabled: false, usageSpikeThresholdPercent: 50, storageLimitEnabled: false, storageLimitBytes: 10737418240, missingBackupEnabled: false, missingBackupHours: 48,

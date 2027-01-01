@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
 
 // An admin working in the tenant of a customer, whose log must not get the changes of the platform.
 vi.mock("@/lib/auth/access-control", () => ({ checkPermission: vi.fn(async () => ({ id: "admin", tenantId: "acme", allTenants: false })) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
 vi.mock("@/lib/rate-limit/server", () => ({ reloadRateLimits: vi.fn() }));
 vi.mock("@/services/system/data-retention-service", () => ({
@@ -30,10 +29,10 @@ vi.mock("@/services/storage/storage-alert-service", () => ({
     saveAlertConfig: (...args: unknown[]) => mocks.saveAlertConfig(...args),
 }));
 
-const { updateRateLimitSettings } = await import("@/app/actions/settings/rate-limit-settings");
-const { saveDataRetentionAction } = await import("@/app/actions/settings/data-retention");
-const { uploadCertificate } = await import("@/app/actions/settings/certificate");
-const { updateStorageAlertSettings } = await import("@/app/actions/storage/storage-alerts");
+const { updateRateLimitSettings } = await import("@/server/actions/settings/rate-limit-settings");
+const { saveDataRetentionAction } = await import("@/server/actions/settings/data-retention");
+const { uploadCertificate } = await import("@/server/actions/settings/certificate");
+const { updateStorageAlertSettings } = await import("@/server/actions/storage/storage-alerts");
 
 /** The log of the home tenant, where every change of the platform goes. */
 const PLATFORM = { tenantId: "default" };
@@ -97,11 +96,10 @@ describe("the audit entry of a settings change", () => {
         mocks.certificateInfo
             .mockReturnValueOnce(certificate("CN=DBackup", "AA:BB", "Sep 29 12:00:00 2026 GMT"))
             .mockReturnValueOnce(certificate("CN=backup.example.com", "CC:DD", "Sep 29 12:00:00 2027 GMT"));
-        const form = new FormData();
-        form.set("certificate", new File(["-----BEGIN CERTIFICATE-----\nPUBLIC\n-----END CERTIFICATE-----"], "tls.crt"));
-        form.set("privateKey", new File(["-----BEGIN PRIVATE KEY-----\nTOPSECRETKEYMATERIAL\n-----END PRIVATE KEY-----"], "tls.key"));
-
-        const result = await uploadCertificate(form);
+        const result = await uploadCertificate({
+            certificate: "-----BEGIN CERTIFICATE-----\nPUBLIC\n-----END CERTIFICATE-----",
+            privateKey: "-----BEGIN PRIVATE KEY-----\nTOPSECRETKEYMATERIAL\n-----END PRIVATE KEY-----",
+        });
 
         expect(result.success).toBe(true);
         expect(mocks.audit).toHaveBeenCalledWith("admin", "UPDATE", "SYSTEM", {

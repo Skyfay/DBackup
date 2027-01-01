@@ -137,7 +137,7 @@ declare global {
 }
 
 // One client per copy of this module in a build, so the start with the server, the pages and the
-// Server Actions each have a connection of their own. Left so on purpose: on one shared connection
+// Actions each have a connection of their own. Left so on purpose: on one shared connection
 // every page waits for a VACUUM of another copy, measured at 2.9 s against 1 ms with 1.5 GB.
 const prisma = globalThis.prisma ?? prismaClientSingleton()
 

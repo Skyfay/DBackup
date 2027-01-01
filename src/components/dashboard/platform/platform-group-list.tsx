@@ -4,7 +4,7 @@ import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "r
 import { useRouter } from "next/navigation";
 import { Globe, Trash, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { bulkDeletePlatformGroups, deletePlatformGroup } from "@/app/actions/auth/platform-group";
+import { bulkDeletePlatformGroups, deletePlatformGroup } from "@/client/actions/auth/platform-group";
 import { countWord } from "@/components/dashboard/groups/group-cells";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

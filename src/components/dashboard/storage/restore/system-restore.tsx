@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Settings } from "lucide-react";
-import { restoreFromStorageAction } from "@/app/actions/backup/config-management";
+import { restoreFromStorageAction } from "@/client/actions/backup/config-management";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import { ConfirmDialog, DialogItemList } from "@/components/ui/confirm-dialog";

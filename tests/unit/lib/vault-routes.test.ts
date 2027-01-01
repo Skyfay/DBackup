@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 // The real checks, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => {
@@ -49,7 +48,7 @@ vi.mock("@/services/backup/encryption-service", () => ({
 
 import { vaultRoutes } from "@/server/routes/vault";
 import { routeHandler } from "../server/serve-routes";
-import { getEncryptionProfiles, inspectEncryptionKey, revealMasterKey } from "@/app/actions/backup/encryption";
+import { getEncryptionProfiles, inspectEncryptionKey, revealMasterKey } from "@/server/actions/backup/encryption";
 
 const getKeys = routeHandler(vaultRoutes, "GET", "/api/vault/keys");
 const getCredentials = routeHandler(vaultRoutes, "GET", "/api/vault/credentials");

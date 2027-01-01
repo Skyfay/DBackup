@@ -5,7 +5,7 @@ import { ALL_ALLOWED } from "@/lib/tenant/allowances";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard" }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { quickSetupTenants, tenantsForPage } = await import("@/components/tenant/new-record");

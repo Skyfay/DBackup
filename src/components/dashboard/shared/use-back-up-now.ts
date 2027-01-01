@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { backUpSharedDatabase, getSharedBackupRun } from "@/app/actions/tenant/shared-databases";
+import { backUpSharedDatabase, getSharedBackupRun } from "@/client/actions/tenant/shared-databases";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";

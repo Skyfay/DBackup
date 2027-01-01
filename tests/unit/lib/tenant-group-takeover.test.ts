@@ -33,7 +33,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({ checkPermission: vi.fn(async () => mocks.viewer) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn() } }));
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { shapeOf: vi.fn(async (id: string) => (id === "nina" ? { id: "pg-support", shape: SUPPORT } : null)) } }));
@@ -43,7 +42,7 @@ vi.mock("@/services/user/tenant-group-templates", () => ({
     templateRights: (ids: Iterable<string>) => [...ids].filter((id) => !id.startsWith("settings:")),
 }));
 
-const { previewTenantGroupTemplate, saveTenantGroupTemplate } = await import("@/app/actions/auth/tenant-group-template");
+const { previewTenantGroupTemplate, saveTenantGroupTemplate } = await import("@/server/actions/auth/tenant-group-template");
 
 const values = { name: "Client", permissions: [P.STORAGE.READ], allTenants: false, tenantIds: ["acme", "shop"] };
 const clash = (group: typeof SHOP_CLIENT) => ({ tenantId: group.tenantId, tenantName: group.tenantName, groupId: group.id, fullAccess: false, members: [], added: [], removed: [] });

@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 const switchTenant = vi.fn();
 const getTenantSummaries = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({
     switchTenant: (id: string) => switchTenant(id),
     getTenantSummaries: () => getTenantSummaries(),
     createTenant: vi.fn(),

@@ -24,7 +24,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     getViewer: vi.fn(async () => mocks.viewer),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: mocks.tenants }));
@@ -35,7 +34,7 @@ vi.mock("@/services/tenant/tenant-contents", () => ({
     isEmptyTenant: (contents: { connections: number; jobs: number; members: number }) => contents.connections + contents.jobs + contents.members === 0,
 }));
 
-const { bulkDeleteTenants, createTenant, deleteTenant, getTenantSummaries, renameTenant } = await import("@/app/actions/tenant/tenant");
+const { bulkDeleteTenants, createTenant, deleteTenant, getTenantSummaries, renameTenant } = await import("@/server/actions/tenant/tenant");
 
 const P = PERMISSIONS;
 /** Someone of a platform group of Acme and Shop that sees the tenants. */

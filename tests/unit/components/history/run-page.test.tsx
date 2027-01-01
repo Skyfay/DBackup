@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 const switchTenant = vi.hoisted(() => vi.fn());
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant }));
 
 import { originOf, runHref } from "@/components/dashboard/history/run-links";
 import { RunPage } from "@/components/dashboard/history/run-page";

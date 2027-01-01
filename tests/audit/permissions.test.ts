@@ -3,10 +3,10 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-// Define the directory containing Server Actions
-const ACTIONS_DIR = path.join(process.cwd(), 'src/app/actions');
+// Define the directory containing actions
+const ACTIONS_DIR = path.join(process.cwd(), 'src/server/actions');
 
-describe('Security Audit: Server Actions', () => {
+describe('Security Audit: Actions', () => {
     // Recursively collect all .ts files in the actions directory
     function collectFiles(dir: string): string[] {
         const entries = fs.readdirSync(dir, { withFileTypes: true });

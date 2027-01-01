@@ -2,9 +2,9 @@
 
 import { useId, useRef, useState } from "react";
 import { FileText, Loader2, Pencil, TriangleAlert } from "lucide-react";
-import type { NamingTemplate } from "@prisma/client";
+import type { NamingTemplate } from "@/client/types";
 import { toast } from "sonner";
-import { createNamingTemplate, updateNamingTemplate } from "@/app/actions/templates";
+import { createNamingTemplate, updateNamingTemplate } from "@/client/actions/templates";
 import { useSchedulerTimezone } from "@/components/dashboard/jobs/use-scheduler-timezone";
 import { hasDateOrTime, hasTimeOfDay } from "@/components/templates/naming-collisions";
 import { Button } from "@/components/ui/button";

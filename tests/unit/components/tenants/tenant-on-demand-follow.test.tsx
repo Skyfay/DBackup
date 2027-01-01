@@ -7,7 +7,7 @@ const overrides = [
     { kind: "rule", id: "r-1", sourceId: "srv-2", serverName: "Partner Postgres", providerId: null, providerName: "Another tenant", name: "crm_*", perDay: 4, beyondReach: true },
 ];
 
-vi.mock("@/app/actions/tenant/tenant-on-demand", () => ({
+vi.mock("@/client/actions/tenant/tenant-on-demand", () => ({
     getTenantOnDemand: vi.fn().mockResolvedValue({ success: true, data: { name: "Acme", perDay: 2, overrides } }),
     followTenantOnDemand: vi.fn(),
 }));

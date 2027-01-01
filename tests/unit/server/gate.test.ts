@@ -47,9 +47,11 @@ describe("the rate limits", () => {
         expect((await signIn()).status).toBe(429);
     });
 
-    it("count the Server Actions of an invitation, which need no session", async () => {
-        const post = () => app.send("/invite", { method: "POST", headers: { [CLIENT_ADDRESS_HEADER]: "198.51.100.7" }, body: "x" });
-        expect((await statuses(6, post))[5]).toBe(429);
+    it("count the actions of an invitation, which need no session, and no other action of the pages", async () => {
+        const post = (action: string) => app.send(`/api/app/${action}`, { method: "POST", headers: { [CLIENT_ADDRESS_HEADER]: "198.51.100.7" }, body: "x" });
+        expect(await statuses(120, () => post("templates/getNamingTemplates"))).not.toContain(429);
+        expect(await statuses(5, () => post("tenant/invitation/acceptInvitationWithNewAccount"))).not.toContain(429);
+        expect((await post("tenant/invitation/acceptInvitation")).status).toBe(429);
         expect((await app.send("/invite", { headers: { [CLIENT_ADDRESS_HEADER]: "198.51.100.7" } })).status).toBe(200);
     });
 

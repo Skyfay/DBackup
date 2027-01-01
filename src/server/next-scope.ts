@@ -11,7 +11,7 @@ const log = logger.child({ module: "Server" });
 export type NextHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 
 /**
- * Hands every request no route of this server takes to Next.js: the pages and the Server Actions.
+ * Hands every request no route of this server takes to Next.js, for the pages.
  * Next.js reads the body itself, so nothing here parses it.
  */
 export function registerNext(app: FastifyInstance, next: NextHandler): void {

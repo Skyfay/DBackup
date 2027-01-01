@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ShieldOff, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { togglePasskeyTwoFactor } from "@/app/actions/auth/user";
+import { togglePasskeyTwoFactor } from "@/client/actions/auth/user";
 import { SwitchRow } from "@/components/adapter/setting-switches";
 import { PartFrame } from "@/components/dashboard/settings/settings-frame";
 import { Button } from "@/components/ui/button";

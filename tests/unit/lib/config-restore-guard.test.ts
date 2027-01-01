@@ -22,7 +22,7 @@ vi.mock("@/services/adapters/adapter-audit", () => ({ connectionName: vi.fn(asyn
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
 
 // Restore from a file is the route /api/settings/config-backup/restore, see config-restore-route.test.ts.
-const { restoreFromStorageAction } = await import("@/app/actions/backup/config-management");
+const { restoreFromStorageAction } = await import("@/server/actions/backup/config-management");
 
 const PLATFORM_ADMIN = { id: "root", isPlatformAdmin: true, tenantId: "default", permissions: [], role: null };
 /** The full access role in the home tenant gives every permission, but no platform admin. */

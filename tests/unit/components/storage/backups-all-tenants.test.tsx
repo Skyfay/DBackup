@@ -21,16 +21,16 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 const switchTenant = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => switchTenant(...args) }));
-vi.mock("@/app/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => switchTenant(...args) }));
+vi.mock("@/client/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({
     saveTableLayout: vi.fn().mockResolvedValue({ success: true }),
     saveViewLayout: vi.fn().mockResolvedValue({ success: true }),
 }));
 vi.mock("@/components/dashboard/storage/download/download-dialog", () => ({ DownloadDialog: () => null }));
 vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ IntegrityDialog: () => null }));
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
-vi.mock("@/app/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn(), updateStorageAlertsOfMany: vi.fn() }));
+vi.mock("@/client/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn(), updateStorageAlertsOfMany: vi.fn() }));
 
 import { StorageClient } from "@/app/dashboard/backups/storage-client";
 import { RestoreAllTenants } from "@/app/dashboard/backups/restore/restore-all-tenants";

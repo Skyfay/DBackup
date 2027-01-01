@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarClock, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { ApiTriggerDialog } from "@/components/dashboard/jobs/api-trigger-dialog";
 import type { JobActionHandlers } from "@/components/dashboard/jobs/job-actions";
 import { jobBulkActions } from "@/components/dashboard/jobs/job-bulk-actions";

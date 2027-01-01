@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { renameOwnTenant } from "@/app/actions/tenant/tenant-settings";
+import { renameOwnTenant } from "@/client/actions/tenant/tenant-settings";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues, useSettingsFrame } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
 import { countLine } from "@/components/layout/tenant-switch";

@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Building2, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { createTenant, deleteTenant } from "@/app/actions/tenant/tenant";
+import { createTenant, deleteTenant } from "@/client/actions/tenant/tenant";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog, DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, DialogItemList, dialogNoteClass } from "@/components/ui/confirm-dialog";

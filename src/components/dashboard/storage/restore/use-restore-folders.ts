@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ExcludePatternPreset } from "@prisma/client";
-import { getExcludePatternPresets } from "@/app/actions/templates";
+import type { ExcludePatternPreset } from "@/client/types";
+import { getExcludePatternPresets } from "@/client/actions/templates";
 import type { KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";

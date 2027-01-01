@@ -7,7 +7,6 @@ import { ServiceError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({ toggleLock: vi.fn(), audit: vi.fn() }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: vi.fn(async () => ({ id: "mia", isPlatformAdmin: false, tenantId: "acme", permissions: ["storage:delete"] })),
 }));
@@ -16,7 +15,7 @@ vi.mock("@/services/storage/storage-service", () => ({ storageService: { toggleL
 vi.mock("@/services/storage/backup-audit", () => ({ backupAuditDetails: vi.fn(async () => ({ file: "nightly.sql.gz", destination: "Shared S3" })) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 
-const { lockBackup } = await import("@/app/actions/storage/lock");
+const { lockBackup } = await import("@/server/actions/storage/lock");
 
 describe("locking a backup", () => {
     beforeEach(() => vi.clearAllMocks());

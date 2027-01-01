@@ -25,7 +25,6 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 // better-auth reads the data model of the client once src/lib/auth loads, before beforeAll made it.
 vi.mock("@/lib/prisma", () => ({ get default() { return holder.client ?? {}; } }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 // No destination keeps a backup here, who holds what is the subject.
 vi.mock("@/services/storage/storage-service", () => ({ storageService: { readCachedListing: vi.fn(async () => null) } }));
@@ -56,11 +55,11 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     },
 }));
 
-const { assignDatabases } = await import("@/app/actions/tenant/database-assignments");
+const { assignDatabases } = await import("@/server/actions/tenant/database-assignments");
 const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
 const { routeHandler } = await import("../server/serve-routes");
 const route = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/database-assignments") };
-const { deleteSsoProvider, toggleSsoProvider } = await import("@/app/actions/auth/oidc");
+const { deleteSsoProvider, toggleSsoProvider } = await import("@/server/actions/auth/oidc");
 const { settleProviders } = await import("@/services/user/group-service");
 const { logViewOf, FULL_VIEW } = await import("@/services/audit/log-reach");
 const { listAudit } = await import("@/services/audit/audit-list-service");

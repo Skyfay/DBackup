@@ -18,12 +18,12 @@ vi.mock("next/navigation", () => ({
     usePathname: () => pathname,
 }));
 const switchTenant = vi.hoisted(() => vi.fn());
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
 vi.mock("@/components/dashboard/widgets/use-run-job", () => ({ useRunJob: () => ({ runJob: vi.fn(), startingJobId: null }) }));
 
 import { DatabaseDayPanel, type DayPanelAccess } from "@/components/dashboard/explorer/database-day-panel";

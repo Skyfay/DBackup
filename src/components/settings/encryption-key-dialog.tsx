@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { CircleCheck, Download, KeyRound, Loader2, Package, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { createEncryptionProfile } from "@/app/actions/backup/encryption";
+import { createEncryptionProfile } from "@/client/actions/backup/encryption";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";

@@ -11,7 +11,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 
 const actions = vi.hoisted(() => ({ createApiKey: vi.fn(), updateApiKey: vi.fn() }));
-vi.mock("@/app/actions/auth/api-key", () => actions);
+vi.mock("@/client/actions/auth/api-key", () => actions);
 
 const WITH_KEYS = [PERMISSIONS.API_KEYS.READ, PERMISSIONS.API_KEYS.WRITE, PERMISSIONS.JOBS.EXECUTE, PERMISSIONS.HISTORY.READ];
 

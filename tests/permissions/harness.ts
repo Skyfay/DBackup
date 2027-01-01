@@ -19,6 +19,7 @@ import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } fro
 import { inject } from "../unit/server/serve-routes";
 import { freshLimiters } from "../unit/server/server-app";
 import { seedExtras } from "./extras";
+import { takeResponseCookies } from "@/lib/server/response-cookies";
 import type { ServerApp } from "@/server/app";
 import type { EntryPoint } from "./inventory";
 import type { ActionInput, Input, RouteInput, Who } from "./inputs/types";
@@ -157,7 +158,7 @@ async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): P
     const actions = (entry.kind === "action" ? await import(path.join(__dirname, "../../src", entry.file)) : {}) as Record<string, (...args: unknown[]) => Promise<unknown>>;
     try {
         if (entry.kind === "action") {
-            const result = await within(actions[entry.name](...(input as ActionInput).args(who)));
+            const { result } = await within(takeResponseCookies(() => actions[entry.name](...(input as ActionInput).args(who))));
             return { status: 200, ok: saysOk(result), text: asText(result) };
         }
         const response = await within(throughServer(requestOf(entry, input as RouteInput, login, who)));

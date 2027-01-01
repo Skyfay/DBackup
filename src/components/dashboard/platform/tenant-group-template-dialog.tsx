@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Globe, Loader2, Lock, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { previewTenantGroupTemplate, saveTenantGroupTemplate, type TenantGroupPlan } from "@/app/actions/auth/tenant-group-template";
+import { previewTenantGroupTemplate, saveTenantGroupTemplate, type TenantGroupPlan } from "@/client/actions/auth/tenant-group-template";
 import { NameField } from "@/components/dashboard/groups/group-form-dialog";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogBackButton, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

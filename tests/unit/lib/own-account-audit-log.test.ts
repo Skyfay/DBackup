@@ -43,7 +43,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/lib/auth", () => ({ auth: { api: { unlinkAccount: mocks.unlinkAccount, getSession: mocks.getSession, signOut: vi.fn(async () => undefined) } } }));
 vi.mock("@/lib/crypto", () => ({ decrypt: (token: string) => token, decryptSealed: (token: string) => token }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // The session of a link and the provider it names, which the hook of the link reads.
 vi.mock("@/lib/prisma", () => ({
     default: {
@@ -89,9 +88,9 @@ vi.mock("@/services/user/avatar-service", () => ({
     removeAvatar: vi.fn(async () => undefined),
 }));
 
-const { updateOwnPassword, updateUserPreferences } = await import("@/app/actions/auth/user");
-const { saveProfileAccountAction, saveProfileDatesAction } = await import("@/app/actions/auth/profile");
-const { unlinkMySsoAccount } = await import("@/app/actions/auth/sso-connections");
+const { updateOwnPassword, updateUserPreferences } = await import("@/server/actions/auth/user");
+const { saveProfileAccountAction, saveProfileDatesAction } = await import("@/server/actions/auth/profile");
+const { unlinkMySsoAccount } = await import("@/server/actions/auth/sso-connections");
 const { pictureRoutes } = await import("@/server/routes/pictures");
 const { ssoReturnRoutes } = await import("@/server/routes/sso-returns");
 const { routeHandler } = await import("../server/serve-routes");

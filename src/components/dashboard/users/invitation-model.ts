@@ -1,6 +1,6 @@
 /**
  * The rules of an invitation link in the browser: how long it works and how long its note may be,
- * like `InviteSchema` in `app/actions/tenant/invitation.ts`, and the address to hand out.
+ * like `InviteSchema` in `server/actions/tenant/invitation.ts`, and the address to hand out.
  */
 
 /** How long a link works unless the admin picks another time. */

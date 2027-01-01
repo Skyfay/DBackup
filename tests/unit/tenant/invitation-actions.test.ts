@@ -18,7 +18,6 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     getViewer: vi.fn(async () => mocks.viewer),
     currentSessionId: vi.fn(async () => null),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/invitation-service", () => ({ INVITATION_MAX_DAYS: 30, invitationService: mocks.invitations }));
@@ -37,7 +36,7 @@ function revokeWith(group: { name: string; permissions: string; fullAccess: bool
     });
 }
 
-const { acceptInvitation, createInvitation, listInvitations, revokeInvitation } = await import("@/app/actions/tenant/invitation");
+const { acceptInvitation, createInvitation, listInvitations, revokeInvitation } = await import("@/server/actions/tenant/invitation");
 
 const ALL_TENANTS_REFUSAL = "All tenants only reads. Open the tenant of the record to change it.";
 const ROOT = { id: "root", name: "Manu", isPlatformAdmin: true, tenantId: null, allTenants: true, permissions: [PERMISSIONS.USERS.READ, PERMISSIONS.USERS.WRITE] };

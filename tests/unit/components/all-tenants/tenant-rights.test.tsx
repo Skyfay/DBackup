@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
     usePathname: () => "/dashboard/jobs",
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => mocks.error(...args), info: vi.fn() } }));
 
 const { useNewInTenant } = await import("@/components/tenant/tenant-actions");

@@ -32,7 +32,7 @@ vi.mock("@/services/dashboard/start-page", () => ({
     ownBackupReach: async () => ({ jobs: true, databases: true }),
 }));
 vi.mock("@/services/dashboard/overview-service", () => ({ getDashboardOverview: (...args: unknown[]) => mocks.getDashboardOverview(...args) }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
 vi.mock("@/services/system/update-service", () => ({ updateService: { getUpdateInfo: async () => ({ currentVersion: "4.1.0", latestVersion: null, updateAvailable: false }) } }));
 vi.mock("@/services/user/preference-service", async () => {
     const { DEFAULT_TASK_COLORS } = await import("@/lib/core/task-colors");

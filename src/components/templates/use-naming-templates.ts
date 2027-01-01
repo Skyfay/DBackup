@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { NamingTemplate } from "@prisma/client";
+import type { NamingTemplate } from "@/client/types";
 import { toast } from "sonner";
-import { getNamingTemplates } from "@/app/actions/templates";
+import { getNamingTemplates } from "@/client/actions/templates";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 

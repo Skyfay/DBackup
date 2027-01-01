@@ -9,7 +9,7 @@ import {
     deleteNotificationTemplate,
     deleteRetentionPolicy,
     deleteSchedulePreset,
-} from "@/app/actions/templates";
+} from "@/client/actions/templates";
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";
 import { ConfirmDialog, DialogItemList } from "@/components/ui/confirm-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";

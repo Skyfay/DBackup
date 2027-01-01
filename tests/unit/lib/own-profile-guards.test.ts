@@ -22,7 +22,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { unlinkAccount: vi.fn(), signInEmail: vi.fn(), setPassword: vi.fn() } } }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
     default: {
         account: { count: vi.fn(async () => 2), findFirst: vi.fn(async () => mocks.credential) },
@@ -35,8 +34,8 @@ vi.mock("@/services/user/user-service", () => ({ userService: mocks.service }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/notifications/system-notification-service", () => ({ notify: vi.fn(async () => undefined) }));
 
-const { togglePasskeyTwoFactor, updateOwnPassword, updateUser } = await import("@/app/actions/auth/user");
-const { initiateSsoConnect, unlinkMySsoAccount } = await import("@/app/actions/auth/sso-connections");
+const { togglePasskeyTwoFactor, updateOwnPassword, updateUser } = await import("@/server/actions/auth/user");
+const { initiateSsoConnect, unlinkMySsoAccount } = await import("@/server/actions/auth/sso-connections");
 
 describe("what a group lets someone change of the own profile", () => {
     beforeEach(() => {

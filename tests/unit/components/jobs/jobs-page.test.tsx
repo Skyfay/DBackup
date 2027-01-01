@@ -15,8 +15,8 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({
     saveViewLayout: vi.fn().mockResolvedValue({ success: true }),
     saveTableLayout: vi.fn().mockResolvedValue({ success: true }),
 }));

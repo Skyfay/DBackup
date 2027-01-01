@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
     usePathname: () => "/dashboard/history/run",
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { useTenantColumns } = await import("@/components/tenant/tenant-column");

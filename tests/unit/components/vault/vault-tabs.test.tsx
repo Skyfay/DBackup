@@ -7,8 +7,8 @@ import type { VaultCredentialsModel, VaultKey, VaultKeysModel } from "@/services
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveTableLayout: vi.fn(async () => ({ success: true })) }));
-vi.mock("@/app/actions/backup/encryption", () => ({
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveTableLayout: vi.fn(async () => ({ success: true })) }));
+vi.mock("@/client/actions/backup/encryption", () => ({
     createEncryptionProfile: vi.fn(),
     deleteEncryptionProfile: vi.fn(),
     bulkDeleteEncryptionProfiles: vi.fn(),

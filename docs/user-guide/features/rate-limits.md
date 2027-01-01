@@ -37,7 +37,7 @@ Every `GET` to `/api`, from the browser and from API keys, like the data of the 
 
 ### Changes Through the API
 
-Every `POST`, `PUT` and `DELETE` to `/api`, like triggering a job through its API or an upload. Changes made in the app itself go through Server Actions, which these limits do not count.
+Every `POST`, `PUT` and `DELETE` to `/api`, like triggering a job through its API or an upload. Changes made in the app itself go through addresses under `/api/app`, which these limits do not count.
 
 ## How It Works
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Archive, CircleCheck, Download, Loader2, LockKeyhole, Trash, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { deleteEncryptionProfile } from "@/app/actions/backup/encryption";
+import { deleteEncryptionProfile } from "@/client/actions/backup/encryption";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, DialogItemList } from "@/components/ui/confirm-dialog";
 import { TrashConfirmDialog, toastMovedToTrash, useTrashUntil } from "@/components/ui/delete-mode";

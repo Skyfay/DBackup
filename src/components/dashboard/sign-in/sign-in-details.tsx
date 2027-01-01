@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck, Loader2, Pencil, RefreshCw } from "lucide-react";
-import { checkSsoConnection } from "@/app/actions/auth/oidc";
+import { checkSsoConnection } from "@/client/actions/auth/oidc";
 import { FactList, Section } from "@/components/adapter/connection-details-sections";
 import { Notice } from "@/components/dashboard/storage/restore/restore-parts";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

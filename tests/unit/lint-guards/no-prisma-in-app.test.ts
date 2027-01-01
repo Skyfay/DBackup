@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Pages, layouts, Server Actions, API routes and the server under src/server reach the database only through the services. A
+ * Pages, layouts, actions, API routes and the server under src/server reach the database only through the services. A
  * query in a route skips the rules of its service, and the tenant filter of the services would
  * have to be repeated in every route that reads on its own.
  */

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { SortingState } from "@tanstack/react-table";
 import { Database, Layers, RefreshCw, Server, ShieldCheck, ShieldOff, Table2 } from "lucide-react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { kindNames } from "@/components/adapter/connection-columns";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { DestinationTile } from "@/components/dashboard/storage/explorer/explorer-cells";

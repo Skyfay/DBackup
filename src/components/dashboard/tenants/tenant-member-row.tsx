@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, ShieldCheck, UserMinus } from "lucide-react";
-import type { TenantMembersData } from "@/app/actions/tenant/members";
+import type { TenantMembersData } from "@/client/actions/tenant/members";
 import { PlatformAdminConfirmDialog, platformAdminAction } from "@/components/dashboard/platform/platform-admin-role";
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

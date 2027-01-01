@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Power, PowerOff, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { deleteSsoProvider, toggleSsoProvider } from "@/app/actions/auth/oidc";
+import { deleteSsoProvider, toggleSsoProvider } from "@/client/actions/auth/oidc";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, DialogItemList, type DialogListItem } from "@/components/ui/confirm-dialog";
 import { listWords } from "@/lib/auth/access-summary";

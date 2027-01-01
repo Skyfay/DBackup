@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTheme } from "next-themes";
 import { Check, CircleCheck, Funnel, MousePointerClick, Pencil, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
-import { saveTaskColorsAction } from "@/app/actions/auth/profile";
+import { saveTaskColorsAction } from "@/client/actions/auth/profile";
 import { PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
 import { Button } from "@/components/ui/button";

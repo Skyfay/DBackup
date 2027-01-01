@@ -2,8 +2,8 @@
 
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { ListChecks, Trash } from "lucide-react";
-import { createRetentionPolicy } from "@/app/actions/templates";
-import { bulkDeleteRetentionPolicies } from "@/app/actions/templates-bulk";
+import { createRetentionPolicy } from "@/client/actions/templates";
+import { bulkDeleteRetentionPolicies } from "@/client/actions/templates-bulk";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { RetentionPolicyDialog } from "@/components/settings/templates/retention-policy-dialog";
 import { describeConfig, keepsPhrase } from "@/components/templates/retention-words";

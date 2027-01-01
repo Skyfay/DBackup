@@ -17,9 +17,9 @@ DBackup is built with:
 ```
 src/
 ├── app/              # Next.js App Router
-│   ├── actions/      # Server Actions
 │   └── dashboard/    # Dashboard pages
-├── server/           # Fastify server in front of Next.js, with the API routes
+├── server/           # Fastify server in front of Next.js, with the API routes and the actions
+├── client/           # How components call the actions
 ├── components/       # React components
 ├── lib/
 │   ├── adapters/     # Database, Storage, Notification adapters
@@ -80,7 +80,7 @@ pnpm lab:up && pnpm lab:seed
 
 ### Key Rules
 
-- **Server Actions delegate to Services** - No business logic in actions
+- **Actions delegate to Services** - No business logic in actions
 - **Adapters are pluggable** - Follow interface contracts
 - **Streaming architecture** - Efficient memory usage
 - **SSH exec over tunneling** - Database tools run remotely via SSH, output streams back

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Camera, Check, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { saveProfileAccountAction } from "@/app/actions/auth/profile";
+import { saveProfileAccountAction } from "@/client/actions/auth/profile";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

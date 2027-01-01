@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Download, KeyRound, Link2, Lock, LogIn, Plus, ScrollText, User, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { ApiKeysTab, type ApiKeysTabHandle } from "@/components/dashboard/api-keys/api-keys-tab";
 import { API_KEYS_PAGE_ID, API_KEYS_TABLE_ID } from "@/components/dashboard/api-keys/api-keys-tables";
 import { AuditTab, type AuditTabHandle } from "@/components/dashboard/audit/audit-tab";

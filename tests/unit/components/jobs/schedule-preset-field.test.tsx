@@ -11,7 +11,7 @@ const actions = vi.hoisted(() => ({
     createSchedulePreset: vi.fn(),
     updateSchedulePreset: vi.fn(),
 }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 
 const preset = (id: string, name: string, schedule: string, jobs: number) => ({
     id,

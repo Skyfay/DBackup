@@ -19,7 +19,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPlatformAdmin: vi.fn(async () => mocks.viewer),
     hasPermissionWithContext: (viewer: Viewer, permission: string) => viewer.isPlatformAdmin || viewer.permissions.includes(permission),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: { find: vi.fn(async (id: string) => ({ id, name: "Acme" })) } }));
 vi.mock("@/services/user/group-service", () => ({ groupService: { find: vi.fn(async (id: string) => ({ id, name: "Operators", permissions: "[]", fullAccess: false })) } }));
@@ -32,7 +31,7 @@ vi.mock("@/services/user/user-service", () => ({
 }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn() } }));
 
-const { setTenantMember } = await import("@/app/actions/tenant/members");
+const { setTenantMember } = await import("@/server/actions/tenant/members");
 
 /** Nina may manage the tenants, and her platform group reaches Acme only. */
 const NINA: Viewer = { id: "nina", isPlatformAdmin: false, tenantId: "default", allTenants: false, permissions: [PERMISSIONS.PLATFORM.TENANTS_READ, PERMISSIONS.PLATFORM.TENANTS_WRITE] };

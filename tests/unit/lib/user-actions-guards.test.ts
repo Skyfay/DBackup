@@ -80,7 +80,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn(async () => ({ session: { id: mocks.viewerSession } })) } } }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/user/user-service", () => ({ userService: mocks.service }));
 vi.mock("@/services/user/group-service", () => ({ groupService: mocks.groups }));
@@ -145,8 +144,8 @@ function decideAccounts() {
     mocks.tenants.switchable.mockResolvedValue([{ id: HOME_TENANT_ID, name: "Home" }, { id: "tenant-a", name: "A" }]);
 }
 
-const { bulkDeleteUsers, createUser, deleteUser, togglePasskeyTwoFactor, updateUser, updateUserGroup } = await import("@/app/actions/auth/user");
-const { resetUserTwoFactor, revokeUserSession, revokeUserSessions, setUserPassword } = await import("@/app/actions/auth/user-security");
+const { bulkDeleteUsers, createUser, deleteUser, togglePasskeyTwoFactor, updateUser, updateUserGroup } = await import("@/server/actions/auth/user");
+const { resetUserTwoFactor, revokeUserSession, revokeUserSessions, setUserPassword } = await import("@/server/actions/auth/user-security");
 
 /** Manages the users of the home tenant, without every permission. */
 const ADMIN: TestViewer = {

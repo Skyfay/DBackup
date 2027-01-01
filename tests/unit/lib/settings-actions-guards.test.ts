@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({ checkPermission: (...args: unknown[]) => mocks.checkPermission(...args) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
 vi.mock("@/services/system/system-settings-service", () => ({
     MAX_CONCURRENT_JOBS: 10,
@@ -57,12 +56,12 @@ vi.mock("@/services/system/settings-audit", () => ({
     retentionChanges: () => [],
 }));
 
-const { saveGeneralSettingsAction, savePasswordSettingsAction, saveSignInSettingsAction } = await import("@/app/actions/settings/settings");
-const { savePrivacySettingsAction } = await import("@/app/actions/settings/privacy-settings");
-const { saveDataRetentionAction } = await import("@/app/actions/settings/data-retention");
-const { updateRateLimitSettings } = await import("@/app/actions/settings/rate-limit-settings");
-const { saveConfigBackupSettingsAction } = await import("@/app/actions/backup/config-backup-settings");
-const { saveSystemTaskAction, runSystemTaskAction } = await import("@/app/actions/settings/system-tasks");
+const { saveGeneralSettingsAction, savePasswordSettingsAction, saveSignInSettingsAction } = await import("@/server/actions/settings/settings");
+const { savePrivacySettingsAction } = await import("@/server/actions/settings/privacy-settings");
+const { saveDataRetentionAction } = await import("@/server/actions/settings/data-retention");
+const { updateRateLimitSettings } = await import("@/server/actions/settings/rate-limit-settings");
+const { saveConfigBackupSettingsAction } = await import("@/server/actions/backup/config-backup-settings");
+const { saveSystemTaskAction, runSystemTaskAction } = await import("@/server/actions/settings/system-tasks");
 
 const GENERAL = { instanceName: "", timezone: "UTC", maxConcurrentJobs: 1, stuckTimeoutMinutes: 360, maxRunMinutes: 1440, checkForUpdates: true, showQuickSetup: false, healthyCheckMinutes: 5, healthCheckSpread: true, healthCheckWindowStart: 5, healthCheckWindowEnd: 30 };
 const LIMIT = { points: 5, duration: 60 };

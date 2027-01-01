@@ -15,7 +15,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 
 const createEncryptionProfile = vi.fn();
-vi.mock("@/app/actions/backup/encryption", () => ({
+vi.mock("@/client/actions/backup/encryption", () => ({
     createEncryptionProfile: (...args: unknown[]) => createEncryptionProfile(...args),
 }));
 

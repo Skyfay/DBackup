@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
-import { saveSystemTaskAction } from "@/app/actions/settings/system-tasks";
+import { saveSystemTaskAction } from "@/client/actions/settings/system-tasks";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { SchedulePicker } from "@/components/dashboard/jobs/schedule-picker";

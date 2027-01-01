@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { useSharedBackups } from "@/components/dashboard/shared/use-shared-backups";
 import { BackupDetailsSheet } from "@/components/dashboard/storage/explorer/backup-details";
 import { targetsOf } from "@/components/dashboard/storage/explorer/backup-filters";

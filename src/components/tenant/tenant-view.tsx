@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { switchTenant } from "@/app/actions/tenant/tenant";
+import { switchTenant } from "@/client/actions/tenant/tenant";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { announceTenantSwitch } from "./tenant-sync";

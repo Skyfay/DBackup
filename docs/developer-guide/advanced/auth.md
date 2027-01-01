@@ -17,7 +17,7 @@ We strictly separate **Server-Side Auth** and **Client-Side Auth**.
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  Client         │────▶│  Gate            │────▶│  Server Action  │
+│  Client         │────▶│  Gate            │────▶│  Action         │
 │  (React)        │     │  (Node.js)       │     │  or API Route   │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
         │                       │                        │
@@ -66,16 +66,14 @@ apiRoute(app, {
 });
 ```
 
-### Layer 3: Server Actions
+### Layer 3: Actions
 
-Server Actions act as the public API for the frontend and must:
+Actions are what the pages call, at addresses under `/api/app`, and must:
 1. Validate the session
 2. Validate permissions using `checkPermission`
 
 ```typescript
-// src/app/actions/job.ts
-"use server";
-
+// src/server/actions/job.ts
 export async function createJob(data: JobInput) {
   // 1. Check permission (throws if unauthorized)
   await checkPermission(PERMISSIONS.JOBS.WRITE);
@@ -231,7 +229,7 @@ All API routes support both authentication methods through the unified `getAuthC
 
 1. **Never trust client-side checks alone** - Always verify on server
 2. **Name the right of an API route in `requires` of `apiRoute`** - Supports both session and API key auth
-3. **Use `checkPermission()` in Server Actions** - Session-only, defense in depth
+3. **Use `checkPermission()` in actions** - Session-only, defense in depth
 4. **Log authentication events** - Use the Audit System
 5. **Implement rate limiting** - Prevent brute force attacks
 6. **Secure session cookies** - HttpOnly, Secure, SameSite

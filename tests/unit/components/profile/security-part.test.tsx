@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ session: null as null | { user: { twoFactorEna
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/app/actions/auth/user", () => ({ togglePasskeyTwoFactor: vi.fn() }));
+vi.mock("@/client/actions/auth/user", () => ({ togglePasskeyTwoFactor: vi.fn() }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { useSession: () => ({ data: mocks.session, refetch: vi.fn() }) } }));
 vi.mock("@/components/dashboard/settings/settings-frame", () => ({ PartFrame: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/dashboard/profile/passkeys-section", () => ({

@@ -37,7 +37,7 @@ describe("the rights in the code of the entry points", () => {
         const app = new Map([
             ["lib/auth/guard.ts", `import { PERMISSIONS } from "./permissions"; export const mayClean = (ctx) => check(ctx, PERMISSIONS.STORAGE.DELETE);`],
             ["services/trash.ts", `import { PERMISSIONS } from "@/lib/auth/permissions"; export const PURGE = PERMISSIONS.TENANT_SETTINGS.WRITE; export function purge() { return PERMISSIONS.VAULT.WRITE; }`],
-            ["app/actions/probe.ts", `
+            ["server/actions/probe.ts", `
                 import { mayClean } from "@/lib/auth/guard";
                 import { PURGE, purge } from "@/services/trash";
                 const WRITE = PERMISSIONS.JOBS.WRITE;
@@ -45,7 +45,7 @@ describe("the rights in the code of the entry points", () => {
                 function other(ctx) { check(ctx, PERMISSIONS.USERS.WRITE); }
                 export async function save() { check(ctx, PERMISSIONS.JOBS.READ); helper(ctx); if (may(PURGE)) purge(); }`],
         ]);
-        expect(codeRights(app)({ file: "app/actions/probe.ts", name: "save", route: "" })).toEqual(["jobs:read", "jobs:write", "storage:delete", "tenant-settings:write"]);
+        expect(codeRights(app)({ file: "server/actions/probe.ts", name: "save", route: "" })).toEqual(["jobs:read", "jobs:write", "storage:delete", "tenant-settings:write"]);
     });
 
     it("are found in the routes of the server, for each route on its own", () => {

@@ -1,6 +1,6 @@
 # Service Layer
 
-The Service Layer contains all business logic in DBackup. Server Actions and API routes delegate to services-they never contain business logic themselves.
+The Service Layer contains all business logic in DBackup. Actions and API routes delegate to services-they never contain business logic themselves.
 
 ## Overview
 
@@ -92,12 +92,10 @@ src/services/
 
 ## Architecture Principle
 
-**Server Actions are thin wrappers:**
+**Actions are thin wrappers:**
 
 ```typescript
-// src/app/actions/job.ts
-"use server";
-
+// src/server/actions/job.ts
 export async function createJob(data: JobInput) {
   // 1. Check permissions
   await checkPermission(PERMISSIONS.JOBS.WRITE);
@@ -107,9 +105,6 @@ export async function createJob(data: JobInput) {
 
   // 3. Delegate to service
   const result = await JobService.create(validated);
-
-  // 4. Revalidate cache
-  revalidatePath("/dashboard/jobs");
 
   return result;
 }
@@ -483,7 +478,7 @@ await prisma.$transaction(async (tx) => {
 ```
 
 - The snapshot holds the rows as they were stored, secrets still encrypted with `ENCRYPTION_KEY`, and everything that belongs to the record: the destinations, folders, channels and run ids of a job, the accounts, second factor, passkeys, API keys of every tenant, memberships, preferences and picture of a user, the picture in base64, the version history of a connection and the databases it gave to customers. `DeletedRecord` is a tenant model, so every tenant has its own list.
-- Each row keeps the tenant whose list holds it and the permission of its kind. An account waits in its one tenant only when it worked there alone, with no platform role, no platform group and no API key elsewhere, and any other account in the home tenant with `superAdminOnly`, which only a platform admin restores or purges. `listTrash` only lists rows the viewer may handle. Restoring, purging and `permanently` need `TRASH_ADMIN_PERMISSION` (`tenant-settings:write`) on top, checked by the actions in `src/app/actions/settings/trash.ts` and by every delete action and route. Undo needs only the right of the kind, for the viewer's own delete of the last 5 minutes, and finds a deleted account in whichever tenant it waits, see [Tenants](/developer-guide/advanced/tenants).
+- Each row keeps the tenant whose list holds it and the permission of its kind. An account waits in its one tenant only when it worked there alone, with no platform role, no platform group and no API key elsewhere, and any other account in the home tenant with `superAdminOnly`, which only a platform admin restores or purges. `listTrash` only lists rows the viewer may handle. Restoring, purging and `permanently` need `TRASH_ADMIN_PERMISSION` (`tenant-settings:write`) on top, checked by the actions in `src/server/actions/settings/trash.ts` and by every delete action and route. Undo needs only the right of the kind, for the viewer's own delete of the last 5 minutes, and finds a deleted account in whichever tenant it waits, see [Tenants](/developer-guide/advanced/tenants).
 - `restoreSnapshot` creates the rows again under their old ids in one transaction. A link to a record that is gone meanwhile is dropped with a note, a taken name throws `ConflictError` and the caller asks for another.
 - A new kind of record adds its kind to `TRASH_KINDS`, a snapshot in `trash-snapshot.ts` and a restore in `trash-restore.ts`. A new table that cascades from a kept record belongs in its snapshot, or the restore loses it.
 

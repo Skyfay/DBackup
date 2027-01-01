@@ -3,7 +3,7 @@
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Import, KeyRound, Trash } from "lucide-react";
-import { bulkDeleteEncryptionProfiles } from "@/app/actions/backup/encryption";
+import { bulkDeleteEncryptionProfiles } from "@/client/actions/backup/encryption";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { EncryptionKeyDialog } from "@/components/settings/encryption-key-dialog";
 import { DataTable, type BulkAction } from "@/components/ui/data-table";

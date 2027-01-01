@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/auth/client", () => ({ useSession: () => ({ data: null, isPending: false }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/app/actions/tenant/tenant", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({
     switchTenant: vi.fn(),
     createTenant: vi.fn(),
     renameTenant: vi.fn(),
@@ -27,12 +27,12 @@ vi.mock("@/app/actions/tenant/tenant", () => ({
     setTenantSharing: vi.fn(),
     setTenantAllowances: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/tenant-on-demand", () => ({
+vi.mock("@/client/actions/tenant/tenant-on-demand", () => ({
     getTenantOnDemand: vi.fn(async () => ({ success: true, data: { name: "Acme", perDay: null, overrides: [] } })),
     setTenantOnDemand: vi.fn(),
     followTenantOnDemand: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/members", () => ({ getTenantMembers: vi.fn(async () => ({ success: false, error: "The tenant no longer exists." })), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
+vi.mock("@/client/actions/tenant/members", () => ({ getTenantMembers: vi.fn(async () => ({ success: false, error: "The tenant no longer exists." })), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
 
 Element.prototype.scrollIntoView = vi.fn();
 

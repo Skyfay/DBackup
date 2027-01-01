@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
     useSearchParams: () => mocks.params,
 }));
 vi.mock("sonner", () => ({ toast: mocks.toast }));
-vi.mock("@/app/actions/auth/sso-connections", () => ({
+vi.mock("@/client/actions/auth/sso-connections", () => ({
     getMySsoConnections: vi.fn(async () => ({ connections: [], connectableProviders: [{ providerId: "pocket-id", name: "Pocket ID", adapterId: "pocket-id" }], totalAccountCount: 2 })),
     initiateSsoConnect: vi.fn(async () => ({ success: true, callbackURL: "/api/auth/sso-link-callback?t=token" })),
     unlinkMySsoAccount: vi.fn(),

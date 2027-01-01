@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 
 import { addRequestScope } from "../hooks/request-scope";
 import { answerHead, leaveBodyUnread } from "../web";
+import { actionRoutes } from "./actions";
 import { auditRoutes } from "./audit";
 import { authRoutes } from "./auth";
 import { backupDownloadRoutes } from "./backup-downloads";
@@ -38,7 +39,7 @@ import { tenantPeopleRoutes } from "./tenant-people";
 import { tenantRoutes } from "./tenants";
 import { vaultRoutes } from "./vault";
 
-/** Every route of the API. The pages and the Server Actions go to Next.js, see `next-scope.ts`. */
+/** Every route of the API and the actions of the pages. The pages themselves go to Next.js, see `next-scope.ts`. */
 export function serverRoutes(app: FastifyInstance): void {
     app.register(async (scope) => {
         addRequestScope(scope);
@@ -46,7 +47,7 @@ export function serverRoutes(app: FastifyInstance): void {
         leaveBodyUnread(scope);
         answerHead(scope);
         for (const routes of [
-            healthRoute, authRoutes, auditRoutes, backupDownloadRoutes, backupFileRoutes, backupRoutes,
+            healthRoute, authRoutes, actionRoutes, auditRoutes, backupDownloadRoutes, backupFileRoutes, backupRoutes,
             cloudDriveRoutes, configRestoreRoutes, connectionFormRoutes, connectionReadRoutes, connectionRoutes, connectionSharingRoutes,
             credentialRoutes, dashboardRoutes, databaseBrowserRoutes, databaseRoutes, downloadLinkRoutes, executionRoutes,
             folderRoutes, generalRoutes, historyRoutes, jobRoutes, jobRunRoutes, notificationLogRoutes,

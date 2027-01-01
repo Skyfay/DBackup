@@ -1,4 +1,4 @@
-import type { TenantMembersData } from "@/app/actions/tenant/members";
+import type { TenantMembersData } from "@/client/actions/tenant/members";
 import { ALLOWANCE_KINDS, ALLOWANCE_NOUNS, limitsAnything, type AllowanceKind, type TenantAllowances } from "@/lib/tenant/allowances";
 import type { TenantRemoval, TenantRow } from "@/services/tenant/tenant-service";
 import type { TenantHealth, TenantSummary } from "@/services/tenant/tenant-summaries";

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Globe, Lock, MoreHorizontal, Share2, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { getConnectionShare } from "@/app/actions/tenant/connection-share";
+import { getConnectionShare } from "@/client/actions/tenant/connection-share";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { useCan } from "@/components/permissions/permissions-context";
 import { useTenantView } from "@/components/tenant/tenant-view";
@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from "@/components/ui/skeleton";
 import { SEE_SHARING_PERMISSION, SHARE_PERMISSION } from "@/lib/tenant/sharing";
 import { formatBytes } from "@/lib/utils";
-import type { ConnectionShareView, ShareTenantUse } from "@/services/sharing/connection-shares";
+import type { ConnectionShareView, ShareTenantUse } from "@/client/types";
 import type { ConnectionKind } from "./connection-columns";
 import { Section } from "./connection-details-sections";
 import { TenantNameChip } from "./connection-sharing-cells";

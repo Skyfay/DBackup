@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ShieldCheck, UserRound, Users } from "lucide-react";
-import type { TenantMembersData } from "@/app/actions/tenant/members";
+import type { TenantMembersData } from "@/client/actions/tenant/members";
 import { PickList, PickTrigger, type PickEntry } from "@/components/ui/pick-list";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";

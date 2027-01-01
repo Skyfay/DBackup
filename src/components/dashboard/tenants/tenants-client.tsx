@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRightLeft, Building2, Eye, Loader2, Plus, Trash } from "lucide-react";
-import { bulkDeleteTenants } from "@/app/actions/tenant/tenant";
+import { bulkDeleteTenants } from "@/client/actions/tenant/tenant";
 import { TENANTS_TABLE_ID } from "@/components/dashboard/platform/platform-tables";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { useOpenInTenant } from "@/components/tenant/tenant-view";

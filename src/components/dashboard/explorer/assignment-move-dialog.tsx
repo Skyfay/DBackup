@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { ArrowRightLeft, Database, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { getMoveTargets, moveSharedDatabase } from "@/app/actions/tenant/database-assignments";
+import { getMoveTargets, moveSharedDatabase } from "@/client/actions/tenant/database-assignments";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";

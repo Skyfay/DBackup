@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { previewInvitation } from "@/app/actions/tenant/invitation";
+import { previewInvitation } from "@/server/actions/tenant/invitation";
 import { getViewer } from "@/lib/auth/access-control";
 import { InviteStep } from "@/components/auth/invite-step";
 import { LoginLayout } from "@/components/auth/login-panel";

@@ -48,7 +48,6 @@ vi.mock("@/lib/auth/access-control", () => ({
         return mocks.viewer;
     }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // The providers that claim a domain and the accounts of no tenant among some, for the real check of a claimed email.
 vi.mock("@/lib/prisma", () => ({
     default: {
@@ -76,7 +75,7 @@ vi.mock("@/services/user/account-visibility", () => ({
 vi.mock("@/services/user/new-account-email", () => ({ newAccountEmailRefusal: (...args: unknown[]) => mocks.emailRefusal(...args) }));
 
 const { accountRefusal } = await vi.importActual<typeof import("@/lib/auth/account-access")>("@/lib/auth/account-access");
-const { bulkDeletePlatformGroups, createPlatformGroup, createPlatformUser, deletePlatformGroup, setUserPlatformGroup, updatePlatformGroup } = await import("@/app/actions/auth/platform-group");
+const { bulkDeletePlatformGroups, createPlatformGroup, createPlatformUser, deletePlatformGroup, setUserPlatformGroup, updatePlatformGroup } = await import("@/server/actions/auth/platform-group");
 
 /** The tenants of the accounts the tests give a platform group to. */
 const TENANTS_OF: Record<string, string[]> = {

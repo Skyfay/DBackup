@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, ChevronRight, ListFilter, LogOut, MapPin, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { revokeUserSessions } from "@/app/actions/auth/user-security";
+import { revokeUserSessions } from "@/client/actions/auth/user-security";
 import { FactList, Section } from "@/components/adapter/connection-details-sections";
 import { Notice } from "@/components/dashboard/storage/restore/restore-parts";
 import { LinesSkeleton } from "@/components/dashboard/users/user-details-sections";

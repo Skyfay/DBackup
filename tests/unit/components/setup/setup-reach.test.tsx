@@ -28,7 +28,7 @@ vi.mock("@/services/dashboard/start-page", async (importOriginal) => ({
 }));
 vi.mock("@/services/backup/encryption-service", () => ({ getEncryptionProfiles: async () => [] }));
 vi.mock("@/services/dashboard/overview-service", () => ({ getDashboardOverview: vi.fn() }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
 vi.mock("@/services/tenant/shared-databases", () => ({ listSharedDatabases: vi.fn(async () => []) }));
 
 const { default: SetupPage } = await import("@/app/dashboard/setup/page");

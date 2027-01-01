@@ -2,8 +2,8 @@
 
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { CalendarClock, Trash } from "lucide-react";
-import { createSchedulePreset } from "@/app/actions/templates";
-import { bulkDeleteSchedulePresets } from "@/app/actions/templates-bulk";
+import { createSchedulePreset } from "@/client/actions/templates";
+import { bulkDeleteSchedulePresets } from "@/client/actions/templates-bulk";
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { SchedulePresetDialog } from "@/components/settings/templates/schedule-preset-dialog";

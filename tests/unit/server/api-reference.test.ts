@@ -46,6 +46,9 @@ const ONLY_FOR_THE_APP = [
     "GET /templates", "POST /user/avatar", "DELETE /user/avatar", "GET /user/preferences", "GET /users/{}", "GET /vault/credentials", "GET /vault/keys",
 ];
 
+/** The actions of the pages, whose addresses are the names of functions. */
+const ACTION = /^POST \/app\//;
+
 /** Where the reference and the schema of a route differ on purpose, with why. */
 const KNOWN: Record<string, string> = {
     "GET /storage/{}/download: token is not described": "only the page collects a prepared file with it",
@@ -127,7 +130,7 @@ beforeAll(async () => {
 
 describe("the API reference", () => {
     it("describes every route that is not for the app alone", () => {
-        const expected = [...served.keys()].filter((route) => !described.has(route));
+        const expected = [...served.keys()].filter((route) => !described.has(route) && !ACTION.test(route));
         expect(expected.sort()).toEqual([...ONLY_FOR_THE_APP].sort());
     });
 

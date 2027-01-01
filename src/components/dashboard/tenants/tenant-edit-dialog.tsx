@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Building2, Eye, Loader2, Lock, Network, Pencil, Share2, Users, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { renameTenant, setTenantAllowances, setTenantNetwork, setTenantSharing } from "@/app/actions/tenant/tenant";
-import { setTenantOnDemand } from "@/app/actions/tenant/tenant-on-demand";
+import { renameTenant, setTenantAllowances, setTenantNetwork, setTenantSharing } from "@/client/actions/tenant/tenant";
+import { setTenantOnDemand } from "@/client/actions/tenant/tenant-on-demand";
 import { SectionRail, SectionSelect, type NavEntry } from "@/components/adapter/connection-form-nav";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

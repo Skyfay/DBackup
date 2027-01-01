@@ -2,9 +2,9 @@
 
 import { useId, useState } from "react";
 import { Loader2, Pencil, Timer } from "lucide-react";
-import type { RetentionPolicy } from "@prisma/client";
+import type { RetentionPolicy } from "@/client/types";
 import { toast } from "sonner";
-import { createRetentionPolicy, updateRetentionPolicy } from "@/app/actions/templates";
+import { createRetentionPolicy, updateRetentionPolicy } from "@/client/actions/templates";
 import { RetentionConsequences } from "@/components/templates/retention-consequences";
 import { useRetentionTargets } from "@/components/templates/use-retention-targets";
 import { Button } from "@/components/ui/button";

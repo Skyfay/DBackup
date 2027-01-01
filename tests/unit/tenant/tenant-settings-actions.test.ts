@@ -10,14 +10,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({ checkPermission: vi.fn(async () => mocks.viewer) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: { rename: mocks.rename, find: vi.fn(async () => ({ id: "acme", name: "Acme GmbH" })) } }));
 vi.mock("@/services/notifications/tenant-notification-delivery", () => ({ sendTenantEventTest: mocks.sendTest }));
 vi.mock("@/services/notifications/tenant-notification-settings", () => ({ saveTenantEventSettings: mocks.saveEvents, saveTenantDefaultChannels: mocks.saveDefaults }));
 vi.mock("@/services/tenant/tenant-settings-audit", () => ({ TENANT_SETTINGS_AREA: "Tenant settings", tenantNotificationChanges: vi.fn(async () => []) }));
 
-const { renameOwnTenant, saveTenantDefaultChannelsAction, saveTenantNotificationEventsAction, sendTenantTestNotificationAction } = await import("@/app/actions/tenant/tenant-settings");
+const { renameOwnTenant, saveTenantDefaultChannelsAction, saveTenantNotificationEventsAction, sendTenantTestNotificationAction } = await import("@/server/actions/tenant/tenant-settings");
 
 const CONFIG = { defaultChannels: [], events: {} };
 

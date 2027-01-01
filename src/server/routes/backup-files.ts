@@ -106,7 +106,7 @@ export function backupFileRoutes(app: FastifyInstance): void {
     /**
      * Applies one action to several backups on a destination.
      *
-     * Lock lives here rather than staying a Server Action so that bulk lock is reachable with
+     * Lock lives here rather than staying an action so that bulk lock is reachable with
      * an API key on the same terms as bulk delete. The single-file `lockBackup` action is
      * unchanged.
      */

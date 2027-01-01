@@ -3,7 +3,7 @@
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import { Trash } from "lucide-react";
-import { bulkDeleteUsers } from "@/app/actions/auth/user";
+import { bulkDeleteUsers } from "@/client/actions/auth/user";
 import { usePlatformAdminRole } from "@/components/dashboard/platform/platform-admin-role";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { useViewerPermissions } from "@/components/permissions/permissions-context";

@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     hasPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => ctx.permissions.includes(permission),
 }));
 vi.mock("@/services/sharing/connection-options", () => ({ connectionOptions: mocks.options }));
-vi.mock("@/app/actions/backup/encryption", () => ({ getEncryptionProfiles: async () => ({ success: false }) }));
+vi.mock("@/server/actions/backup/encryption", () => ({ getEncryptionProfiles: async () => ({ success: false }) }));
 vi.mock("@/services/user/preference-service", () => ({ getTablePreferences: async () => ({}), getViewMode: async () => null }));
 vi.mock("@/components/tenant/tenant-keyed", () => ({ TenantKeyed: () => null }));
 vi.mock("@/app/dashboard/jobs/jobs-client", () => ({ JobsClient: () => null }));

@@ -73,7 +73,7 @@ export function pictureRoutes(app: FastifyInstance): void {
 
     /**
      * A new picture of the signed-in person, `file` in a form, in place of the one before. A route
-     * rather than a Server Action, since an action takes one megabyte at most and a photo is often more.
+     * rather than an action, since an action takes one megabyte at most and a photo is often more.
      */
     apiRoute(app, {
         method: "POST",
@@ -130,7 +130,7 @@ export function pictureRoutes(app: FastifyInstance): void {
 
     /**
      * A new logo of the tenant the request acts in, `file` in a form, in place of the one before. A
-     * route rather than a Server Action, like the picture of a person, for the size of a file.
+     * route rather than an action, like the picture of a person, for the size of a file.
      */
     apiRoute(app, {
         method: "POST",

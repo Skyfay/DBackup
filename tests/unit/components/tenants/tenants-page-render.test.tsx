@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth/client", () => ({ useSession: () => ({ data: null, isPending: false }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const setTenantAllowances = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({
     switchTenant: vi.fn(),
     createTenant: vi.fn(),
     renameTenant: vi.fn(),
@@ -23,13 +23,13 @@ vi.mock("@/app/actions/tenant/tenant", () => ({
     setTenantSharing: vi.fn(),
     setTenantAllowances: (...args: unknown[]) => setTenantAllowances(...args),
 }));
-vi.mock("@/app/actions/tenant/tenant-on-demand", () => ({
+vi.mock("@/client/actions/tenant/tenant-on-demand", () => ({
     getTenantOnDemand: vi.fn(async () => ({ success: true, data: { name: "Acme", perDay: null, overrides: [] } })),
     setTenantOnDemand: vi.fn(),
     followTenantOnDemand: vi.fn(),
 }));
 const getTenantMembers = vi.fn();
-vi.mock("@/app/actions/tenant/members", () => ({ getTenantMembers: (id: string) => getTenantMembers(id), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
+vi.mock("@/client/actions/tenant/members", () => ({ getTenantMembers: (id: string) => getTenantMembers(id), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
 
 // cmdk and the table scroll entries into view, which jsdom does not draw.
 Element.prototype.scrollIntoView = vi.fn();

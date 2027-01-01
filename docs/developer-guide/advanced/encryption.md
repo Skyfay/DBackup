@@ -162,7 +162,7 @@ export async function getProfileMasterKey(profileId: string): Promise<Buffer> {
 }
 ```
 
-Every function of the service that returns profiles, the list included, selects `summaryFields` and returns an `EncryptionProfileSummary`. Their results reach the browser through the Server Actions, so `secretKey` stays out of them even in its encrypted form. The key only leaves the service through `getProfileMasterKey()` and `getDecryptedMasterKey()`, which read one profile by id for a backup, a restore, revealing the master key in the Vault or a recovery kit.
+Every function of the service that returns profiles, the list included, selects `summaryFields` and returns an `EncryptionProfileSummary`. Their results reach the browser through the actions, so `secretKey` stays out of them even in its encrypted form. The key only leaves the service through `getProfileMasterKey()` and `getDecryptedMasterKey()`, which read one profile by id for a backup, a restore, revealing the master key in the Vault or a recovery kit.
 
 ## Backup Encryption Pipeline
 

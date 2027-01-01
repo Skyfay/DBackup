@@ -35,7 +35,6 @@ vi.mock("next/headers", () => ({
     headers: async () => app.headers,
     cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 // The session of the caller. Every other use of the sign-in library is noted as leaving, the work
 // of a change of a password or of a two-factor method is done by it.
 vi.mock("@/lib/auth", () => ({

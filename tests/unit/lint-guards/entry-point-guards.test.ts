@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Every route of the API and every Server Action checks a permission before it reads anything, or
+ * Every route of the API and every action of the pages checks a permission before it reads anything, or
  * is one of the few entry points that are open on purpose. The tenant filter only narrows a query to
  * the tenant of the request, it never asks whether the caller may read that tenant's records at all.
  */
@@ -9,7 +9,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = path.resolve(__dirname, "../../../src");
-const ACTIONS = path.join(SRC, "app/actions");
+const ACTIONS = path.join(SRC, "server/actions");
 const SERVER = path.join(SRC, "server");
 
 /** The calls that decide whether a caller may go on. */
@@ -19,7 +19,8 @@ const GUARD = /\b(checkPermissionWithContext|checkAnyPermissionWithContext|check
 const OPEN_SERVER_ROUTES: Record<string, string> = {
     "routes/auth.ts /api/auth/*": "the endpoints of better-auth, guarded by its hooks",
     "routes/health.ts /api/health": "Docker health check, public",
-    "next-scope.ts /*": "hands the request to Next.js, for the pages and the Server Actions",
+    "next-scope.ts /*": "hands the request to Next.js, for the pages",
+    "routes/actions.ts /api/app/${module}/${name}": "each action checks itself, see the actions below",
 };
 
 /** Every route a source registers with Fastify: its address, or ? for a computed one, and its text up to the next one. */
@@ -90,9 +91,9 @@ describe("the routes of src/server", () => {
     });
 });
 
-describe("the Server Actions", () => {
+describe("the actions of the pages", () => {
     it("check a permission in every exported action, or say why it needs none", () => {
-        const unguarded = files(ACTIONS, (name) => name.endsWith(".ts")).flatMap((file) => {
+        const unguarded = files(ACTIONS, (name) => name.endsWith(".ts") && name !== "index.ts").flatMap((file) => {
             const code = fs.readFileSync(file, "utf8");
             const functions = functionsOf(code);
             return [...code.matchAll(/^export async function (\w+)/gm)].flatMap((match) => {

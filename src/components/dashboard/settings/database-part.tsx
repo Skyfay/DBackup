@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Database, Download, FileText, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
-import { vacuumDatabaseAction } from "@/app/actions/settings/database";
+import { vacuumDatabaseAction } from "@/client/actions/settings/database";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { wrapError } from "@/lib/logging/errors";

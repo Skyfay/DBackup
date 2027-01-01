@@ -19,14 +19,14 @@ Nothing in `lab/src` outside the seed and `check.ts`, and nothing in `e2e/`, imp
 
 - New adapters - `test()`, `dump()` and `restore()` against a mocked transport, and an end-to-end family in `e2e/` with the engine or destination in the lab.
 - Services with branching business logic - retention (GFS), integrity checks, restore preflight.
-- New Server Actions and API routes - a row in the permission matrix, see below.
+- New actions and API routes - a row in the permission matrix, see below.
 - Bug fixes - a regression test that fails against the old code.
 
-Pure UI rendering and thin Server Action wrappers do not need dedicated tests.
+Pure UI rendering and thin action wrappers do not need dedicated tests.
 
 ## The permission matrix
 
-`tests/permissions/matrix/` holds one row for every API route and every Server Action, with the rights it needs. Three tests hold the app to it, and a new entry point without a row fails `pnpm validate`:
+`tests/permissions/matrix/` holds one row for every API route and every action, with the rights it needs. Three tests hold the app to it, and a new entry point without a row fails `pnpm validate`:
 
 - `completeness.test.ts` - every entry point has a row, every case an input, and no route or action is written in a form the search would miss.
 - `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants, there also as someone of a platform group. Every write and every connection is stopped and noted. A last test lets the writes through and checks that All tenants changes no tenant.

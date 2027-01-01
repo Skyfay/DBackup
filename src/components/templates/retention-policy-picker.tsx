@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
-import type { RetentionPolicy } from "@prisma/client";
+import type { RetentionPolicy } from "@/client/types";
 import { toast } from "sonner";
-import { getRetentionPolicies } from "@/app/actions/templates";
+import { getRetentionPolicies } from "@/client/actions/templates";
 import { useCan } from "@/components/permissions/permissions-context";
 import { RetentionPolicyDialog } from "@/components/settings/templates/retention-policy-dialog";
 import { describeRetention } from "@/components/templates/retention-words";

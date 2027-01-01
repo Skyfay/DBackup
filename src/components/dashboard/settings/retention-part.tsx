@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, ArchiveRestore, Bell, FileText, HardDrive, History, ScrollText, type LucideIcon } from "lucide-react";
-import { saveDataRetentionAction } from "@/app/actions/settings/data-retention";
+import { saveDataRetentionAction } from "@/client/actions/settings/data-retention";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DATA_RETENTION_SETTINGS, formatRetentionDays, type DataRetentionId } from "@/lib/core/data-retention";

@@ -16,7 +16,7 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 const switchTenant = vi.hoisted(() => vi.fn());
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant }));
 
 import { HistoryClient } from "@/components/dashboard/history/history-client";
 import { TenantViewProvider } from "@/components/tenant/tenant-view";

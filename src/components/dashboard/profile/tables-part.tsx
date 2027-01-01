@@ -1,6 +1,6 @@
 "use client";
 
-import { saveTableDefaults } from "@/app/actions/auth/table-preferences";
+import { saveTableDefaults } from "@/client/actions/auth/table-preferences";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

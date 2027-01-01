@@ -2,8 +2,8 @@
 
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { FileText, Trash } from "lucide-react";
-import { createNamingTemplate } from "@/app/actions/templates";
-import { bulkDeleteNamingTemplates } from "@/app/actions/templates-bulk";
+import { createNamingTemplate } from "@/client/actions/templates";
+import { bulkDeleteNamingTemplates } from "@/client/actions/templates-bulk";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { NamingTemplateDialog } from "@/components/settings/templates/naming-template-dialog";
 import type { BulkAction } from "@/components/ui/data-table";

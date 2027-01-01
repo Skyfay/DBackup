@@ -40,7 +40,7 @@ interface LimiterState {
 
 /**
  * The limiters live on `globalThis`, not in this module. The server in front of
- * Next.js counts with its own copy of this module, while the server action that saves the limits
+ * Next.js counts with its own copy of this module, while the action that saves the limits
  * runs in the bundle of the app. One process holds both, so a key of the process gives them the
  * same limiters and the same counters.
  */

@@ -18,7 +18,7 @@ const actions = vi.hoisted(() => ({
     setDatabaseOnDemand: vi.fn(),
     setRuleOnDemand: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/database-assignments", () => actions);
+vi.mock("@/client/actions/tenant/database-assignments", () => actions);
 
 import { ServerAssignments } from "@/components/dashboard/explorer/server-assignments";
 

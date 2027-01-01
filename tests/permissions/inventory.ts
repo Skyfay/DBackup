@@ -1,6 +1,6 @@
 /**
  * Every entry point of the app, found in the source: the routes of `src/server/routes` and the
- * Server Actions of `src/app/actions`. `hiddenForms` finds what is
+ * actions of the pages in `src/server/actions`. `hiddenForms` finds what is
  * written in a way this search does not read, and `completeness.test.ts` compares the routes of the
  * server with those it really has, so nothing slips past it.
  */
@@ -9,7 +9,7 @@ import path from "path";
 import ts from "typescript";
 
 export const SRC = path.resolve(__dirname, "../../src");
-const ACTIONS = "app/actions";
+const ACTIONS = "server/actions";
 const SERVER_ROUTES = "server/routes";
 const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
@@ -46,7 +46,6 @@ export const parse = (file: string, code: string) => ts.createSourceFile(file, c
 
 const hasModifier = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && Boolean(ts.getModifiers(node)?.some((modifier) => modifier.kind === kind));
 const isExported = (node: ts.Node) => hasModifier(node, ts.SyntaxKind.ExportKeyword);
-const isUseServer = (node: ts.Statement) => ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression) && node.expression.text === "use server";
 
 /** The names a file exports as values, whether a function or a const. */
 function exportedNames(source: ts.SourceFile): string[] {
@@ -99,7 +98,8 @@ export function serverRoutes(source: ts.SourceFile): ServerRoute[] {
 }
 
 export const isServerRouteFile = (file: string) => file.startsWith(`${SERVER_ROUTES}/`);
-const isActionFile = (file: string) => file.startsWith(`${ACTIONS}/`);
+/** The list of the files is no action itself. */
+const isActionFile = (file: string) => file.startsWith(`${ACTIONS}/`) && file !== `${ACTIONS}/index.ts`;
 
 export function entryPoints(sources: Sources): EntryPoint[] {
     const found: EntryPoint[] = [];
@@ -118,16 +118,6 @@ export function entryPoints(sources: Sources): EntryPoint[] {
     return found.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-function hasInlineAction(source: ts.SourceFile): boolean {
-    let inline = false;
-    const visit = (node: ts.Node): void => {
-        if (ts.isBlock(node) && node.statements.some(isUseServer)) inline = true;
-        ts.forEachChild(node, visit);
-    };
-    visit(source);
-    return inline;
-}
-
 /** The exports of a file of actions `entryPoints` does not read, each with what to do. */
 function hiddenExports(source: ts.SourceFile): string[] {
     return source.statements.flatMap((statement) => {
@@ -135,6 +125,7 @@ function hiddenExports(source: ts.SourceFile): string[] {
         if (ts.isExportDeclaration(statement)) return statement.isTypeOnly ? [] : ["declare an export where it is written, without a list and without a re-export"];
         if (!isExported(statement)) return [];
         if (ts.isVariableStatement(statement)) return ["write an action as an exported async function"];
+        if (ts.isFunctionDeclaration(statement) && !hasModifier(statement, ts.SyntaxKind.AsyncKeyword)) return ["a helper is not exported, the browser could call it"];
         return [];
     });
 }
@@ -147,14 +138,8 @@ export function hiddenForms(sources: Sources): string[] {
         if (isRoute) odd.add(`${file}: Next.js serves no routes here, write it with apiRoute in server/routes`);
         if (file.startsWith("pages/")) odd.add(`${file}: the pages folder serves routes of its own, use app`);
 
-        const namesServer = /["']use server["']/.test(code);
-        if (!namesServer && !isActionFile(file)) continue;
-        const source = parse(file, code);
-        const serves = source.statements.some(isUseServer);
-        if (isActionFile(file) && !serves) odd.add(`${file}: a file in app/actions starts with "use server", put a helper elsewhere`);
-        if (!isActionFile(file) && serves) odd.add(`${file}: put Server Actions into app/actions`);
-        if (namesServer && hasInlineAction(source)) odd.add(`${file}: move the inline "use server" into a file of app/actions`);
-        if (serves) for (const problem of hiddenExports(source)) odd.add(`${file}: ${problem}`);
+        if (/["']use server["']/.test(code)) odd.add(`${file}: Next.js serves no actions here, put it into server/actions`);
+        if (isActionFile(file)) for (const problem of hiddenExports(parse(file, code))) odd.add(`${file}: ${problem}`);
     }
     return [...odd].sort();
 }

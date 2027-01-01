@@ -21,7 +21,7 @@ function parseSetting(settingMap: Map<string, string>, key: string, fallback: nu
  *
  * Reads SystemSetting values via Prisma and rebuilds local limiters.
  * Called on app startup (startServer) and after settings changes
- * (server action).
+ * (action).
  */
 export async function reloadRateLimits(): Promise<void> {
     try {

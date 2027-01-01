@@ -14,7 +14,7 @@ const actions = vi.hoisted(() => ({
     inspectEncryptionKey: vi.fn(),
     updateEncryptionProfile: vi.fn(),
 }));
-vi.mock("@/app/actions/backup/encryption", () => actions);
+vi.mock("@/client/actions/backup/encryption", () => actions);
 
 const KEY = "ab".repeat(32);
 

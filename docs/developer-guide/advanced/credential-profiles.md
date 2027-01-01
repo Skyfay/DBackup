@@ -142,7 +142,7 @@ Access to credential profiles is controlled by the `CREDENTIALS` permission cate
 | `credentials:reveal` | Reveal plaintext payload via the reveal endpoint |
 
 ```typescript
-// Server Action guard example
+// Action guard example
 await checkPermission(PERMISSIONS.CREDENTIALS.READ);
 ```
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { removeAssignmentRule } from "@/app/actions/tenant/database-assignments";
+import { removeAssignmentRule } from "@/client/actions/tenant/database-assignments";
 import { ConfirmDialog, DialogItemList } from "@/components/ui/confirm-dialog";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";

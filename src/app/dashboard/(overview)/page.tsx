@@ -10,7 +10,7 @@ import { StatusBanner } from "@/components/dashboard/widgets/status-banner";
 import { StorageDestinations } from "@/components/dashboard/widgets/storage-destinations";
 import { TenantsCard } from "@/components/dashboard/widgets/tenants-card";
 import { UpcomingRuns } from "@/components/dashboard/widgets/upcoming-runs";
-import { getTenantSummaries } from "@/app/actions/tenant/tenant";
+import { getTenantSummaries } from "@/server/actions/tenant/tenant";
 import { getUserPermissions, getViewer, hasPermissionWithContext } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { canUseQuickSetup } from "@/lib/auth/sign-in-target";

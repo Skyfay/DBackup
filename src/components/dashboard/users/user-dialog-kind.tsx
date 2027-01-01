@@ -1,8 +1,8 @@
 "use client";
 
 import type { UseFormReturn } from "react-hook-form";
-import { createPlatformUser } from "@/app/actions/auth/platform-group";
-import { createUser } from "@/app/actions/auth/user";
+import { createPlatformUser } from "@/client/actions/auth/platform-group";
+import { createUser } from "@/client/actions/auth/user";
 import { ChoiceCards, type ModeOption } from "@/components/adapter/connection-mode-choice";
 import { platformGroupNote, PlatformGroupPick } from "@/components/dashboard/platform/user-platform-group";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";

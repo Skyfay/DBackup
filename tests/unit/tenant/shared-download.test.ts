@@ -37,7 +37,7 @@ const { generateSharedDownloadToken, consumeFileDownloadToken, claimLinkToken } 
 const { generalRoutes } = await import("@/server/routes/general");
 const { routeHandler } = await import("../server/serve-routes");
 const GET = routeHandler(generalRoutes, "GET", "/api/shared/download");
-const { downloadSharedBackup } = await import("@/app/actions/tenant/shared-databases");
+const { downloadSharedBackup } = await import("@/server/actions/tenant/shared-databases");
 
 const REF = { sourceId: "shared-mysql", databaseName: "shop_acme", backupId: "a".repeat(32) };
 

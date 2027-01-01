@@ -3,7 +3,7 @@
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import { Trash } from "lucide-react";
-import { bulkDeleteGroups } from "@/app/actions/auth/group";
+import { bulkDeleteGroups } from "@/client/actions/auth/group";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { groupBeyond, type GroupViewer } from "@/components/dashboard/users/user-access";
 import { useViewerPermissions } from "@/components/permissions/permissions-context";

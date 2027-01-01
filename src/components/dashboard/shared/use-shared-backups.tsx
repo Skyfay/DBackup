@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getSharedOverview } from "@/app/actions/tenant/shared-databases";
+import { getSharedOverview } from "@/client/actions/tenant/shared-databases";
 import type { SharedListSource } from "@/components/dashboard/storage/explorer/shared-list-parts";
 import { providersOf, sharedRunsOf } from "@/components/dashboard/storage/explorer/shared-runs";
 import { wrapError } from "@/lib/logging/errors";

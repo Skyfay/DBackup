@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/backup/encryption", () => ({ createEncryptionProfile: vi.fn() }));
+vi.mock("@/client/actions/backup/encryption", () => ({ createEncryptionProfile: vi.fn() }));
 
 const SHARED: AdapterConfig = {
     id: "dest-msp", name: "MSP vault", adapterId: "s3-generic", type: "storage", config: "{}", createdAt: "2026-10-01T00:00:00.000Z",

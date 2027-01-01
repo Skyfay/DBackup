@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({ getViewer: vi.fn() }));
 vi.mock("@/services/user/preference-service", () => ({
     saveTablePreferences: vi.fn(),
@@ -9,10 +8,9 @@ vi.mock("@/services/user/preference-service", () => ({
     setTableDefaults: vi.fn(),
 }));
 
-import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth/access-control";
 import { resetTablePreferences, saveTablePreferences, saveViewMode, setTableDefaults } from "@/services/user/preference-service";
-import { saveTableDefaults, saveTableLayout, saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveTableDefaults, saveTableLayout, saveViewLayout } from "@/server/actions/auth/table-preferences";
 
 const layout = { order: ["status"], hidden: [], density: "comfortable" as const };
 
@@ -69,10 +67,9 @@ describe("saveTableDefaults", () => {
         vi.mocked(getViewer).mockResolvedValue({ id: "user-1" } as never);
     });
 
-    it("saves the defaults of the signed-in user and renders the dashboard again, whose tables read them", async () => {
+    it("saves the defaults of the signed-in user", async () => {
         await expect(saveTableDefaults({ pageSize: 50, density: "compact" })).resolves.toEqual({ success: true });
         expect(setTableDefaults).toHaveBeenCalledWith("user-1", { pageSize: 50, density: "compact" });
-        expect(revalidatePath).toHaveBeenCalledWith("/dashboard", "layout");
     });
 
     it("refuses a page size no table offers and a visitor without a session", async () => {

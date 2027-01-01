@@ -38,7 +38,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -115,8 +114,8 @@ const testSshRoute = routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh
 const remoteBrowseRoute = routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote");
 const createRoute = routeHandler(connectionRoutes, "POST", "/api/adapters");
 const updateRoute = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
-const { lockBackup } = await import("@/app/actions/storage/lock");
-const { saveConnectionShare } = await import("@/app/actions/tenant/connection-share");
+const { lockBackup } = await import("@/server/actions/storage/lock");
+const { saveConnectionShare } = await import("@/server/actions/tenant/connection-share");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const json = (url: string, method: string, body: unknown) => new NextRequest(url, { method, body: JSON.stringify(body) });

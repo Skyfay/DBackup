@@ -51,7 +51,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/user/user-service", () => ({ userService: mocks.service }));
 vi.mock("@/services/user/group-service", () => ({ groupService: { find: vi.fn() } }));
@@ -77,8 +76,8 @@ vi.mock("@/services/user/account-visibility", () => ({
     ACCOUNT_UNKNOWN: "The user no longer exists.",
 }));
 
-const { bulkDeleteUsers, deleteUser, togglePasskeyTwoFactor, updateUser } = await import("@/app/actions/auth/user");
-const { resetUserTwoFactor, revokeUserSession, revokeUserSessions, setUserPassword } = await import("@/app/actions/auth/user-security");
+const { bulkDeleteUsers, deleteUser, togglePasskeyTwoFactor, updateUser } = await import("@/server/actions/auth/user");
+const { resetUserTwoFactor, revokeUserSession, revokeUserSessions, setUserPassword } = await import("@/server/actions/auth/user-security");
 
 const NINA: TestViewer = {
     id: "nina",

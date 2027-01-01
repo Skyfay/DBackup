@@ -5,7 +5,7 @@ import { redirectWithoutRight } from "@/app/dashboard/right-redirect";
 import { getReadPermissionForAdapterType, PERMISSIONS } from "@/lib/auth/permissions";
 import { toConnectionChoices } from "@/services/adapters/connection-choices";
 import { connectionOptions } from "@/services/sharing/connection-options";
-import { getEncryptionProfiles } from "@/app/actions/backup/encryption";
+import { getEncryptionProfiles } from "@/server/actions/backup/encryption";
 import { getTablePreferences, getViewMode } from "@/services/user/preference-service";
 import { JOBS_PAGE_ID, JOBS_TABLE_ID } from "@/components/dashboard/jobs/job-tables";
 import { TenantKeyed } from "@/components/tenant/tenant-keyed";
@@ -25,7 +25,7 @@ export default async function JobsPage() {
     const choices = async (type: "database" | "storage" | "notification") =>
         canManage ? toConnectionChoices(await connectionOptions(type), hasPermissionWithContext(viewer, getReadPermissionForAdapterType(type))) : [];
 
-    // The key list goes through its Server Action, which checks who may read the Vault.
+    // The key list goes through its action, which checks who may read the Vault.
     const [sources, destinations, notificationChannels, keys, layouts, savedView] = await Promise.all([
         choices("database"),
         choices("storage"),

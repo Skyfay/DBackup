@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Building2, Database, Info, Undo2 } from "lucide-react";
-import { assignDatabases } from "@/app/actions/tenant/database-assignments";
+import { assignDatabases } from "@/client/actions/tenant/database-assignments";
 import { BackupContextMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { DataTable, type BulkAction } from "@/components/ui/data-table";
 import { QuickFilter } from "@/components/ui/quick-filter";

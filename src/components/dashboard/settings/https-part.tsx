@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Lock, LockOpen, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { regenerateCertificate, uploadCertificate } from "@/app/actions/settings/certificate";
+import { regenerateCertificate, uploadCertificate } from "@/client/actions/settings/certificate";
 import { DateDisplay } from "@/components/utils/date-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,14 +104,11 @@ export function HttpsPart({ certificate }: { certificate: CertificateInfo | null
         const cert = certFile.current?.files?.[0];
         const key = keyFile.current?.files?.[0];
         if (!cert || !key) return toast.error("Pick the certificate and its private key.");
-        const formData = new FormData();
-        formData.append("certificate", cert);
-        formData.append("privateKey", key);
         setPending(true);
         // An action that fails on the way, like on a lost connection, throws instead of answering,
         // and the dialog, which stays open while pending, must not wait for it forever.
         try {
-            const result = await uploadCertificate(formData);
+            const result = await uploadCertificate({ certificate: await cert.text(), privateKey: await key.text() });
             if (!result.success) return toast.error(result.error || "The certificate could not be uploaded.");
             toast.success("The certificate is uploaded. It applies after a restart of DBackup.");
             setUploading(false);

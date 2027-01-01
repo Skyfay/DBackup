@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
     getRetentionTargets: vi.fn(),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: async () => ({ id: "ada", isPlatformAdmin: true, tenantId: "default", permissions: ["jobs:read", "templates:read"] }),
@@ -31,8 +30,8 @@ vi.mock("@/services/notifications/notification-settings-service", () => ({
 }));
 vi.mock("@/services/templates/retention-targets", () => ({ getRetentionTargets: mocks.getRetentionTargets }));
 
-const { saveDefaultChannelsAction, saveNotificationEventsAction, sendTestNotificationAction } = await import("@/app/actions/settings/notification-settings");
-const { getRetentionPolicyTargets } = await import("@/app/actions/templates-retention");
+const { saveDefaultChannelsAction, saveNotificationEventsAction, sendTestNotificationAction } = await import("@/server/actions/settings/notification-settings");
+const { getRetentionPolicyTargets } = await import("@/server/actions/templates-retention");
 
 const LONG = "x".repeat(10_000);
 

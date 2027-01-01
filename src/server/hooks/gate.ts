@@ -25,10 +25,10 @@ function anonymizeIp(ip: string): string {
 /** The limiter a request counts against, null for none. */
 function limiterOf(method: string, path: string) {
     if (path.startsWith("/api/auth/sign-in")) return { name: "auth", limiter: getAuthLimiter() };
-    // The Server Actions of an invitation, which make accounts without a session. They post to the
-    // page and would otherwise pass every limiter.
-    if (path === "/invite" && method === "POST") return { name: "auth", limiter: getAuthLimiter() };
-    if (!path.startsWith("/api/")) return null;
+    // The actions of an invitation, which make accounts without a session.
+    if (path.startsWith("/api/app/tenant/invitation/accept")) return { name: "auth", limiter: getAuthLimiter() };
+    // What the pages call is no part of the API the limits are for: one page asks many of them.
+    if (!path.startsWith("/api/") || path.startsWith("/api/app/")) return null;
     if (method === "GET" || method === "HEAD") return { name: "api", limiter: getApiLimiter() };
     return { name: "mutation", limiter: getMutationLimiter() };
 }

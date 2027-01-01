@@ -8,7 +8,7 @@ import type { JobListItem } from "@/services/jobs/job-list-service";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({ useSession: () => ({ data: { user: { timeFormat: "HH:mm" } } }) }));
-vi.mock("@/app/actions/templates", () => {
+vi.mock("@/client/actions/templates", () => {
     const empty = () => Promise.resolve({ success: true, data: [] });
     const created = { id: "preset-new", name: "Nightly", description: null, schedule: "30 1 * * *", createdAt: new Date(), updatedAt: new Date() };
     return {

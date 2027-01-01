@@ -312,7 +312,7 @@ export function tenantOf(ctx: { tenantId: string | null; allTenants?: boolean })
 }
 
 /**
- * Why `tenantOf` refuses a caller, null in a tenant, for a Server Action that answers with an error
+ * Why `tenantOf` refuses a caller, null in a tenant, for an action that answers with an error
  * instead of throwing.
  */
 export function tenantRefusal(ctx: { tenantId: string | null; allTenants?: boolean }): string | null {
@@ -321,10 +321,10 @@ export function tenantRefusal(ctx: { tenantId: string | null; allTenants?: boole
 }
 
 // ============================================================================
-// The viewer of a page or a Server Action
+// The viewer of a page or an action
 // ============================================================================
 
-/** The signed-in person of a page or a Server Action, with what they may do in their tenant. */
+/** The signed-in person of a page or an action, with what they may do in their tenant. */
 export type Viewer = NonNullable<Awaited<ReturnType<typeof loadUser>>> & {
   isPlatformAdmin: boolean;
   tenantId: string | null;

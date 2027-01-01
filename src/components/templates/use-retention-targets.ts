@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getRetentionPolicyTargets } from "@/app/actions/templates-retention";
+import { getRetentionPolicyTargets } from "@/client/actions/templates-retention";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import type { RetentionTargets } from "@/services/templates/templates-types";

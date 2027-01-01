@@ -42,7 +42,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: Headers, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
@@ -108,7 +107,7 @@ const bulkCredentials = routeHandler(credentialRoutes, "POST", "/api/credentials
 const recoveryKit = routeHandler(vaultRoutes, "POST", "/api/vault/recovery-kit");
 const dropboxAuth = routeHandler(cloudDriveRoutes, "POST", "/api/adapters/dropbox/auth");
 const { oauthCallbackCaller } = await import("@/lib/server/oauth-callback");
-const encryption = await import("@/app/actions/backup/encryption");
+const encryption = await import("@/server/actions/backup/encryption");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const json = (url: string, method: string, body: unknown) => new NextRequest(url, { method, body: JSON.stringify(body) });

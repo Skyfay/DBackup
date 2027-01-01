@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { KeyRound, Loader2, ShieldCheck, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { createEncryptionProfile } from "@/app/actions/backup/encryption";
+import { createEncryptionProfile } from "@/client/actions/backup/encryption";
 import { freeKeyName } from "@/components/settings/encryption-key-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

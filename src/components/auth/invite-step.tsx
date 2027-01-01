@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, DoorOpen, Link2Off, Loader2, LogIn, Users } from "lucide-react";
 import { toast } from "sonner";
-import { acceptInvitation } from "@/app/actions/tenant/invitation";
+import { acceptInvitation } from "@/client/actions/tenant/invitation";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { announceTenantSwitch } from "@/components/tenant/tenant-sync";
 import { Button } from "@/components/ui/button";

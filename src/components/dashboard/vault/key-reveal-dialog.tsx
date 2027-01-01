@@ -2,7 +2,7 @@
 
 import { Download, Eye, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { revealMasterKey } from "@/app/actions/backup/encryption";
+import { revealMasterKey } from "@/client/actions/backup/encryption";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";

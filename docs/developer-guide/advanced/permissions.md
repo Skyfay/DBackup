@@ -158,14 +158,12 @@ export async function getUserPermissions(): Promise<string[]> {
 
 ## Implementation Guide
 
-### Protecting Server Actions
+### Protecting Actions
 
-**Every data-modifying Server Action MUST check permissions:**
+**Every data-modifying action MUST check permissions:**
 
 ```typescript
-// src/app/actions/source.ts
-"use server";
-
+// src/server/actions/source.ts
 import { checkPermission } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
@@ -413,7 +411,7 @@ it("gives the settings from the group in the home tenant", () => {
 });
 ```
 
-A guard of a Server Action or route is tested against mocked `getViewer` or `getAuthContext` results, like the tests under `tests/unit/lib/*-guards.test.ts`.
+A guard of an action or route is tested against mocked `getViewer` or `getAuthContext` results, like the tests under `tests/unit/lib/*-guards.test.ts`.
 
 ## Related Documentation
 

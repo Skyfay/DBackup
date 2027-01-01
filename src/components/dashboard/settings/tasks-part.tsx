@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
-import { runSystemTaskAction, saveSystemTaskAction } from "@/app/actions/settings/system-tasks";
+import { runSystemTaskAction, saveSystemTaskAction } from "@/client/actions/settings/system-tasks";
 import { runHref } from "@/components/dashboard/history/run-links";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { Button } from "@/components/ui/button";

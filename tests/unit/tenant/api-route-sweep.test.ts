@@ -4,7 +4,7 @@
  * of every route, with the ids of another tenant in the path, the query and the body. Whatever a
  * route answers, nothing of the other tenant leaves, changes, or gets linked into the first. The
  * other tests of the tenants check one feature each, this one keeps a new route from slipping
- * past them. server-action-sweep.test.ts does the same for the Server Actions.
+ * past them. server-action-sweep.test.ts does the same for the actions.
  */
 import { readFileSync } from "fs";
 import path from "path";
@@ -32,7 +32,6 @@ vi.mock("next/headers", () => ({
     headers: async () => app.headers,
     cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 // The session of the actor, or none when the request carries an API key. Every other call of the
 // sign-in library fails, no route of a tenant's data needs one.
 vi.mock("@/lib/auth", () => ({

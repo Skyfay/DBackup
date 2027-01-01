@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { ArrowRight, Loader2, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { moveUsersToGroup } from "@/app/actions/auth/group";
+import { moveUsersToGroup } from "@/client/actions/auth/group";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { groupBeyond, type GroupViewer } from "@/components/dashboard/users/user-access";
 import { GroupTag } from "@/components/dashboard/users/user-cells";

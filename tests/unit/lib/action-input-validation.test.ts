@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Server Actions take whatever the browser sends, so each checks the shape of its input with Zod
+ * Actions take whatever the browser sends, so each checks the shape of its input with Zod
  * before a service sees it: the keys of the Vault, the configuration restore from a destination and
  * the templates. An input of the wrong shape or size is refused, and nothing is stored.
  */
@@ -22,7 +22,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: async () => ({ id: "ada", isPlatformAdmin: true, tenantId: "default" }),
@@ -54,9 +53,9 @@ vi.mock("@/services/templates/schedule-preset-service", () => ({ createScheduleP
 vi.mock("@/services/templates/notification-template-service", () => ({ createNotificationTemplate: mocks.createNotification, updateNotificationTemplate: mocks.updateNotification }));
 vi.mock("@/services/templates/exclude-pattern-preset-service", () => ({ createExcludePatternPreset: mocks.createExclude, updateExcludePatternPreset: mocks.updateExclude }));
 
-const encryption = await import("@/app/actions/backup/encryption");
-const { restoreFromStorageAction } = await import("@/app/actions/backup/config-management");
-const templates = await import("@/app/actions/templates");
+const encryption = await import("@/server/actions/backup/encryption");
+const { restoreFromStorageAction } = await import("@/server/actions/backup/config-management");
+const templates = await import("@/server/actions/templates");
 
 const KEY = "ab".repeat(32);
 const LONG = "x".repeat(5000);

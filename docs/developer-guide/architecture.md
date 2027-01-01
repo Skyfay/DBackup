@@ -12,10 +12,10 @@ DBackup follows a strictly layered architecture to decouple the UI from business
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      App Router Layer                            │
-│               Next.js 16 App Router (src/app)                   │
+│                        Server Layer                              │
+│        Fastify (src/server) in front of Next.js (src/app)       │
 │                                                                  │
-│   Pages (SSR)  │  Server Actions  │  API Routes                 │
+│   Pages (Next.js)  │  Actions  │  API Routes                    │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -79,32 +79,28 @@ src/app/
 │   ├── jobs/
 │   │   └── page.tsx      # Jobs listing
 │   └── ...
-└── actions/
-    ├── source.ts         # Server Actions
-    ├── job.ts
-    └── ...
+└── page.tsx              # Login
 ```
 
-The routes of the API live in `src/server/routes`, see [The Server](/developer-guide/core/server).
+The routes of the API live in `src/server/routes` and the actions of the pages in `src/server/actions`, see [The Server](/developer-guide/core/server).
 
 **Rules:**
 - Pages fetch data via Services
 - Pass data to Client Components as props
 - No direct database access
 
-### 2. Server Actions (`src/app/actions`)
+### 2. Actions (`src/server/actions`)
 
 Thin wrappers that handle:
 1. Authentication check
 2. Permission verification
 3. Input validation (Zod)
 4. Service layer delegation
-5. Cache revalidation
+
+A component calls one through its counterpart in `src/client/actions`, which also has the page read its data again after a change.
 
 ```typescript
-// src/app/actions/source.ts
-"use server";
-
+// src/server/actions/source.ts
 export async function createSource(data: SourceInput) {
   // 1. Permission check
   await checkPermission(PERMISSIONS.SOURCES.WRITE);
@@ -114,9 +110,6 @@ export async function createSource(data: SourceInput) {
 
   // 3. Delegate to service
   const result = await SourceService.create(validated);
-
-  // 4. Revalidate cache
-  revalidatePath("/dashboard/sources");
 
   return result;
 }
@@ -251,7 +244,7 @@ class QueueManager {
 UI: User clicks "Create Job"
          │
          ▼
-Server Action: createJob(formData)
+Action: createJob(formData)
          │
          ├── checkPermission(JOBS.WRITE)
          ├── JobSchema.parse(formData)

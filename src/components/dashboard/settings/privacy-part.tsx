@@ -1,7 +1,7 @@
 "use client";
 
 import { FileJson } from "lucide-react";
-import { savePrivacySettingsAction } from "@/app/actions/settings/privacy-settings";
+import { savePrivacySettingsAction } from "@/client/actions/settings/privacy-settings";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { CodeBlock } from "@/components/ui/code-block";
 import type { PrivacySettings } from "@/services/system/settings-types";

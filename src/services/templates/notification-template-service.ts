@@ -33,7 +33,7 @@ export interface TemplateChannelConnection {
 
 /**
  * The channels of every template this service returns. The results reach the browser through the
- * Server Actions, so the config of a channel stays out, which holds webhook URLs, tokens and
+ * actions, so the config of a channel stays out, which holds webhook URLs, tokens and
  * passwords, even in their encrypted form.
  */
 const withChannels = {

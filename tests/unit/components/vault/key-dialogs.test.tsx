@@ -9,8 +9,8 @@ import type { VaultKey } from "@/services/vault/vault-types";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const actions = vi.hoisted(() => ({ deleteEncryptionProfile: vi.fn(), bulkDeleteEncryptionProfiles: vi.fn(), revealMasterKey: vi.fn() }));
-vi.mock("@/app/actions/backup/encryption", () => actions);
-vi.mock("@/app/actions/settings/trash", () => ({ undoDeleteAction: vi.fn() }));
+vi.mock("@/client/actions/backup/encryption", () => actions);
+vi.mock("@/client/actions/settings/trash", () => ({ undoDeleteAction: vi.fn() }));
 vi.mock("@/hooks/use-date-formatter", () => ({ useDateFormatter: () => ({ formatDate: () => "30 Oct 2026" }) }));
 
 function key(overrides: Partial<VaultKey> = {}): VaultKey {

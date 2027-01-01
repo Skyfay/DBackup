@@ -38,7 +38,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     getViewer: vi.fn(async () => mocks.viewer),
     hasPermissionWithContext: (ctx: TestViewer, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/user/group-service", () => ({ groupService: mocks.groups }));
 vi.mock("@/services/tenant/membership-service", () => ({ membershipService: mocks.memberships }));
 vi.mock("@/services/user/user-service", () => ({ userService: mocks.users }));
@@ -51,7 +50,7 @@ vi.mock("@/services/tenant/membership-end", () => ({
     membershipEndRefusal: vi.fn(async (_caller: unknown, id: string) => (mocks.lastTenant.has(id) ? "moves account" : mocks.endRefused.has(id) ? "hands over" : null)),
 }));
 
-const { bulkDeleteGroups, createGroup, deleteGroup, moveUsersToGroup, updateGroup } = await import("@/app/actions/auth/group");
+const { bulkDeleteGroups, createGroup, deleteGroup, moveUsersToGroup, updateGroup } = await import("@/server/actions/auth/group");
 
 const ALL = AVAILABLE_PERMISSIONS.map((permission) => permission.id);
 

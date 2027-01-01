@@ -5,7 +5,7 @@ import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "r
 import { useRouter } from "next/navigation";
 import { Power, PowerOff, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { bulkDeleteApiKeys, bulkToggleApiKeys, toggleApiKey } from "@/app/actions/auth/api-key";
+import { bulkDeleteApiKeys, bulkToggleApiKeys, toggleApiKey } from "@/client/actions/auth/api-key";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { useTenantColumns } from "@/components/tenant/tenant-column";
 import { withTenantColumn } from "@/components/tenant/tenant-rows";

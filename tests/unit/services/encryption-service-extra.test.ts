@@ -290,7 +290,7 @@ describe('importEncryptionProfile - duplicate name', () => {
 describe('profiles handed back by the service', () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it('never ask the database for the key, so no Server Action can pass it to the browser', async () => {
+    it('never ask the database for the key, so no action can pass it to the browser', async () => {
         prismaMock.$transaction.mockImplementation(async (callback: any) => callback(prismaMock));
         prismaMock.encryptionProfile.findFirst.mockResolvedValue(null);
         prismaMock.encryptionProfile.create.mockResolvedValue(makeProfile() as any);

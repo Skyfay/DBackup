@@ -3,7 +3,7 @@
 import { useContext, useId, useState } from "react";
 import { Bell, Loader2, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { createNotificationTemplate, updateNotificationTemplate } from "@/app/actions/templates";
+import { createNotificationTemplate, updateNotificationTemplate } from "@/client/actions/templates";
 import { ConnectionAddedContext, ConnectionPicker } from "@/components/dashboard/jobs/connection-picker";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";
 import { Pill } from "@/components/dashboard/jobs/schedule-fields";

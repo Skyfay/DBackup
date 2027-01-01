@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), switchTenant:
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }), usePathname: () => "/dashboard" }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }) }));
 vi.mock("@/components/dashboard/history/run-actions", () => ({ startRun: vi.fn() }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const { GlobalSearch } = await import("@/components/layout/global-search");

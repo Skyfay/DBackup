@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
  * `src/lib`, `src/services` and `src/server` stay free of Next.js, so the backup engine and the business rules
- * keep working under another server. Responses are the standard `Response`, revalidation belongs
- * to the Server Action, and the headers of a request come from `requestHeaders()`, the one module
- * that asks the framework for them.
+ * keep working under another server. Responses are the standard `Response`, and the headers of a
+ * request come from `requestHeaders()`, the one module that asks the framework for them. The
+ * browser in turn takes only types from `src/server`, whose code would end up in its bundle.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,5 +29,14 @@ describe("the core of the app", () => {
             return /(from\s+|import\(\s*)["']next(\/[^"']*)?["']/.test(code);
         });
         expect(importers.map((file) => path.relative(SRC, file)), "Keep Next.js in src/app, or read the request through requestHeaders()").toEqual([]);
+    });
+
+    it("gives the browser only its types", () => {
+        const files = sourceFiles(SRC).filter((file) => {
+            return /^(client|components|hooks)\//.test(path.relative(SRC, file)) || /^["']use client["']/m.test(fs.readFileSync(file, "utf8"));
+        });
+        const importers = files.filter((file) => /^(?:import|export)\s+(?!type\b)[^"']*["']@\/server\/|import\(\s*["']@\/server\//m.test(fs.readFileSync(file, "utf8")));
+        expect(files.length).toBeGreaterThan(100);
+        expect(importers.map((file) => path.relative(SRC, file)), "Call the action through src/client/actions, or take its types with `import type`").toEqual([]);
     });
 });

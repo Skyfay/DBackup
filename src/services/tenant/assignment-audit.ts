@@ -6,7 +6,7 @@ import type { RuleRow } from "@/services/tenant/database-assignments";
 
 /**
  * What the audit log keeps of a change of who holds the databases of a shared server: assignments,
- * rules, moves and backups on demand, written by the Server Actions of the page of a server and by
+ * rules, moves and backups on demand, written by the actions of the page of a server and by
  * the routes under `/api/adapters/{id}/database-assignments`, into the log of the tenant of the
  * server. Every entry names the server in `details.name`, which `describeEntry` reads, and a
  * customer it names by `tenant` by its id in `tenantId` too, so the log of the home tenant shows it

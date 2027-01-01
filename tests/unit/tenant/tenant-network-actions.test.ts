@@ -29,7 +29,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     getViewer: vi.fn(async () => mocks.viewer),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: {} }));
@@ -38,7 +37,7 @@ vi.mock("@/services/tenant/tenant-contents", () => ({ tenantContents: vi.fn(), i
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reaches: mocks.reaches, reachesAll: vi.fn() } }));
 vi.mock("@/services/tenant/tenant-network", () => ({ setNetwork: mocks.setNetwork }));
 
-const { setTenantNetwork } = await import("@/app/actions/tenant/tenant");
+const { setTenantNetwork } = await import("@/server/actions/tenant/tenant");
 
 const BLOCKED = { blocks: true, allowed: ["10.10.10.0/24"] };
 

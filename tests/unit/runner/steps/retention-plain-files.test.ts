@@ -70,9 +70,9 @@ async function runRetention(destination: Destination, uploaded: string, incremen
         logs: [], log: vi.fn(), destinations: [dest], status: "Success", startedAt: new Date(NOW),
     } as unknown as RunnerContext;
     await stepRetention(ctx);
-    // The step drops the deleted paths from the cached listing without waiting for it. One turn of
-    // the loop lets that finish while the test still runs, never after its teardown.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The step drops the deleted paths from the cached listing without waiting for it. That
+    // has to finish while the test still runs, never after its teardown.
+    await vi.dynamicImportSettled();
     return destination.deleted.sort();
 }
 

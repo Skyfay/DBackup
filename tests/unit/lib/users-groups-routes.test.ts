@@ -130,9 +130,13 @@ describe("the Groups tab in All tenants and in a tenant", () => {
         expect(mocks.getGroupsModel).not.toHaveBeenCalled();
     });
 
-    it("lists in All tenants only the groups of the tenants whose accounts the viewer sees", async () => {
-        // A platform group of all tenants that reads the groups, whose members are accounts of the platform.
-        mocks.getAuthContext.mockResolvedValue({ userId: "sam", permissions: [PERMISSIONS.GROUPS.READ], isPlatformAdmin: false, authMethod: "session", tenantId: null, allTenants: true });
+    it("lists them in All tenants only for whoever may see the accounts of the platform, like Platform > Users & Groups", async () => {
+        const someone = { userId: "sam", isPlatformAdmin: false, authMethod: "session", tenantId: null, allTenants: true };
+        mocks.getAuthContext.mockResolvedValue({ ...someone, permissions: [PERMISSIONS.GROUPS.READ] });
+        expect((await getGroups()).status).toBe(403);
+        expect(mocks.getPlatformGroupsModel).not.toHaveBeenCalled();
+
+        mocks.getAuthContext.mockResolvedValue({ ...someone, permissions: [PERMISSIONS.GROUPS.READ, PERMISSIONS.PLATFORM.ACCOUNTS_READ] });
         expect((await getGroups()).status).toBe(200);
         expect(mocks.getPlatformGroupsModel).toHaveBeenCalledWith("sam", ["t-acme"]);
     });

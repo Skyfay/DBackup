@@ -49,7 +49,7 @@ describe("GET /api/users/[id]", () => {
 
         expect(response.status).toBe(200);
         // With the view of the log the caller has, so the activity hides what the Audit log tab hides.
-        expect(mocks.details).toHaveBeenCalledWith("max", "s-viewer", expect.any(Number), expect.objectContaining({ viewerId: "lena", reach: null }));
+        expect(mocks.details).toHaveBeenCalledWith("max", "s-viewer", expect.any(Number), expect.objectContaining({ viewerId: "lena", reach: null }), true);
     });
 
     it("answers an account of another tenant like one that is gone, and reads nothing of it", async () => {
@@ -72,6 +72,40 @@ describe("GET /api/users/[id]", () => {
         mocks.ctx = { ...viewer(null), allTenants: true };
         expect((await open("someone-of-globex")).status).toBe(403);
         expect(mocks.details).not.toHaveBeenCalled();
+    });
+
+    describe("for whoever may see the accounts of the platform, but not the users of their tenant", () => {
+        const nina = (tenantId: string, tenants: string[] | "all"): Ctx => {
+            prismaMock.user.findUnique.mockResolvedValue({ platformGroup: { allTenants: tenants === "all", tenants: tenants === "all" ? [] : tenants.map((id) => ({ tenantId: id })), platformPermissions: "[]", tenantPermissions: "[]" } } as never);
+            return { ...viewer(tenantId), userId: "nina", permissions: [PERMISSIONS.PLATFORM.ACCOUNTS_READ] };
+        };
+
+        it("opens an account the list under Platform shows them", async () => {
+            mocks.ctx = nina("t-acme", ["t-acme"]);
+            prismaMock.user.count.mockResolvedValue(1);
+            expect((await open("max")).status).toBe(200);
+            expect(mocks.details).toHaveBeenCalledWith("max", "s-viewer", expect.any(Number), expect.anything(), true);
+        });
+
+        it("leaves out the keys and the activity of a tenant beyond their reach", async () => {
+            mocks.ctx = nina("t-globex", ["t-acme"]);
+            prismaMock.user.count.mockResolvedValue(1);
+            expect((await open("max")).status).toBe(200);
+            expect(mocks.details).toHaveBeenCalledWith("max", "s-viewer", expect.any(Number), expect.anything(), false);
+        });
+
+        it("answers an account beyond their reach like one that is gone, also one of the tenant they work in", async () => {
+            mocks.ctx = nina("t-globex", ["t-acme"]);
+            expect((await open("someone-of-globex")).status).toBe(404);
+            // Asked once, by the reach: the people of the open tenant take the right to see its users.
+            expect(prismaMock.user.count).toHaveBeenCalledTimes(1);
+            expect(mocks.details).not.toHaveBeenCalled();
+        });
+
+        it("refuses an API key with that right alone, like the list does", async () => {
+            mocks.ctx = { ...nina("t-acme", "all"), authMethod: "apikey" };
+            expect((await open("max")).status).toBe(403);
+        });
     });
 
     it("still needs the right to see the users", async () => {

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { switchTenant } from "@/client/actions/tenant/tenant";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
@@ -138,13 +139,13 @@ export function useOpenInTenant(): (tenantId: string, href: string, options?: { 
             if (!result.success) {
                 toast.error(result.error);
                 // The tenants of the head and of every pick come from the layout, which reads them again.
-                router.refresh();
+                pagesChanged();
                 return false;
             }
             toast.success(`You work in ${result.data.name} now`);
             announceTenantSwitch(tenantId, result.data.name);
             go(href);
-            router.refresh();
+            pagesChanged();
             return true;
         } catch (error: unknown) {
             log.warn("Opening a page in its tenant failed", { tenantId }, wrapError(error));

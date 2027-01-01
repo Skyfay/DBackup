@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, DoorOpen, Link2Off, Loader2, LogIn, Users } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { acceptInvitation } from "@/client/actions/tenant/invitation";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { announceTenantSwitch } from "@/components/tenant/tenant-sync";
@@ -92,7 +93,6 @@ function JoinStep({ token, invitation, signedIn, endsProviders }: { token: strin
             // The session works in the tenant now, in every tab, so the others load it too.
             announceTenantSwitch(result.data.tenantId, result.data.tenantName);
             router.push("/dashboard");
-            router.refresh();
         } catch (error: unknown) {
             log.error("Accepting an invitation failed", {}, wrapError(error));
             setProblem("The invitation could not be accepted. Try again.");
@@ -101,7 +101,7 @@ function JoinStep({ token, invitation, signedIn, endsProviders }: { token: strin
     };
 
     const switchAccount = async () => {
-        await signOut({ fetchOptions: { onSuccess: () => router.refresh() } });
+        await signOut({ fetchOptions: { onSuccess: pagesChanged } });
     };
 
     return (

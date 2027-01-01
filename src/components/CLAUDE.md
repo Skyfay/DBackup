@@ -103,10 +103,12 @@ For numbers, `.toLocaleString()` is fine. Check `formatBytes` and `formatDuratio
 
 Never `console.*`, `logger` from `@/lib/logging/logger` works in Client Components too. Log the specific field (`{ userId }`), never a whole session, user or config. Client logs land in the browser console where anyone can read them.
 
-## 11. Server and Client Components
+## 11. Pages
 
-- Server Components by default. A page fetches and hands its props to a client child, like `src/app/dashboard/jobs/page.tsx` to `jobs-client.tsx`.
-- Permission flags are resolved on the server and passed down as booleans like `canManage`. Client checks only hide UI. A control deep inside a form reads the same list with `useCan(PERMISSIONS.X.WRITE)`.
+- A page is a component in `src/components/pages` around `DashboardPage`, which reads its data from the server and hands it to its children, like `vault-page.tsx`. Nothing renders on the server for the sake of its data.
+- After a change call `pagesChanged()` from `@/client/page-changes`, which has the open page and the frame read their data again. An action made with `change` does it itself. `router.refresh()` does not read a page again.
+- A date from the server is its ISO text. Type it with `PageProps<typeof load>` or `Sent<T>`.
+- Permission flags come with the data as booleans like `canManage`. Client checks only hide UI. A control deep inside a form reads the same list with `useCan(PERMISSIONS.X.WRITE)`.
 
 ## What is enforced automatically
 

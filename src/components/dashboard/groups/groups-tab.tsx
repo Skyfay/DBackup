@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Trash } from "lucide-react";
+import { pagesChanged } from "@/client/page-changes";
 import { bulkDeleteGroups } from "@/client/actions/auth/group";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { groupBeyond, type GroupViewer } from "@/components/dashboard/users/user-access";
@@ -59,7 +59,6 @@ interface GroupsTabProps {
  * members are the ones of the open tenant, where a group belongs. A phone gets cards.
  */
 export function GroupsTab({ ref, view, canManage, canMove, initialLayout }: GroupsTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = usePageModel<GroupsModel>("/api/groups", "The groups could not be loaded.");
     const layout = useTableLayout(GROUPS_TABLE_ID, initialLayout);
     const [quick, setQuick] = useState<Quick>("all");
@@ -76,8 +75,8 @@ export function GroupsTab({ ref, view, canManage, canMove, initialLayout }: Grou
     const afterChange = useCallback(() => {
         void refresh();
         setVersion((current) => current + 1);
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     const permissions = useViewerPermissions();
     const viewerPlatformAdmin = model?.viewerPlatformAdmin ?? false;

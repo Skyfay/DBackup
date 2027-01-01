@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "crypto";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { roleRefusal } from "@/lib/auth/account-access";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -44,6 +45,9 @@ export interface InvitationRow {
     createdAt: string;
     expiresAt: string;
 }
+
+/** The secret in a link, before it is looked up. */
+export const InvitationTokenSchema = z.string().min(20).max(100);
 
 /** What the page of a link shows before anyone joins. */
 export interface InvitationPreview {

@@ -7,7 +7,7 @@ import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 import { ConflictError, NotFoundError, PermissionError, ValidationError, wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { auditService } from "@/services/audit-service";
-import { invitationService, type InvitationPreview, type InvitationRow } from "@/services/tenant/invitation-service";
+import { InvitationTokenSchema, invitationService, type InvitationRow } from "@/services/tenant/invitation-service";
 import { createInvitationAs, INVITATION_GONE, InviteSchema, invitationsOf, revokeInvitationAs } from "@/services/tenant/invitation-admin";
 import { tenantService } from "@/services/tenant/tenant-service";
 import { TenantAdminRefusal } from "@/services/tenant/tenant-admin";
@@ -15,7 +15,6 @@ import { TenantAdminRefusal } from "@/services/tenant/tenant-admin";
 const log = logger.child({ action: "invitation" });
 
 const IdSchema = z.string().min(1).max(200);
-const TokenSchema = z.string().min(20).max(100);
 
 const AccountSchema = z.object({
     name: z.string().trim().min(2, "Name must be at least 2 characters.").max(100),
@@ -80,32 +79,13 @@ export async function revokeInvitation(id: string) {
 }
 
 /**
- * What the page of a link shows: the tenant and the group, whether someone is signed in, and
- * whether a new account with a password may be made here.
- * @no-permission-required - the link itself is the right to see what it is for
- */
-export async function previewInvitation(token: string): Promise<{
-    invitation: InvitationPreview | null;
-    signedIn: { name: string; email: string } | null;
-    passwordSignUp: boolean;
-}> {
-    const parsed = TokenSchema.safeParse(token);
-    const [invitation, viewer] = await Promise.all([parsed.success ? invitationService.preview(parsed.data) : null, getViewer()]);
-    return {
-        invitation,
-        signedIn: viewer ? { name: viewer.name, email: viewer.email } : null,
-        passwordSignUp: !isEmailLoginDisabled(),
-    };
-}
-
-/**
  * Adds the signed-in account to the tenant of a link, and opens that tenant.
  * @no-permission-required - the link is the right to join, and it only adds the caller's own account
  */
 export async function acceptInvitation(token: string) {
     const viewer = await getViewer();
     if (!viewer) return { success: false as const, error: "Sign in first." };
-    const parsed = TokenSchema.safeParse(token);
+    const parsed = InvitationTokenSchema.safeParse(token);
     if (!parsed.success) return { success: false as const, error: LINK_GONE };
 
     try {
@@ -129,7 +109,7 @@ export async function acceptInvitation(token: string) {
  */
 export async function acceptInvitationWithNewAccount(token: string, input: z.input<typeof AccountSchema>) {
     if (isEmailLoginDisabled()) return { success: false as const, error: "Sign in with a provider to accept the invitation." };
-    const parsedToken = TokenSchema.safeParse(token);
+    const parsedToken = InvitationTokenSchema.safeParse(token);
     const parsed = AccountSchema.safeParse(input);
     if (!parsedToken.success) return { success: false as const, error: LINK_GONE };
     if (!parsed.success) return { success: false as const, error: parsed.error.issues[0]?.message ?? "Invalid request" };

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { saveSystemTaskAction } from "@/client/actions/settings/system-tasks";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
@@ -78,7 +78,6 @@ interface TaskFormProps {
 }
 
 function TaskForm({ task, integrity, saving, onSavingChange, onClose, onRun }: TaskFormProps) {
-    const router = useRouter();
     const [initial] = useState<TaskValues>(() => ({ enabled: task.enabled, runOnStartup: task.runOnStartup, schedule: task.schedule, integrity }));
     const [values, setValues] = useState<TaskValues>(initial);
     const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
@@ -109,7 +108,7 @@ function TaskForm({ task, integrity, saving, onSavingChange, onClose, onRun }: T
                 return;
             }
             toast.success(`${task.name} saved`);
-            router.refresh();
+            pagesChanged();
             onClose();
         } catch (error: unknown) {
             log.warn("Saving a system task failed", { taskId: task.id }, wrapError(error));

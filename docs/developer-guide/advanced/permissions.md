@@ -195,44 +195,33 @@ An API route names its right in `requires` of `apiRoute`, which checks it before
 
 ### Protecting Page Access
 
+The route of a page names its right like any other route, and the browser leads someone without it to the Overview, see [Pages](/developer-guide/core/server#pages):
+
 ```typescript
-// src/app/dashboard/sources/page.tsx
-import { redirect } from "next/navigation";
-import { hasPermission } from "@/lib/auth/access-control";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-
-export default async function SourcesPage() {
-  // Redirect if no access
-  if (!await hasPermission(PERMISSIONS.SOURCES.READ)) {
-    redirect("/dashboard/unauthorized");
-  }
-
-  // Fetch data and render
-  const sources = await getSources();
-  return <SourceList sources={sources} />;
-}
+// src/server/routes/pages.ts
+apiRoute(app, {
+    method: "GET",
+    url: "/api/app/pages/jobs",
+    requires: PERMISSIONS.JOBS.READ,
+    sessionOnly: true,
+    failure: FAILURE,
+    handler: pageHandler(jobsPage),
+});
 ```
 
 ### Conditional UI Rendering
 
-Pass permission flags from Server Components to Client Components:
+The server sends permission flags with the data of the page:
 
 ```typescript
-// Server Component (Page)
-// src/app/dashboard/sources/page.tsx
-import { getUserPermissions } from "@/lib/auth/access-control";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-import { SourceManager } from "@/components/source-manager";
-
-export default async function SourcesPage() {
-  const permissions = await getUserPermissions();
-
-  return (
-    <SourceManager
-      canCreate={permissions.includes(PERMISSIONS.SOURCES.WRITE)}
-      canDelete={permissions.includes(PERMISSIONS.SOURCES.WRITE)}
-    />
-  );
+// src/server/pages/jobs.ts
+export async function jobsPage({ permissions }: Viewer) {
+  return {
+    props: {
+      canManage: permissions.includes(PERMISSIONS.JOBS.WRITE),
+      canExecute: permissions.includes(PERMISSIONS.JOBS.EXECUTE),
+    },
+  };
 }
 ```
 

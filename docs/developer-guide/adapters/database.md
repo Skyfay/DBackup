@@ -845,7 +845,7 @@ const mapping = [
 Some databases need a restore of their own. The restore page checks the `sourceType` of the backup and renders that instead of the database step:
 
 ```typescript
-// src/app/dashboard/backups/restore/restore-client.tsx
+// src/components/dashboard/storage/restore/restore-client.tsx
 if (isRedis) {
     body = <RedisGuide file={file} destinationId={destinationId} engine={type === "valkey" ? "Valkey" : "Redis"} canDownload={canDownload} />;
 }

@@ -11,9 +11,10 @@ const mocks = vi.hoisted(() => ({
     error: vi.fn(),
 }));
 
+vi.mock("@/client/page-changes", () => ({ pagesChanged: () => mocks.refresh() }));
 vi.mock("next/navigation", () => ({
     useSearchParams: () => mocks.params,
-    useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
+    useRouter: () => ({ push: mocks.push }),
     usePathname: () => "/dashboard/jobs",
 }));
 vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));

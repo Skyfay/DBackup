@@ -66,28 +66,16 @@ Adapters have a single code path and never branch on the transport. A `Transport
 
 ## Four-Layer Architecture
 
-### 1. App Router Layer (`src/app`)
+### 1. Pages (`src/server/pages`, `src/components/pages`)
 
-Contains **route definitions only** - no business logic.
-
-```
-src/app/
-├── dashboard/
-│   ├── page.tsx          # Dashboard home
-│   ├── sources/
-│   │   └── page.tsx      # Sources listing
-│   ├── jobs/
-│   │   └── page.tsx      # Jobs listing
-│   └── ...
-└── page.tsx              # Login
-```
+A page is a component in the browser that asks the server for what it shows, at `/api/app/pages/<name>`. The function behind that address reads it from the services, by the rights of the viewer. `src/app` holds only the address and the title of each page. See [Pages](/developer-guide/core/server#pages).
 
 The routes of the API live in `src/server/routes` and the actions of the pages in `src/server/actions`, see [The Server](/developer-guide/core/server).
 
 **Rules:**
-- Pages fetch data via Services
-- Pass data to Client Components as props
-- No direct database access
+- The data of a page comes from services, never from Prisma
+- What a page gets reaches the browser, shown or not
+- No business logic
 
 ### 2. Actions (`src/server/actions`)
 

@@ -74,7 +74,7 @@ describe("joining a tenant through an invitation", () => {
             getViewer: () => mocks.viewer(),
         }));
         vi.doMock("@/services/audit-service", () => ({ auditService: { log: vi.fn() } }));
-        vi.doMock("@/services/tenant/invitation-service", () => ({ INVITATION_MAX_DAYS: 30, invitationService: { accept: (...args: unknown[]) => mocks.acceptService(...args) } }));
+        vi.doMock("@/services/tenant/invitation-service", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/services/tenant/invitation-service")>()), invitationService: { accept: (...args: unknown[]) => mocks.acceptService(...args) } }));
         vi.doMock("@/services/tenant/tenant-service", () => ({ tenantService: { setActive: (...args: unknown[]) => mocks.setActive(...args) } }));
         vi.doMock("@/services/user/group-service", () => ({ groupService: {} }));
         mocks.viewer.mockResolvedValue({ id: "u1", isPlatformAdmin: false });

@@ -32,8 +32,8 @@ vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ In
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/client/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn(), updateStorageAlertsOfMany: vi.fn() }));
 
-import { StorageClient } from "@/app/dashboard/backups/storage-client";
-import { RestoreAllTenants } from "@/app/dashboard/backups/restore/restore-all-tenants";
+import { StorageClient } from "@/components/dashboard/storage/storage-client";
+import { RestoreAllTenants } from "@/components/dashboard/storage/restore/restore-all-tenants";
 
 Element.prototype.scrollIntoView = vi.fn();
 

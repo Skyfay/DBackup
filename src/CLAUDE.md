@@ -8,10 +8,11 @@ How the systems work is in the developer guide, [docs/developer-guide/](../docs/
 
 | Layer | Path | Allowed to contain |
 | :--- | :--- | :--- |
-| Routes | `src/app/**/page.tsx` | Data fetching via services, prop passing. No business logic. |
+| Addresses | `src/app/**/page.tsx` | The title and the component of a page from `src/components/pages`. Nothing is loaded here. |
+| Page data | `src/server/pages/**` | What a page shows, from services and by the rights of the viewer. No business logic. |
 | Server | `src/server/**` | The Fastify app in front of Next.js: hooks every request passes, and the routes of the API. |
 | Actions | `src/server/actions/**` | What the pages call: auth check, Zod validation, one service call. Nothing else. |
-| Browser side | `src/client/**` | How a component calls an action, in `src/client/actions`. Only types from `src/server`. |
+| Browser side | `src/client/**` | How a page reads its data and a component calls an action. Only types from `src/server`. |
 | API routes | `src/server/routes/**` | Who gets in, Zod validation, service call, response shaping. |
 | Services | `src/services/**`, a folder per domain | All business logic. The only layer that owns rules. |
 | Adapters | `src/lib/adapters/**` | Protocol-specific I/O behind a shared interface. |
@@ -25,6 +26,7 @@ Every request passes the hooks of `src/server/hooks/` before a route or Next.js 
 - A check by path uses `requestPath()`, never the raw address, which has many spellings.
 - A route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in. Next.js serves none, a `route.ts` under `src/app` fails the tests.
 - An action is an exported async function in `src/server/actions`, served at `/api/app/<file>/<name>`, with its counterpart in `src/client/actions`. There is no `"use server"`. Every function such a file exports is reachable, so a helper stays unexported.
+- A page gets its data from a function in `src/server/pages` with its route in `src/server/routes/pages.ts`, see [Pages](../docs/developer-guide/core/server.md#pages).
 - Work at start goes into `startServer()`.
 
 ## Permissions
@@ -49,9 +51,9 @@ apiRoute(app, {
 });
 ```
 
-- A page sends everything it passes to a Client Component to the browser, shown or not. It checks its right with `redirectWithoutRight` before it loads, and hands connections over only through `toConnectionChoices`.
+- Everything in the `props` of a page reaches the browser, shown or not. Its route names the right in `requires`, which leads someone without it to the Overview, and connections are handed over only through `toConnectionChoices`.
 - Helpers come from `@/lib/auth/access-control`, constants from `@/lib/auth/permissions`. Mutations use `.WRITE` or `.DELETE`, reads `.READ`.
-- Every route and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
+- Every route, those of the pages included, and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
 - A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in `open`.
 - A route that starts what only a signed-in person finishes, like an OAuth consent (`oauthStartRefusal`), answers an API key with 403.
 - `GET /api/search` searches a kind only while the viewer may open its page. A new kind gets a flag in `SearchScope`, a finder that selects no secret, and rows with `needs` in `components/layout/search-items.ts`.

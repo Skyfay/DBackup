@@ -33,7 +33,7 @@ vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ In
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/services/storage/storage-service", () => ({ storageService: {}, isListingStale: () => false }));
 
-const { RestoreAllTenants } = await import("@/app/dashboard/backups/restore/restore-all-tenants");
+const { RestoreAllTenants } = await import("@/components/dashboard/storage/restore/restore-all-tenants");
 const { useBackupActions } = await import("@/components/dashboard/storage/explorer/use-backup-actions");
 const { StorageExplorerService } = await import("@/services/storage/explorer-service");
 

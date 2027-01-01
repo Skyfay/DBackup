@@ -39,4 +39,11 @@ describe("the core of the app", () => {
         expect(files.length).toBeGreaterThan(100);
         expect(importers.map((file) => path.relative(SRC, file)), "Call the action through src/client/actions, or take its types with `import type`").toEqual([]);
     });
+
+    it("loads what a page shows in src/server/pages, never in the page", () => {
+        // The documents that hold their first data, and the name of the instance in the title.
+        const DOCUMENTS = ["app/dashboard/layout.tsx", "app/invite/page.tsx", "app/layout.tsx", "app/page.tsx"];
+        const loading = sourceFiles(path.join(SRC, "app")).filter((file) => /^import\s+(?!type\b)[^"']*["']@\/(server|services|lib\/(auth|tenant|prisma|server))\b/m.test(fs.readFileSync(file, "utf8")));
+        expect(loading.map((file) => path.relative(SRC, file)).sort(), "Give the page a route in src/server/routes/pages.ts and a component in src/components/pages").toEqual(DOCUMENTS);
+    });
 });

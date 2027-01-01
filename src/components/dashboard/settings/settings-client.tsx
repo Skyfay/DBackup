@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Globe } from "lucide-react";
+import { useReadPageAgain } from "@/client/pages";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useIsMobileState } from "@/hooks/use-mobile";
@@ -47,6 +48,7 @@ interface SettingsClientProps {
  */
 export function SettingsClient({ model, viewerName, note }: SettingsClientProps) {
     const router = useRouter();
+    const readAgain = useReadPageAgain();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const isMobile = useIsMobileState();
@@ -79,7 +81,7 @@ export function SettingsClient({ model, viewerName, note }: SettingsClientProps)
 
     // A task that runs shows how it ends without a reload.
     const running = model.tasks.some((task) => task.running) || model.configBackup.running;
-    useVisibleInterval(() => router.refresh(), 3000, running);
+    useVisibleInterval(readAgain, 3000, running);
 
     // The setting the search picked, marked for a moment once its part shows it.
     useEffect(() => {

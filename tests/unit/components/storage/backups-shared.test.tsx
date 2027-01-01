@@ -38,7 +38,7 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock("@/client/actions/tenant/shared-databases", () => actions);
 
-import { StorageClient } from "@/app/dashboard/backups/storage-client";
+import { StorageClient } from "@/components/dashboard/storage/storage-client";
 
 // The lists of the filters scroll their active option into view, which jsdom cannot do.
 Element.prototype.scrollIntoView = vi.fn();

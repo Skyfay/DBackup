@@ -20,7 +20,7 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
 }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
-vi.mock("@/services/tenant/invitation-service", () => ({ INVITATION_MAX_DAYS: 30, invitationService: mocks.invitations }));
+vi.mock("@/services/tenant/invitation-service", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/services/tenant/invitation-service")>()), invitationService: mocks.invitations }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: { setActive: vi.fn(), find: vi.fn(async (id: string) => ({ id, name: "Acme GmbH" })) } }));
 vi.mock("@/services/user/group-service", () => ({ groupService: { find: vi.fn(async () => ({ id: "g-ops", name: "Operators", permissions: "[]", fullAccess: false })) } }));
 

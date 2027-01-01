@@ -29,7 +29,7 @@ vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ In
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/client/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn().mockResolvedValue({ success: true }), updateStorageAlertsOfMany: vi.fn() }));
 
-import { StorageClient } from "@/app/dashboard/backups/storage-client";
+import { StorageClient } from "@/components/dashboard/storage/storage-client";
 
 // The list of a filter scrolls its active option into view, which jsdom cannot do.
 Element.prototype.scrollIntoView = vi.fn();

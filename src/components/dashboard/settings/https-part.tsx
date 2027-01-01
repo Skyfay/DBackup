@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Lock, LockOpen, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { regenerateCertificate, uploadCertificate } from "@/client/actions/settings/certificate";
 import { DateDisplay } from "@/components/utils/date-display";
 import { Badge } from "@/components/ui/badge";
@@ -89,7 +89,6 @@ function Status({ certificate }: { certificate: CertificateInfo | null }) {
 
 /** The certificate DBackup answers with: its state, what it says about itself, and a new one. */
 export function HttpsPart({ certificate }: { certificate: CertificateInfo | null }) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const [uploading, setUploading] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
@@ -112,7 +111,7 @@ export function HttpsPart({ certificate }: { certificate: CertificateInfo | null
             if (!result.success) return toast.error(result.error || "The certificate could not be uploaded.");
             toast.success("The certificate is uploaded. It applies after a restart of DBackup.");
             setUploading(false);
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Uploading a certificate failed", {}, wrapError(error));
             toast.error("The certificate could not be uploaded.");
@@ -128,7 +127,7 @@ export function HttpsPart({ certificate }: { certificate: CertificateInfo | null
             if (!result.success) return toast.error(result.error || "No new certificate could be made.");
             toast.success("A new self-signed certificate is ready. It applies after a restart of DBackup.");
             setRegenerating(false);
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Making a self-signed certificate failed", {}, wrapError(error));
             toast.error("No new certificate could be made.");

@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ChevronsUpDown, Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { pagesChanged } from "@/client/page-changes"
 import { getTenantSummaries, switchTenant } from "@/client/actions/tenant/tenant"
 import { NewTenantDialog } from "@/components/dashboard/tenants/tenant-dialogs"
 import { announceTenantSwitch, TenantSync } from "@/components/tenant/tenant-sync"
@@ -104,7 +105,7 @@ export function SidebarHead(input: HeadInput) {
             if (!result.success) {
                 toast.error(result.error)
                 // A tenant deleted or closed meanwhile leaves the list, which the layout reads again.
-                router.refresh()
+                pagesChanged()
                 return
             }
             // The tenant that applies, which for All tenants with one tenant left is the home tenant,
@@ -116,7 +117,7 @@ export function SidebarHead(input: HeadInput) {
             closeOnPhone()
             const target = pageAfterSwitch(pathname, appliedId === ALL_TENANTS)
             if (target) router.push(target)
-            router.refresh()
+            pagesChanged()
         } catch (error: unknown) {
             log.warn("Switching the tenant failed", { tenantId: id }, wrapError(error))
             toast.error("The tenant could not be opened.")
@@ -194,7 +195,7 @@ export function SidebarHead(input: HeadInput) {
                             closeOnPhone()
                             // A new tenant has nobody in it yet, so its members come next.
                             router.push(`/dashboard/platform/tenants?open=${encodeURIComponent(tenant.id)}`)
-                            router.refresh()
+                            pagesChanged()
                         }}
                     />
                 )}

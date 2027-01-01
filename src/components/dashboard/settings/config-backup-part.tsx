@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Database, FileCog, Loader2, LockKeyhole, Play, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { saveConfigBackupSettingsAction } from "@/client/actions/backup/config-backup-settings";
 import { runSystemTaskAction } from "@/client/actions/settings/system-tasks";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
@@ -101,7 +101,6 @@ export function ConfigBackupPart(props: ConfigBackupPartProps) {
 }
 
 function ConfigBackupForm({ model, isPlatformAdmin }: ConfigBackupPartProps) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const form = usePartValues("config-backup", model.settings);
     const save = usePartSave("config-backup");
@@ -121,7 +120,7 @@ function ConfigBackupForm({ model, isPlatformAdmin }: ConfigBackupPartProps) {
                 return;
             }
             toast.success("The configuration backup started");
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Starting the configuration backup failed", {}, wrapError(error));
             toast.error("The backup could not start.");

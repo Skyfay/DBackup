@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { renameOwnTenant } from "@/client/actions/tenant/tenant-settings";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues, useSettingsFrame } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
@@ -33,7 +33,6 @@ async function sendLogo(tenantId: string, init: RequestInit): Promise<{ success:
 
 /** The logo of the tenant, uploaded or removed at once like a file, not through the save bar. */
 function LogoField({ model }: { model: TenantSettingsModel }) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
@@ -49,7 +48,7 @@ function LogoField({ model }: { model: TenantSettingsModel }) {
                 return;
             }
             toast.success(done);
-            router.refresh();
+            pagesChanged();
         } catch (error) {
             log.warn("Changing the logo of the tenant failed", { tenantId: tenant.id }, wrapError(error));
             toast.error(failed);

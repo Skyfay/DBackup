@@ -6,10 +6,10 @@ Before you build something, open the component named here for its pattern and fo
 
 ## Page layout
 
-- `layout.tsx` pads the content on the `bg-page` canvas. A page adds no outer padding and no background. The breadcrumb names the page, so its `<h1>` is `sr-only`.
-- `layout.tsx` clips with `overflow-clip`, never `overflow-hidden`. Code can still scroll a hidden box, and `scrollIntoView` then pushes the header out.
+- `layout/dashboard-shell.tsx` pads the content on the `bg-page` canvas. A page adds no outer padding and no background. The breadcrumb names the page, so its `<h1>` is `sr-only`.
+- It clips with `overflow-clip`, never `overflow-hidden`. Code can still scroll a hidden box, and `scrollIntoView` then pushes the header out.
 - Sections stack with `space-y-4 md:space-y-6`, grids use `gap-4 md:gap-6`. Every grid or flex child that holds text gets `min-w-0`, or a long name widens the page on a phone.
-- Every page has a `loading.tsx` shaped like it (`layout/page-skeletons.tsx`) and exports `metadata` with its title. When the skeleton must not apply to sibling routes, the page moves into a route group. A lint guard checks both.
+- Every page has a skeleton shaped like it in `pages/loading.tsx`, for its `loading.tsx` and for `DashboardPage`, and exports `metadata` with its title. When the skeleton must not apply to sibling routes, the page moves into a route group. A lint guard checks both.
 - A page that fails, or has nothing at all to show, uses `PageProblem`.
 - Tabs at the top switch between lists of different records. They are a `PageHead` with `PageTabs`, without counts, and head the card of the list from `md` up. The strip and the table join that card through `joined`, a skeleton or empty state through `JOIN_MIDDLE` or `JOIN_END`, and nothing sits between them. See `vault/keys-tab.tsx`.
 - A tab gets an amber or red dot (`TabAttention`) only while its list holds something that is wrong right now and someone can fix, never for a count or something that ran through since.
@@ -136,7 +136,7 @@ How it works is in `docs/developer-guide/core/colors.md`.
 
 ## All tenants
 
-All tenants reads every tenant and changes none. A page offers no change there and opens the record in its tenant first with `useOpenInTenant`. New asks for the tenant with `TenantPickDialog`, a page of one tenant (`one-tenant-pages.ts`) shows `PickTenantPage`.
+All tenants reads every tenant and changes none. A page offers no change there and opens the record in its tenant first with `useOpenInTenant`. New asks for the tenant with `TenantPickDialog`, a page of one tenant (`one-tenant-pages.ts`) answers `pickTenant`, and `DashboardPage` asks for it.
 
 ## Live data
 

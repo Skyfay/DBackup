@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,6 @@ interface LoginLookFieldProps {
  * the moment it is dropped, since the login page shows it only once Your own image is saved.
  */
 export function LoginLookField({ value, onChange, image, readOnly, error }: LoginLookFieldProps) {
-    const router = useRouter();
     const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [dragging, setDragging] = useState(false);
@@ -105,7 +104,7 @@ export function LoginLookField({ value, onChange, image, readOnly, error }: Logi
             }
             toast.success("Picture saved. Save the part to show it on the login page.");
             onChange("image");
-            router.refresh();
+            pagesChanged();
         } catch {
             toast.error("The picture could not be saved.");
         } finally {
@@ -123,7 +122,7 @@ export function LoginLookField({ value, onChange, image, readOnly, error }: Logi
             }
             setRemoving(false);
             onChange("logos");
-            router.refresh();
+            pagesChanged();
         } catch {
             toast.error("The picture could not be removed.");
         } finally {

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarClock, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { ApiTriggerDialog } from "@/components/dashboard/jobs/api-trigger-dialog";
 import type { JobActionHandlers } from "@/components/dashboard/jobs/job-actions";
@@ -307,7 +308,7 @@ export function JobsClient({
                                 void reload();
                             }}
                             // A connection added from the form comes back with the page, with its status and address.
-                            onConnectionAdded={() => router.refresh()}
+                            onConnectionAdded={() => pagesChanged()}
                         />
                     )}
                 </DialogContent>

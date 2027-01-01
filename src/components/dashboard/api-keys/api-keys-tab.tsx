@@ -1,8 +1,8 @@
 "use client";
 
+import { pagesChanged } from "@/client/page-changes";
 import { useMayAdd } from "@/components/tenant/tenant-view";
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Power, PowerOff, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { bulkDeleteApiKeys, bulkToggleApiKeys, toggleApiKey } from "@/client/actions/auth/api-key";
@@ -73,7 +73,6 @@ interface ApiKeysTabProps {
  * changes in its tenant.
  */
 export function ApiKeysTab({ ref, view, canManage, canOpenRuns, initialLayout }: ApiKeysTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = usePageModel<ApiKeysModel>("/api/api-keys", "The API keys could not be loaded.");
     const layout = useTableLayout(API_KEYS_TABLE_ID, initialLayout);
     const [now] = useState(() => Date.now());
@@ -96,8 +95,8 @@ export function ApiKeysTab({ ref, view, canManage, canOpenRuns, initialLayout }:
     const afterChange = useCallback(() => {
         void refresh();
         setVersion((current) => current + 1);
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     const toggle = useCallback(async (key: ApiKeyRow) => {
         const enabled = key.state === "disabled";

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useReadPageAgain } from "@/client/pages";
 
 interface DashboardRefreshProps {
   /** Whether any job is currently running or queued */
@@ -14,8 +14,8 @@ interface DashboardRefreshProps {
 }
 
 /**
- * Wraps dashboard content and re-renders it on the server via router.refresh(): every few seconds
- * while a job runs, every half minute otherwise. A hidden tab does not poll, and catches up as soon
+ * Wraps the Overview and reads it again: every few seconds while a job runs, every half minute
+ * otherwise. A hidden tab does not poll, and catches up as soon
  * as it is visible again.
  */
 export function DashboardRefresh({
@@ -24,19 +24,19 @@ export function DashboardRefresh({
   idleInterval = 30000,
   children,
 }: DashboardRefreshProps) {
-  const router = useRouter();
+  const readAgain = useReadPageAgain();
   const wasRunning = useRef(hasRunningJobs);
 
   useEffect(() => {
     // A run that just ended shows its outcome right away instead of at the next idle tick.
-    if (!hasRunningJobs && wasRunning.current) router.refresh();
+    if (!hasRunningJobs && wasRunning.current) readAgain();
     wasRunning.current = hasRunningJobs;
 
     const delay = hasRunningJobs ? interval : idleInterval;
     let timer: ReturnType<typeof setInterval> | null = null;
 
     const start = () => {
-      timer ??= setInterval(() => router.refresh(), delay);
+      timer ??= setInterval(readAgain, delay);
     };
     const stop = () => {
       if (timer) clearInterval(timer);
@@ -47,7 +47,7 @@ export function DashboardRefresh({
         stop();
         return;
       }
-      router.refresh();
+      readAgain();
       start();
     };
 
@@ -58,7 +58,7 @@ export function DashboardRefresh({
       stop();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [hasRunningJobs, interval, idleInterval, router]);
+  }, [hasRunningJobs, interval, idleInterval, readAgain]);
 
   return <>{children}</>;
 }

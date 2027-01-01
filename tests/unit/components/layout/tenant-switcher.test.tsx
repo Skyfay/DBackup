@@ -9,7 +9,8 @@ const push = vi.fn();
 const refresh = vi.fn();
 let pathname = "/dashboard/jobs";
 
-vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push, refresh }) }));
+vi.mock("@/client/page-changes", () => ({ pagesChanged: () => refresh() }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push }) }));
 vi.mock("next/image", () => ({
     // eslint-disable-next-line @next/next/no-img-element
     default: ({ alt, priority: _priority, ...props }: Record<string, unknown>) => <img alt={alt as string} {...props} />,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cn, formatBytes, formatDuration } from "@/lib/utils";
+import type { Sent } from "@/client/remote-actions";
 import type { LatestJobEntry } from "@/services/dashboard-service";
 import { ExecutionStatusBadge } from "./execution-status";
 import { RelativeTime } from "./relative-time";
@@ -9,13 +10,13 @@ import { runHref } from "@/components/dashboard/history/run-links";
 import { useTenantName, useTenantView } from "@/components/tenant/tenant-view";
 
 interface ExecutionsListProps {
-    executions: LatestJobEntry[];
+    executions: Sent<LatestJobEntry>[];
     canViewHistory: boolean;
 }
 
 const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_6.5rem_4.5rem_4.5rem_7.5rem]";
 
-function tookLabel(execution: LatestJobEntry): string {
+function tookLabel(execution: Sent<LatestJobEntry>): string {
     if (execution.status === "Pending") return "queued";
     if (execution.status === "Running") return formatDuration(Math.max(0, Date.now() - new Date(execution.startedAt).getTime()));
     return execution.duration > 0 ? formatDuration(execution.duration) : "-";

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Database, Download, FileText, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { vacuumDatabaseAction } from "@/client/actions/settings/database";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -48,7 +48,6 @@ function ActionRow({ icon: Icon, title, text, children, setting }: { icon: typeo
 
 /** The size of the database, what Optimize gives back and the download for a platform admin. */
 export function DatabasePart({ info, isPlatformAdmin }: { info: DatabaseInfo | null; isPlatformAdmin: boolean }) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const [confirm, setConfirm] = useState<"optimize" | "download" | null>(null);
     const [pending, setPending] = useState(false);
@@ -64,7 +63,7 @@ export function DatabasePart({ info, isPlatformAdmin }: { info: DatabaseInfo | n
             const freed = Math.max(0, result.data.beforeBytes - result.data.afterBytes);
             toast.success(`Database optimized, ${formatBytes(freed)} freed`);
             setConfirm(null);
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Optimizing the database failed", {}, wrapError(error));
             toast.error("Optimizing the database failed");

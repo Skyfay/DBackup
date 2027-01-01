@@ -32,7 +32,7 @@ vi.mock("@/components/dashboard/storage/explorer/destination-history", () => ({ 
 const alertsOfMany = vi.hoisted(() => vi.fn());
 vi.mock("@/client/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn().mockResolvedValue({ success: true }), updateStorageAlertsOfMany: alertsOfMany }));
 
-import { StorageClient } from "@/app/dashboard/backups/storage-client";
+import { StorageClient } from "@/components/dashboard/storage/storage-client";
 
 // The list of a filter scrolls its active option into view, which jsdom cannot do, and so do the details.
 Element.prototype.scrollIntoView = vi.fn();

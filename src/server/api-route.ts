@@ -58,6 +58,8 @@ interface Shape<Method extends string, Url extends string, Query extends z.ZodOb
     invalid?: string | ((error: z.ZodError) => string | Response);
     /** Answered with 500 when the handler breaks. What broke goes to the log. */
     failure: string;
+    /** Refuses an API key with 403, for a route only the pages of DBackup call. */
+    sessionOnly?: true;
     /** Answered with 404 when a service finds no record, instead of its own sentence. A function makes it from what is missing. */
     gone?: string | ((error: NotFoundError) => string);
     /** For a route that asks a database server or a storage: answers its words, an `AdapterError`, instead of `failure`. */
@@ -134,6 +136,7 @@ export function apiRoute<Method extends "GET" | "POST" | "PUT" | "PATCH" | "DELE
                 if (route.open === undefined) {
                     ctx = await getAuthContext(await requestHeaders());
                     if (!ctx) return await unauthorized();
+                    if (route.sessionOnly && ctx.authMethod !== "session") return refuse(403, "Only someone signed in to DBackup gets this, not an API key.");
                     if (typeof route.requires === "string") checkPermissionWithContext(ctx, route.requires);
                     else if (route.requires) checkAnyPermissionWithContext(ctx, route.requires);
                 }

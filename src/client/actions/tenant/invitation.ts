@@ -6,6 +6,6 @@ const { call, change } = remoteActions<typeof actions>("tenant/invitation");
 export const createInvitation = change("createInvitation");
 export const listInvitations = call("listInvitations");
 export const revokeInvitation = change("revokeInvitation");
-export const previewInvitation = call("previewInvitation");
-export const acceptInvitation = change("acceptInvitation");
+// The page leaves for the dashboard, which loads anew. Reading the page of the link again would show it as used.
+export const acceptInvitation = call("acceptInvitation");
 export const acceptInvitationWithNewAccount = call("acceptInvitationWithNewAccount");

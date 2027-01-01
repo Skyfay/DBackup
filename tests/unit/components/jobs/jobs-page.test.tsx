@@ -22,7 +22,7 @@ vi.mock("@/client/actions/auth/table-preferences", () => ({
 }));
 vi.mock("@/components/dashboard/widgets/use-run-job", () => ({ useRunJob: () => ({ runJob: vi.fn(), startingJobId: null }) }));
 
-const { JobsClient } = await import("@/app/dashboard/jobs/jobs-client");
+const { JobsClient } = await import("@/components/dashboard/jobs/jobs-client");
 
 Element.prototype.scrollIntoView = vi.fn();
 

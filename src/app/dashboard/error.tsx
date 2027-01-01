@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { PageProblem } from "@/components/layout/page-problem";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ const log = logger.child({ component: "dashboard-error" });
  * other page. The message of an error on the server stays there, its id finds it in the log.
  */
 export default function DashboardError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+    const { reset } = useQueryErrorResetBoundary();
     useEffect(() => {
         log.error("A page of the dashboard failed", { digest: error.digest }, wrapError(error));
     }, [error]);
@@ -26,7 +28,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
             detail={error.digest ? `Error ID ${error.digest}` : undefined}
             actions={
                 <>
-                    <Button onClick={() => retry()}>
+                    <Button onClick={() => { reset(); retry(); }}>
                         <RotateCw />
                         Try again
                     </Button>
@@ -36,7 +38,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
                 </>
             }
         >
-            Try again. If it keeps failing, the log of DBackup names the cause under the error ID below.
+            Try again. If it keeps failing, the log of DBackup names the cause{error.digest ? " under the error ID below" : ""}.
         </PageProblem>
     );
 }

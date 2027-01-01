@@ -73,6 +73,7 @@
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-tooltip": "^1.2.16",
     "@scalar/api-reference-react": "^0.9.77",
+    "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-table": "^8.21.3",
     "adm-zip": "^0.6.1",
     "basic-ftp": "^6.2.6",

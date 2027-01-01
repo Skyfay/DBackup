@@ -7,6 +7,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { TenantViewProvider, type TenantView } from "@/components/tenant/tenant-view";
+import type { Sent } from "@/client/remote-actions";
 import type { LatestJobEntry, StorageVolumeEntry } from "@/services/dashboard-service";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard" }));
@@ -23,9 +24,9 @@ const IN_ACME: TenantView = { tenants: TENANTS, activeTenantId: "acme", allTenan
 
 const inView = (view: TenantView, children: ReactNode) => render(<TenantViewProvider value={view}>{children}</TenantViewProvider>);
 
-const RUN: LatestJobEntry = {
+const RUN: Sent<LatestJobEntry> = {
     id: "run-1", type: "Backup", status: "Success", jobName: "Backup of shop_acme", sub: "Backup · on Shared MySQL", tenantId: "acme",
-    sourceName: null, sourceType: null, startedAt: new Date("2026-10-17T10:00:00Z"), duration: 60_000, size: 1024,
+    sourceName: null, sourceType: null, startedAt: "2026-10-17T10:00:00.000Z", duration: 60_000, size: 1024,
 };
 const LOCALS: StorageVolumeEntry[] = [
     { configId: "acme-local", tenantId: "acme", name: "Local", adapterId: "local-filesystem", size: 2048, count: 2 },

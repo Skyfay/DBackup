@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRightLeft, Building2, Eye, Loader2, Plus, Trash } from "lucide-react";
+import { pagesChanged } from "@/client/page-changes";
 import { bulkDeleteTenants } from "@/client/actions/tenant/tenant";
 import { TENANTS_TABLE_ID } from "@/components/dashboard/platform/platform-tables";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
@@ -159,11 +160,11 @@ export function TenantsClient({ rows, activeTenantId, viewerId, canManage, manag
                 enableRowSelection={managesAny}
                 isRowSelectable={(row) => !row.isHome && row.id !== activeTenantId && manages(row)}
                 bulkActions={bulkActions}
-                onBulkActionComplete={() => router.refresh()}
+                onBulkActionComplete={() => pagesChanged()}
                 columnLayout={layout}
                 onRowClick={handlers.onEdit}
                 activeRowId={editing?.id ?? null}
-                onRefresh={() => router.refresh()}
+                onRefresh={() => pagesChanged()}
                 renderRowMenu={(row, bulk) => (
                     <BackupContextMenu tile={<TenantTile home={row.isHome} logo={row.logo} />} title={row.name} note={tenantNote(row)} groups={tenantActions(row, activeTenantId, handlersOf(row))} bulk={bulk} />
                 )}
@@ -178,7 +179,7 @@ export function TenantsClient({ rows, activeTenantId, viewerId, canManage, manag
                         // tenant moves a session that never picked one to All tenants, which mounts
                         // the page anew, so the address names the tenant to open, see useOpenFromLink.
                         router.replace(`${pathname}?open=${encodeURIComponent(tenant.id)}`);
-                        router.refresh();
+                        pagesChanged();
                         setEditing({ id: tenant.id, section: "members" });
                     }}
                 />
@@ -192,7 +193,7 @@ export function TenantsClient({ rows, activeTenantId, viewerId, canManage, manag
                     canManage={manages(edited)}
                     viewerPlatformAdmin={viewerPlatformAdmin}
                     onClose={() => setEditing(null)}
-                    onChanged={() => router.refresh()}
+                    onChanged={() => pagesChanged()}
                 />
             )}
             {deleting && (
@@ -201,7 +202,7 @@ export function TenantsClient({ rows, activeTenantId, viewerId, canManage, manag
                     onClose={() => setDeleting(null)}
                     onDeleted={() => {
                         setDeleting(null);
-                        router.refresh();
+                        pagesChanged();
                     }}
                 />
             )}

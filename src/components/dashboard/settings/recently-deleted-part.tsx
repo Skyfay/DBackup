@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArchiveRestore, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { purgeDeletedAction, restoreDeletedAction } from "@/client/actions/settings/trash";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { reportRestore } from "@/components/trash/use-undo-delete";
@@ -40,7 +40,6 @@ function failuresOf(result: TrashRestoreResult, names: Map<string, string>): Bul
  * good. Someone who may only read the settings sees the list without its buttons.
  */
 export function RecentlyDeletedPart({ rows }: { rows: TrashRow[] }) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const [filter, setFilter] = useState<KindFilter>("all");
     const [conflict, setConflict] = useState<{ row: TrashRow; reason: string } | null>(null);
@@ -61,13 +60,13 @@ export function RecentlyDeletedPart({ rows }: { rows: TrashRow[] }) {
             }
             reportRestore(result.data, names);
             setConflict(null);
-            router.refresh();
+            pagesChanged();
             return null;
         } catch (error: unknown) {
             log.warn("Restoring a deleted record failed", { id: row.id }, wrapError(error));
             return "It could not be restored.";
         }
-    }, [names, router]);
+    }, [names]);
 
     const purge = async (row: TrashRow) => {
         setPending(true);
@@ -75,7 +74,7 @@ export function RecentlyDeletedPart({ rows }: { rows: TrashRow[] }) {
             const result = await purgeDeletedAction([row.id]);
             if (result.success) {
                 toast.success(`${row.name} is gone for good`);
-                router.refresh();
+                pagesChanged();
             } else {
                 toast.error(result.error);
             }
@@ -168,7 +167,7 @@ export function RecentlyDeletedPart({ rows }: { rows: TrashRow[] }) {
                     getRowId={(row) => row.id}
                     enableRowSelection={!readOnly}
                     bulkActions={bulkActions}
-                    onBulkActionComplete={() => router.refresh()}
+                    onBulkActionComplete={() => pagesChanged()}
                     toolbarExtra={
                         <QuickFilter
                             value={filter}

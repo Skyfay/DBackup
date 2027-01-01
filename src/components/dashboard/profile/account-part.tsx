@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowUpRight, Camera, Check, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { saveProfileAccountAction } from "@/client/actions/auth/profile";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
@@ -36,7 +36,6 @@ async function sendPicture(init: RequestInit): Promise<{ success: boolean; url?:
 
 /** The picture of the viewer, uploaded or removed at once like a file, not through the save bar. */
 function PictureField({ name, image }: { name: string; image: string | null }) {
-    const router = useRouter();
     const { refetch } = authClient.useSession();
     const input = useRef<HTMLInputElement>(null);
     const [picture, setPicture] = useState(image);
@@ -52,7 +51,7 @@ function PictureField({ name, image }: { name: string; image: string | null }) {
             }
             done(result.url);
             await refetch();
-            router.refresh();
+            pagesChanged();
         } catch (error) {
             log.warn("Changing the picture failed", {}, wrapError(error));
             toast.error(failed);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-import { FollowChanges } from "@/components/layout/follow-changes";
+import { QueryProvider } from "@/client/query-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getInstanceName } from "@/services/system/system-settings-service";
@@ -56,8 +56,7 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
         >
-            <FollowChanges />
-            {children}
+            <QueryProvider>{children}</QueryProvider>
             <Toaster />
         </ThemeProvider>
       </body>

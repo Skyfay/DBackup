@@ -1,42 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { DatabaseExplorer } from "@/components/dashboard/explorer/database-explorer";
-import { DATABASES_PAGE_ID } from "@/components/dashboard/explorer/explorer-ids";
-import { TenantKeyed } from "@/components/tenant/tenant-keyed";
-import { redirectWithoutTenant } from "@/app/dashboard/no-tenant-redirect";
-import { redirectWithoutRight } from "@/app/dashboard/right-redirect";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-import { getViewMode } from "@/services/user/preference-service";
+import { ExplorerPage } from "@/components/pages/explorer-pages";
 
 /** The name of the browser tab, which the root layout ends with the name of the instance. */
 export const metadata: Metadata = { title: "Database Explorer" };
 
-export const dynamic = "force-dynamic";
-
-export default async function ExplorerPage() {
-    await redirectWithoutTenant();
-    const { id, permissions } = await redirectWithoutRight(PERMISSIONS.SOURCES.VIEW);
-    const view = await getViewMode(id, DATABASES_PAGE_ID);
-
-    return (
-        <>
-            {/* The header bar already names the page in its breadcrumb. */}
-            <h1 className="sr-only">Database Explorer</h1>
-            <Suspense>
-                {/* A switch into a tenant on this page loads the databases of that tenant at once. */}
-                <TenantKeyed>
-                    <DatabaseExplorer
-                        canOpenBackups={permissions.includes(PERMISSIONS.STORAGE.READ)}
-                        canRestore={permissions.includes(PERMISSIONS.STORAGE.RESTORE)}
-                        canDownload={permissions.includes(PERMISSIONS.STORAGE.DOWNLOAD)}
-                        canDelete={permissions.includes(PERMISSIONS.STORAGE.DELETE)}
-                        canManageVault={permissions.includes(PERMISSIONS.VAULT.WRITE)}
-                        canViewHistory={permissions.includes(PERMISSIONS.HISTORY.READ)}
-                        canExecute={permissions.includes(PERMISSIONS.JOBS.EXECUTE)}
-                        initialView={view ?? "table"}
-                    />
-                </TenantKeyed>
-            </Suspense>
-        </>
-    );
-}
+export default ExplorerPage;

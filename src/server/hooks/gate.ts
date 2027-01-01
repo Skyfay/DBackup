@@ -11,8 +11,8 @@ import { isStaticFile } from "./security-headers";
 
 const log = logger.child({ module: "Server" });
 
-/** API requests that are not logged, since they come all the time. */
-const SILENT_PATHS = ["/api/health", "/api/auth/get-session"];
+/** API requests that are not logged, since they come all the time. What the pages call says itself what failed. */
+const SILENT_PATHS = ["/api/health", "/api/auth/get-session", "/api/app/"];
 
 /** An address for the log, with its first two parts only. */
 function anonymizeIp(ip: string): string {

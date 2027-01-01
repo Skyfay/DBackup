@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useImperativeHandle, type Ref } from "react";
+import { pagesChanged } from "@/client/page-changes";
 import { STORAGE_ROLES, storageRoleLabel, supportsStorageRole, type StorageRole } from "@/lib/core/storage-roles";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -176,8 +177,8 @@ export function AdapterManager({ ref, type, canManage = true, permissions = [], 
     // After a change the counts beside the tabs are stale too, and they come from the server.
     const afterChange = useCallback(() => {
         fetchConfigs();
-        router.refresh();
-    }, [fetchConfigs, router]);
+        pagesChanged();
+    }, [fetchConfigs]);
 
     // The role a config created here will hold. Destinations and Directory Sources are two
     // instances over the same `type="storage"` list, so the type alone cannot say which
@@ -476,7 +477,7 @@ export function AdapterManager({ ref, type, canManage = true, permissions = [], 
                     onClose={() => setDeletingId(null)}
                     onDeleted={(id) => {
                         setConfigs((current) => current.filter((config) => config.id !== id));
-                        router.refresh();
+                        pagesChanged();
                     }}
                     onRestored={afterChange}
                 />

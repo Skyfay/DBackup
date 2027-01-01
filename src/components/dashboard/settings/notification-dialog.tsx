@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,6 @@ interface EventFormProps {
 }
 
 function EventForm({ event, channels, defaultChannels, saving, onSavingChange, onClose, onTest }: EventFormProps) {
-    const router = useRouter();
     const api = useNotificationsApi();
     const [initial] = useState<Values>(() => ({
         enabled: event.enabled,
@@ -116,7 +115,7 @@ function EventForm({ event, channels, defaultChannels, saving, onSavingChange, o
                 return;
             }
             toast.success(`${event.name} saved`);
-            router.refresh();
+            pagesChanged();
             onClose();
         } catch (error: unknown) {
             log.warn("Saving a notification event failed", { eventId: event.id }, wrapError(error));

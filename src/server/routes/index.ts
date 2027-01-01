@@ -28,6 +28,7 @@ import { jobRunRoutes } from "./job-runs";
 import { jobRoutes } from "./jobs";
 import { notificationLogRoutes } from "./notification-logs";
 import { peopleRoutes } from "./people";
+import { pageRoutes } from "./pages";
 import { pictureRoutes } from "./pictures";
 import { platformRoutes } from "./platform";
 import { restoreRoutes } from "./restores";
@@ -51,7 +52,7 @@ export function serverRoutes(app: FastifyInstance): void {
             cloudDriveRoutes, configRestoreRoutes, connectionFormRoutes, connectionReadRoutes, connectionRoutes, connectionSharingRoutes,
             credentialRoutes, dashboardRoutes, databaseBrowserRoutes, databaseRoutes, downloadLinkRoutes, executionRoutes,
             folderRoutes, generalRoutes, historyRoutes, jobRoutes, jobRunRoutes, notificationLogRoutes,
-            peopleRoutes, pictureRoutes, platformRoutes, restoreRoutes, settingsRoutes, sshTestRoutes,
+            pageRoutes, peopleRoutes, pictureRoutes, platformRoutes, restoreRoutes, settingsRoutes, sshTestRoutes,
             ssoReturnRoutes, templateRoutes, tenantPeopleRoutes, tenantRoutes, vaultRoutes,
         ]) routes(scope);
     });

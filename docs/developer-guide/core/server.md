@@ -1,6 +1,6 @@
 # The Server
 
-Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API and the actions of the pages, and hands the pages themselves to Next.js, which runs in the same process.
+Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API, the data of the pages and their actions, and hands the documents to Next.js, which runs in the same process.
 
 ```
 custom-server.ts         The image and pnpm start: TLS, port, signals
@@ -19,6 +19,7 @@ src/server/
 │   └── request-scope.ts The headers of the request for its handler
 ├── api-route.ts         How a route of the API is written
 ├── actions/             What the pages change and ask for, a file per area
+├── pages/               What each page shows
 └── routes/              The routes of the API, a file per area
 scripts/build-server.mjs Bundles src/server to server/app.mjs, part of pnpm build
 ```
@@ -64,6 +65,45 @@ apiRoute(app, {
 - A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`, or with `listenTo` when it reads a download bit by bit.
 - Next.js serves no routes. A `route.ts` under `src/app` fails `tests/permissions/completeness.test.ts`.
 
+## Pages
+
+A page asks for what it shows once it opens, at `GET /api/app/pages/<name>`. Like the actions these addresses are not part of the public API, and they refuse an API key. Three files make a page:
+
+```typescript
+// src/server/pages/vault.ts, what it shows
+export async function vaultPage(viewer: Viewer) {
+    if (viewer.allTenants) return { pickTenant: true as const };
+    return { props: { counts: await getVaultCounts(), canWrite: viewer.permissions.includes(PERMISSIONS.CREDENTIALS.WRITE) } };
+}
+
+// src/server/routes/pages.ts, who gets in
+apiRoute(app, {
+    method: "GET",
+    url: "/api/app/pages/vault",
+    requires: PERMISSIONS.VAULT.READ,
+    sessionOnly: true,
+    failure: FAILURE,
+    handler: pageHandler(vaultPage),
+});
+
+// src/components/pages/vault-page.tsx, how it looks
+export function VaultPage() {
+    return (
+        <DashboardPage<typeof vaultPage> name="vault" loading={<VaultLoading />}>
+            {(props) => <VaultClient {...props} />}
+        </DashboardPage>
+    );
+}
+```
+
+- The function answers `props`, `goTo` with the address to open instead, or `pickTenant` for a page of one tenant that is opened in All tenants.
+- Everything in `props` reaches the browser, shown or not.
+- Without a login the browser goes to the login page, without the right to the Overview. Someone who works in no tenant goes to the Overview too, unless the route says `withoutTenant`.
+- The answer names where the session works now. When another tab switched the tenant, the page shows nothing of it until the frame around it followed.
+- A page is read anew each time it opens, when `pagesChanged()` says that something changed, and on a clock where it uses `useReadPageAgain()`. What it shows stays while it reads, and when a later read fails.
+- The frame with the sidebar (`pages/shell.ts`), the login page and the page of an invitation come with the document, so they show without waiting, and are read again like the others.
+- What is under `src/app` only gives a page its address and its title.
+
 ## Actions
 
 What a page changes goes through an action, an async function exported by a file in `src/server/actions`. It is called at `POST /api/app/<file>/<name>`, like `/api/app/auth/user/createUser`. Those addresses follow the names in the code, so they are not part of the public API, take no API key and count for no API limit.
@@ -82,7 +122,7 @@ export const lockBackup = change("lockBackup");
 ```
 
 - A new action needs its line in `src/client/actions`, a new file also one in `src/server/actions/index.ts`. `tests/unit/server/actions.test.ts` compares both sides.
-- `change` has the page read its data again once the action worked, `call` is for one that only reads.
+- `change` has the page and the frame read their data again once the action worked, `call` is for one that only reads.
 - The arguments and the result travel as JSON. A date arrives as its ISO text, which the types of the browser say with `Sent<...>`. A file is sent as its text.
 - The arguments come from the browser whatever the types say, so the action checks who calls and what it got. A refusal is part of the result or thrown with one of the errors in `src/lib/logging/errors.ts`. Anything else thrown is logged and answered with a fixed sentence.
 - Everything a file exports as a function is served, so a helper stays unexported.

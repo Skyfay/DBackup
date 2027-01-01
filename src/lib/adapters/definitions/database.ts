@@ -2,6 +2,7 @@ import { z } from "zod";
 import { safePath, safePathRegex, safeBinaryPath, sshFields, verifyHostKeyField } from "./shared";
 import { PASSWORD_LINE_BREAK, fitsOptionFile } from "../database/mysql/option-file";
 import { firebirdHostProblem } from "../database/firebird/host";
+import { hasControlCharacter } from "../command-values";
 
 /** A password the MySQL and MariaDB tools read from their option file, see `option-file.ts`. */
 const optionFilePassword = () => z.string().refine(fitsOptionFile, PASSWORD_LINE_BREAK).optional();
@@ -68,7 +69,14 @@ export const SQLiteSchema = z.object({
     mode: z.enum(["local", "ssh"]).describe("Connection Mode"),
 
     // Common
-    path: safePath("Database path").describe("Absolute path to .sqlite file"),
+    // The files of the connection, each under the name jobs, backups and restores show. A connection
+    // of an earlier version holds a single `path` instead, see `sqlite/databases.ts`, which also
+    // says what this schema cannot, like a name used twice.
+    databases: z.array(z.object({
+        name: z.string().trim().min(1, "Name is required").max(200, "The name is too long").refine((name) => !hasControlCharacter(name), "The name cannot hold a control character"),
+        path: safePath("Database path"),
+    })).optional().describe("Database files"),
+    path: safePath("Database path").optional().describe("Absolute path to .sqlite file"),
     sqliteBinaryPath: safeBinaryPath.default("sqlite3").optional().describe("Path to sqlite3 binary (default: sqlite3)"),
 
     // SSH Specific

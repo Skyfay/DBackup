@@ -3,6 +3,7 @@
  * view and the sentences of the bar. Plain functions without React, so the rules can be tested.
  */
 
+import { sqliteTargetPath } from "@/lib/adapters/database/sqlite/databases";
 import type { ArchiveTreeSelection } from "@/components/dashboard/storage/archive-tree-selection";
 
 /** A database of the backup and the name it gets on the server it is restored into. */
@@ -18,7 +19,7 @@ export interface ServerDatabase {
     name: string;
     sizeInBytes?: number;
     tableCount?: number;
-    /** Firebird only: the path of this alias. */
+    /** Firebird and SQLite only: the file of the database. */
     path?: string;
 }
 
@@ -38,6 +39,8 @@ export interface DbRow {
     /** Its name on the server afterwards. */
     target: string;
     outcome: DbOutcome;
+    /** SQLite only: the file it is written into, or why it cannot be. */
+    file?: { path: string } | { problem: string };
     /** Bytes of the database of that name on the server now. */
     thereSize: number | null;
     /**
@@ -152,12 +155,29 @@ export function lineGroups(rows: DbRow[]): LineGroup[] {
     return groups;
 }
 
-/** A free name for a copy beside a database: shop becomes shop_restored, then shop_restored_2. */
-export function copyName(name: string, taken: Set<string>): string {
-    const base = `${name}_restored`;
-    if (!taken.has(base)) return base;
+/** The rows of a restore into SQLite with the file each one goes into, by the rule of the adapter. */
+export function withSqliteFiles(rows: DbRow[], server: ServerDatabase[]): DbRow[] {
+    const databases = server.flatMap(({ name, path }) => (path ? [{ name, path }] : []));
+    if (databases.length === 0) return rows;
+    return rows.map((row) => {
+        try {
+            return { ...row, file: { path: sqliteTargetPath({ databases }, row.target, row.source ?? undefined) } };
+        } catch (error) {
+            return { ...row, file: { problem: error instanceof Error ? error.message : "This name cannot be used." } };
+        }
+    });
+}
+
+/**
+ * A free name for a copy beside a database: shop becomes shop_restored, then shop_restored_2. The
+ * name of a file keeps its ending, so store.db becomes store_restored.db.
+ */
+export function copyName(name: string, taken: Set<string>, isFile = false): string {
+    const ending = isFile ? (/.(\.[^.]+)$/.exec(name)?.[1] ?? "") : "";
+    const base = `${name.slice(0, name.length - ending.length)}_restored`;
+    if (!taken.has(base + ending)) return base + ending;
     for (let index = 2; ; index++) {
-        const candidate = `${base}_${index}`;
+        const candidate = `${base}_${index}${ending}`;
         if (!taken.has(candidate)) return candidate;
     }
 }

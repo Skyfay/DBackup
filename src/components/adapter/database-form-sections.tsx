@@ -10,6 +10,8 @@ import { FirebirdAliasFields } from "./firebird-alias-fields";
 import { RedisDatabaseSelect } from "./redis-database-select";
 import { HealthIntervalField } from "./health-interval-field";
 import { SwitchList, SwitchRow } from "./setting-switches";
+import { SqliteFileFields } from "./sqlite-file-fields";
+import { sqliteRows } from "./sqlite-file-config";
 import { SshTestButton } from "./ssh-test-button";
 import { HostKeySwitch } from "./ssh-host-key";
 import { PLATFORM_ADMIN_ONLY, useMayReachServer } from "./host-local-access";
@@ -65,11 +67,12 @@ function Field(props: { adapter: AdapterDefinition; fieldKey: string; label?: st
 /** What a card that reaches the server DBackup runs on carries for someone who may not pick it. */
 const adminOnly = (mayReachServer: boolean): Partial<ModeOption> => (mayReachServer ? {} : { disabled: true, badge: PLATFORM_ADMIN_ONLY });
 
-function modeOptions(adapter: AdapterDefinition, mayReachServer: boolean): ModeOption[] {
+function modeOptions(adapter: AdapterDefinition, mayReachServer: boolean, manyFiles: boolean): ModeOption[] {
     if (adapter.id === "sqlite") {
+        const what = manyFiles ? "The files are" : "The file is";
         return [
-            { value: "local", title: "This machine", description: "The file is on the machine DBackup runs on.", ...adminOnly(mayReachServer) },
-            { value: "ssh", title: "Over SSH", description: "The file is on a server DBackup logs into.", beta: true },
+            { value: "local", title: "This machine", description: `${what} on the machine DBackup runs on.`, ...adminOnly(mayReachServer) },
+            { value: "ssh", title: "Over SSH", description: `${what} on a server DBackup logs into.`, beta: true },
         ];
     }
     const overSsh = adapter.id === "mssql"
@@ -105,14 +108,15 @@ function ConnectionPart(props: ConnectionSectionProps) {
     const hasMode = modeKey in (adapter.configSchema.shape as Record<string, unknown>);
     const mode = hasMode ? watch(`config.${modeKey}`) : "direct";
     const mayReachServer = useMayReachServer();
+    const manyFiles = isSqlite && sqliteRows(watch("config")).length > 1;
 
     return (
         <>
             <NameField placeholder="My Production DB" />
             {hasMode && (
-                <ModeChoice fieldKey={modeKey} label={isSqlite ? "Where the file is" : "How DBackup connects"} options={modeOptions(adapter, mayReachServer)} />
+                <ModeChoice fieldKey={modeKey} label={isSqlite ? (manyFiles ? "Where the files are" : "Where the file is") : "How DBackup connects"} options={modeOptions(adapter, mayReachServer, manyFiles)} />
             )}
-            {isSqlite && mode === "local" && <Field adapter={adapter} fieldKey="path" label="Database file" />}
+            {isSqlite && mode === "local" && <SqliteFileFields />}
             {isD1 && (
                 <>
                     <Field adapter={adapter} fieldKey="accountId" />
@@ -217,7 +221,7 @@ export function DatabaseSection({ id, keys, ...props }: ConnectionSectionProps &
         case "file":
             return (
                 <>
-                    <Field adapter={adapter} fieldKey="path" label="Database file" sshCredentialId={props.sshCredentialId} />
+                    <SqliteFileFields sshCredentialId={props.sshCredentialId} />
                     <Field adapter={adapter} fieldKey="sqliteBinaryPath" sshCredentialId={props.sshCredentialId} />
                 </>
             );

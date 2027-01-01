@@ -1,10 +1,11 @@
-import { transportSuffix } from "@/lib/transport";
-import { DatabaseAdapter } from "@/lib/core/interfaces";
+import { transportSuffix, type ExecutionHost } from "@/lib/transport";
+import type { DatabaseAdapter, DatabaseInfo } from "@/lib/core/interfaces";
+import { sqliteDatabases, type SqliteDatabase } from "./databases";
 
 const NO_HOST_MESSAGE = "SQLite adapter requires an execution host. Call it through withHost().";
 
 /** The sqlite3 binary, honouring an explicitly configured path. */
-function binaryOf(config: Record<string, unknown>): string {
+export function binaryOf(config: Record<string, unknown>): string {
     return (config.sqliteBinaryPath as string) || "sqlite3";
 }
 
@@ -16,7 +17,10 @@ export const test: NonNullable<DatabaseAdapter["test"]> = async (config, host) =
         return { success: false, message: NO_HOST_MESSAGE };
     }
 
-    const dbPath = config.path as string;
+    const databases = sqliteDatabases(config);
+    if (databases.length === 0) {
+        return { success: false, message: "No database file configured." };
+    }
     const via = transportSuffix(host);
 
     try {
@@ -31,12 +35,16 @@ export const test: NonNullable<DatabaseAdapter["test"]> = async (config, host) =
 
         // The transport reports file metadata the same way on both sides, so
         // this replaces the fs.access / `test -f` pair.
-        const stats = await host.stat(dbPath);
-        if (!stats) {
-            return { success: false, message: `Database file at '${dbPath}' not found.` };
+        const missing: string[] = [];
+        for (const database of databases) {
+            if (!(await host.stat(database.path))) missing.push(`'${database.path}'`);
+        }
+        if (missing.length > 0) {
+            return { success: false, message: `Database file${missing.length === 1 ? "" : "s"} at ${missing.join(", ")} not found.` };
         }
 
-        return { success: true, message: `SQLite connection successful${via}.`, version };
+        const count = databases.length > 1 ? `, ${databases.length} files found` : "";
+        return { success: true, message: `SQLite connection successful${via}${count}.`, version };
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         return { success: false, message: `Connection failed: ${message}` };
@@ -44,33 +52,33 @@ export const test: NonNullable<DatabaseAdapter["test"]> = async (config, host) =
 };
 
 export const getDatabases: NonNullable<DatabaseAdapter["getDatabases"]> = async (config) => {
-    // For SQLite the path itself is the database, so its filename is the name.
-    const path = config.path as string;
-    return [path.split(/[\\/]/).pop() || "database.sqlite"];
+    return sqliteDatabases(config).map((database) => database.name);
 };
 
-export const getDatabasesWithStats: NonNullable<DatabaseAdapter["getDatabasesWithStats"]> = async (config, host) => {
-    const dbPath = config.path as string;
-    const name = dbPath.split(/[\\/]/).pop() || "database.sqlite";
-
-    if (!host) return [{ name }];
-
-    let sizeInBytes: number | undefined;
-    let tableCount: number | undefined;
-
+/** Size and table count of one file. Both are optional, the name and the path alone are still useful. */
+async function statsOf(database: SqliteDatabase, binary: string | null, host: ExecutionHost): Promise<DatabaseInfo> {
+    const info: DatabaseInfo = { name: database.name, path: database.path };
     try {
-        const stats = await host.stat(dbPath);
-        sizeInBytes = stats?.size;
-
-        const binary = await host.which(binaryOf(config));
-        const result = await host.exec([binary, dbPath, TABLE_COUNT_QUERY]);
-        if (result.code === 0) {
-            const count = parseInt(result.stdout.trim(), 10);
-            if (!Number.isNaN(count)) tableCount = count;
-        }
+        const stats = await host.stat(database.path);
+        // sqlite3 would create a file that is not there, so nothing queries one.
+        if (!stats) return info;
+        info.sizeInBytes = stats.size;
+        if (!binary) return info;
+        const result = await host.exec([binary, database.path, TABLE_COUNT_QUERY]);
+        const count = result.code === 0 ? parseInt(result.stdout.trim(), 10) : NaN;
+        if (!Number.isNaN(count)) info.tableCount = count;
     } catch {
-        // Size and table count are both optional, the name alone is still useful.
+        // What was read so far stays.
     }
+    return info;
+}
 
-    return [{ name, sizeInBytes, tableCount }];
+export const getDatabasesWithStats: NonNullable<DatabaseAdapter["getDatabasesWithStats"]> = async (config, host) => {
+    const databases = sqliteDatabases(config);
+    if (!host) return databases.map(({ name, path }) => ({ name, path }));
+
+    const binary = await host.which(binaryOf(config)).catch(() => null);
+    const result: DatabaseInfo[] = [];
+    for (const database of databases) result.push(await statsOf(database, binary, host));
+    return result;
 };

@@ -15,8 +15,10 @@ import { FlowArrow, OutcomeTag } from "./restore-parts";
 const GRID = "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[1rem_minmax(0,1fr)_3.25rem_minmax(0,1.3fr)_9.5rem_5.5rem_2rem]";
 
 function Outcome({ row }: { row: DbRow }) {
+    // A name that cannot be a file says why under the field.
+    if (row.picked && row.file && "problem" in row.file) return <span className="text-xs text-muted-foreground">-</span>;
     if (row.outcome === "overwrite") return <OutcomeTag tone="warning" icon="alert">Overwrites{row.thereSize !== null ? ` ${formatBytes(row.thereSize)}` : ""}</OutcomeTag>;
-    if (row.outcome === "new") return <OutcomeTag tone="success" icon="plus">New</OutcomeTag>;
+    if (row.outcome === "new") return <OutcomeTag tone="success" icon="plus">{row.file ? "New file" : "New"}</OutcomeTag>;
     if (row.outcome === "unverified") {
         return (
             <Tooltip>
@@ -52,7 +54,7 @@ interface RowProps {
 
 function Row({ row, canDownload, onPick, onRename, onDownload }: RowProps) {
     const source = row.source;
-    const tone = row.outcome === "overwrite" ? "warning" : row.outcome === "new" ? "success" : row.outcome === "unverified" ? "muted" : null;
+    const tone = row.file && "problem" in row.file ? null : row.outcome === "overwrite" ? "warning" : row.outcome === "new" ? "success" : row.outcome === "unverified" ? "muted" : null;
     return (
         <div className={cn(GRID, "px-4 py-2.5", source !== null && !row.picked && "text-muted-foreground")}>
             {source !== null ? <Checkbox checked={row.picked} onCheckedChange={(on) => onPick([row.id], on === true)} aria-label={`Restore ${source}`} /> : <span />}
@@ -68,6 +70,11 @@ function Row({ row, canDownload, onPick, onRename, onDownload }: RowProps) {
                     <Input value={row.target} onChange={(event) => onRename(row.id, event.target.value)} disabled={!row.picked} className="h-8" aria-label={`Name of ${source} on the server`} />
                 ) : (
                     <p className="truncate text-sm">{row.target}</p>
+                )}
+                {row.file && source !== null && row.picked && (
+                    "path" in row.file
+                        ? <p className="mt-1 truncate text-xs text-muted-foreground" title={row.file.path}>{row.file.path}</p>
+                        : <p className="mt-1 text-xs text-destructive">{row.file.problem}</p>
                 )}
                 {row.customer !== undefined && <CustomerNote text={customerNote([row]) ?? ""} />}
             </div>

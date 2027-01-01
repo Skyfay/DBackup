@@ -1,8 +1,9 @@
-import path from "path";
 import { DatabaseAdapter } from "@/lib/core/interfaces";
 import type { ExecResult, ExecutionHost } from "@/lib/transport";
 import { AdapterError } from "@/lib/logging/errors";
 import { ownDataRefusal } from "@/lib/adapters/own-data";
+import { binaryOf } from "./connection";
+import { dotArgument, sqliteDatabases, sqliteTargetPath } from "./databases";
 
 export const prepareRestore: NonNullable<DatabaseAdapter["prepareRestore"]> = async () => {
     // SQLite needs no preparation: the restore writes a single file.
@@ -18,12 +19,6 @@ const notADatabase = (result: ExecResult) => /not a database|file is encrypted/i
 
 /** What sqlite3 says when the page size of the backup differs from that of a target in WAL mode. */
 const readOnlyTarget = (result: ExecResult) => /readonly database/i.test(problemOf(result));
-
-/** A path as the argument of a sqlite3 dot command, which splits its line at spaces and reads quotes. */
-function dotArgument(filePath: string): string {
-    if (/^[\w./:@%+,=-]+$/.test(filePath)) return filePath;
-    return `"${filePath.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-}
 
 interface Target {
     host: ExecutionHost;
@@ -113,9 +108,10 @@ export const restore: DatabaseAdapter["restore"] = async (config, sourcePath, ho
         const ownData = await ownDataRefusal("sqlite", config as Record<string, unknown>);
         if (ownData) throw new Error(ownData);
 
-        const dbPath = config.path as string;
-        const binary = await host.which((config.sqliteBinaryPath as string) || "sqlite3");
-        const target: Target = { host, binary, dbPath, log };
+        const databases = sqliteDatabases(config);
+        if (databases.length !== 1) throw new Error("This backup holds one database file, name the database to restore it into.");
+        const dbPath = databases[0].path;
+        const target: Target = { host, binary: await host.which(binaryOf(config)), dbPath, log };
 
         log(`Starting SQLite restore of ${dbPath}...`);
 
@@ -144,30 +140,12 @@ export const restore: DatabaseAdapter["restore"] = async (config, sourcePath, ho
     }
 };
 
-/**
- * Where a restore of this source lands, given a target name from the restore dialog.
- *
- * A SQLite source is one file and its database name is that file's name, so a different
- * target name means a sibling file in the same directory. The same rule the classic restore
- * pipeline applies. A name that is not a plain filename is refused, since it would place
- * the file somewhere the source was never configured to write.
- */
-export function resolveSqliteTargetPath(configPath: string, targetDbName: string | undefined, originalDbName: string | undefined): string {
-    if (!targetDbName || targetDbName === originalDbName || targetDbName === path.basename(configPath)) {
-        return configPath;
-    }
-    if (/[/\\]/.test(targetDbName) || targetDbName === "." || targetDbName === "..") {
-        throw new Error(`Invalid SQLite target name '${targetDbName}': expected a file name without a directory`);
-    }
-    return path.join(path.dirname(configPath), targetDbName);
-}
-
 /** Restores a snapshot produced by dumpOne, thrown on failure as the archive restore expects. */
 export const restoreOne: NonNullable<DatabaseAdapter["restoreOne"]> = async (
     config, filePath, targetDbName, host, onLog, onProgress, originalDbName
 ) => {
-    const targetPath = resolveSqliteTargetPath(config.path as string, targetDbName, originalDbName);
-    const result = await restore({ ...config, path: targetPath }, filePath, host, onLog, onProgress);
+    const target = sqliteTargetPath(config, targetDbName, originalDbName);
+    const result = await restore({ ...config, path: target, databases: undefined }, filePath, host, onLog, onProgress);
     if (!result.success) {
         throw new AdapterError("sqlite", "restore", result.error ?? "SQLite restore failed");
     }

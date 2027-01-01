@@ -6,10 +6,10 @@ import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import { getAdapterDefinition } from "@/lib/adapters/definitions";
 import { compareVersions } from "@/lib/utils";
 import { getCustomerDatabases } from "@/app/actions/tenant/database-assignments";
-import { buildDbRows, copyName, type CustomerHolders, type DbChoice, type ServerDatabase } from "./restore-model";
+import { buildDbRows, copyName, withSqliteFiles, type CustomerHolders, type DbChoice, type ServerDatabase } from "./restore-model";
 
-/** Adapters that run a server DBackup can list the databases of. The rest restore into a file, like SQLite. */
-const SERVER_ADAPTERS = ["mysql", "mariadb", "postgres", "mongodb", "mssql", "azure-sql", "cloudflare-d1", "redis", "valkey", "firebird"];
+/** Adapters whose connections list the databases they have, which a restore can write over. */
+const SERVER_ADAPTERS = ["mysql", "mariadb", "postgres", "mongodb", "mssql", "azure-sql", "cloudflare-d1", "redis", "valkey", "firebird", "sqlite"];
 
 /** Whether the picked server can take the backup, and what the page says about it. */
 export interface Compatibility {
@@ -62,6 +62,8 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     const isServer = SERVER_ADAPTERS.includes(type);
     // A Firebird target is a path, and Firebird cannot list its databases.
     const isFirebird = type === "firebird";
+    // A SQLite target is a name, which stands for a file of the connection or a new one beside it.
+    const isSqlite = type === "sqlite";
 
     const [connections, setConnections] = useState<AdapterOption[] | null>(null);
     const [target, setTarget] = useState("");
@@ -169,7 +171,11 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     }, [target, wanted, isServer]);
     const held = holders && holders.target === target ? holders.held : null;
 
-    const rows = useMemo(() => buildDbRows(choices, answered?.databases ?? [], sizes, isFirebird, held ?? undefined), [choices, answered, sizes, isFirebird, held]);
+    const rows = useMemo(() => {
+        const databases = answered?.databases ?? [];
+        const built = buildDbRows(choices, databases, sizes, isFirebird, held ?? undefined);
+        return isSqlite ? withSqliteFiles(built, databases) : built;
+    }, [choices, answered, sizes, isFirebird, isSqlite, held]);
 
     const setPicked = useCallback((ids: string[], selected: boolean) => {
         const picked = new Set(ids);
@@ -187,12 +193,12 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
             const taken = new Set([...(answered?.databases ?? []).map((database) => database.name), ...current.filter((choice) => !chosen.has(choice.id)).map((choice) => choice.targetName)]);
             return current.map((choice) => {
                 if (!chosen.has(choice.id)) return choice;
-                const name = copyName(choice.name, taken);
+                const name = copyName(choice.name, taken, isSqlite);
                 taken.add(name);
                 return { ...choice, targetName: name, selected: true };
             });
         });
-    }, [answered]);
+    }, [answered, isSqlite]);
 
     /** Back to the names they have in the backup. */
     const ownNames = useCallback((ids: string[]) => {
@@ -201,7 +207,7 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     }, []);
 
     return {
-        engine, isServer, isFirebird, options, connectionsLoaded: connections !== null, target, setTarget, server: answered, loadingServer,
+        engine, isServer, isFirebird, isSqlite, options, connectionsLoaded: connections !== null, target, setTarget, server: answered, loadingServer,
         problem, ready, retryServer, compatibility, choices, rows, setPicked, rename, asCopies, ownNames, classicName, setClassicName,
     };
 }

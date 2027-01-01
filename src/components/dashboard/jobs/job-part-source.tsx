@@ -16,7 +16,7 @@ import type { AdapterOption, DirectorySourceValue, JobFormValues } from "./job-f
 import { ListMessage } from "./job-part-destinations";
 
 /** Sources that back up as a whole, so there is nothing to pick from. */
-const WHOLE_SOURCES = ["sqlite", "redis", "valkey"];
+const WHOLE_SOURCES = ["redis", "valkey"];
 
 const MODES = [
     { value: "db", title: "A database", description: "A database server, with all or some of its databases." },
@@ -27,6 +27,11 @@ const MODES = [
 const SCOPES = [
     { value: "all", title: "All databases", description: "Also the ones added later." },
     { value: "some", title: "Some databases", description: "Pick them from the server." },
+];
+
+const SQLITE_SCOPES = [
+    { value: "all", title: "All databases", description: "Also the files added later." },
+    { value: "some", title: "Some databases", description: "Pick them from the files of the connection." },
 ];
 
 interface SourcePartProps {
@@ -143,7 +148,7 @@ export function SourcePart({ sources, folderOptions, defaultExcludePresetIds }: 
                                                     if (next === "all") form.setValue("databases", []);
                                                     field.onChange(next);
                                                 }}
-                                                options={SCOPES}
+                                                options={source.adapterId === "sqlite" ? SQLITE_SCOPES : SCOPES}
                                                 aria-label="Which databases"
                                             />
                                         </FormControl>

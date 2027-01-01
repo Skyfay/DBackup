@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { getAdapterDefinition, type AdapterDefinition } from "@/lib/adapters/definitions";
-import { LOGIN_KEY, SSH_LOGIN_KEY } from "@/components/adapter/connection-form-layout";
+import { LOGIN_KEY, SSH_LOGIN_KEY, sectionStatuses } from "@/components/adapter/connection-form-layout";
 import { databaseLayout } from "@/components/adapter/database-form-layout";
 
 function adapter(id: string): AdapterDefinition {
@@ -69,8 +69,19 @@ describe("database form parts", () => {
     });
 
     it("keeps the SQLite file in the first part locally and on its own part over SSH", () => {
-        expect(databaseLayout(adapter("sqlite"), { mode: "local" })[0].keys).toContain("path");
+        expect(databaseLayout(adapter("sqlite"), { mode: "local" })[0].keys).toContain("databases");
         expect(ids("sqlite", { mode: "ssh" })).toEqual(["connection", "ssh", "file", "behavior"]);
+    });
+
+    it("counts the SQLite files as filled in once every row names one, and speaks of several", () => {
+        const file = (databases: { name: string; path: string }[]) => {
+            const config = { mode: "ssh", databases };
+            const layout = databaseLayout(adapter("sqlite"), config);
+            return { label: layout[2].label, status: sectionStatuses(layout, config, []).file.kind };
+        };
+        expect(file([{ name: "", path: "" }])).toEqual({ label: "Database file", status: "todo" });
+        expect(file([{ name: "", path: "/a.db" }])).toEqual({ label: "Database file", status: "done" });
+        expect(file([{ name: "", path: "/a.db" }, { name: "", path: "" }])).toEqual({ label: "Database files", status: "todo" });
     });
 
     it("shows the Sentinel fields only for a Sentinel setup", () => {

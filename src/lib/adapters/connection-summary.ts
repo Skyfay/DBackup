@@ -1,4 +1,5 @@
 import { DEFAULT_DOCKER_SOCKET } from "@/lib/adapters/definitions/storage";
+import { sqliteDatabases } from "@/lib/adapters/database/sqlite/databases";
 
 type Config = Record<string, unknown>;
 
@@ -43,8 +44,11 @@ export function connectionAddress(adapterId: string, configJson: string): string
             const count = Array.isArray(config.databases) ? config.databases.length : 0;
             return `${hostPort}, ${count} database${count === 1 ? "" : "s"}`;
         }
-        case "sqlite":
-            return text(config.path) || null;
+        case "sqlite": {
+            const files = sqliteDatabases(config);
+            if (files.length === 0) return null;
+            return files.length === 1 ? files[0].path : `${files[0].path} and ${files.length - 1} more`;
+        }
         case "cloudflare-d1":
             return config.accountId ? `Account ${text(config.accountId).slice(0, 8)}...` : null;
         case "local-filesystem":

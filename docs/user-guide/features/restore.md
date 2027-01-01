@@ -162,7 +162,8 @@ sqlite3 /path/to/database.db ".restore backup.sqlite"
 ```
 
 - Replaces the content of the database file, and keeps the current state beside it as `<file>.bak-<timestamp>`
-- Another name becomes a new file in the same folder, see [SQLite](/user-guide/sources/sqlite#restore)
+- Another name becomes a new file in the same folder
+- Each file of a connection with several restores on its own, see [SQLite](/user-guide/sources/sqlite#restore)
 
 ### Microsoft SQL Server
 

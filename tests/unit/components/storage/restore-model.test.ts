@@ -10,6 +10,7 @@ import {
     lineGroups,
     restoreBlocker,
     restoreLabel,
+    withSqliteFiles,
     type DbChoice,
     type FolderChoice,
 } from "@/components/dashboard/storage/restore/restore-model";
@@ -88,6 +89,17 @@ describe("the words of the page", () => {
     it("finds a free name for a copy beside a database", () => {
         expect(copyName("shop", new Set(["shop"]))).toBe("shop_restored");
         expect(copyName("shop", new Set(["shop_restored", "shop_restored_2"]))).toBe("shop_restored_3");
+        expect(copyName("store.db", new Set(["store_restored.db"]), true)).toBe("store_restored_2.db");
+    });
+
+    it("shows the SQLite file each database goes into, or why its name cannot be one", () => {
+        const server = [{ name: "store.db", path: "/var/lib/netbird/store.db" }];
+        const rows = buildDbRows([choice("store.db"), choice("events.db"), choice("idp.db", { targetName: "../idp.db" })], server, new Map(), false);
+        expect(withSqliteFiles(rows, server).map((row) => row.file)).toEqual([
+            { path: "/var/lib/netbird/store.db" },
+            { path: "/var/lib/netbird/events.db" },
+            { problem: expect.stringMatching(/without a directory/) },
+        ]);
     });
 
     it("names a few databases and counts many", () => {

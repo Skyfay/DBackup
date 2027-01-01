@@ -90,6 +90,15 @@ export async function maySeeAccount(viewer: AccountViewer, userId: string): Prom
     return viewer.tenantId ? membershipService.isPersonOf(userId, viewer.tenantId) : false;
 }
 
+/**
+ * Whether the viewer sees an account through the accounts of the platform alone, as the Users tab
+ * under Platform lists them: their own, and one `accountsSeenReach` covers. Unlike `maySeeAccount`
+ * it leaves out the other people of the tenant they work in, which take `users:read`.
+ */
+export async function maySeePlatformAccount(viewer: AccountViewer, userId: string): Promise<boolean> {
+    return viewer.userId === userId || reachSees(await accountsSeenReach(viewer), userId);
+}
+
 /** What an action on one account answers for one that does not exist, and alike for one the caller may not see. */
 export const ACCOUNT_UNKNOWN = "The user no longer exists.";
 

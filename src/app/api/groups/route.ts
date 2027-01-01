@@ -12,8 +12,8 @@ const log = logger.child({ route: "groups" });
 
 /**
  * The Groups tab: every group with its permissions and members. The people outside the groups only
- * for a viewer who may see the users. In All tenants the groups of the tenants whose accounts the
- * viewer sees, read only.
+ * for a viewer who may see the users. In All tenants the groups of every tenant, read only, for
+ * whoever may see the accounts of the platform like `/api/platform/groups`.
  */
 export async function GET() {
     const ctx = await getAuthContext(await headers());
@@ -21,9 +21,9 @@ export async function GET() {
 
     try {
         checkPermissionWithContext(ctx, PERMISSIONS.GROUPS.READ);
+        // The groups of every tenant are what Platform > Users & Groups shows, so they need the same right.
+        if (ctx.allTenants) checkPermissionWithContext(ctx, PERMISSIONS.PLATFORM.ACCOUNTS_READ);
         const withPeople = hasPermissionWithContext(ctx, PERMISSIONS.USERS.READ);
-        // The groups of every tenant carry their members, so All tenants lists only the tenants whose
-        // accounts the viewer sees, like Platform > Users & Groups, and the Users tab there.
         const model = ctx.allTenants
             ? await getPlatformGroupsModel(ctx.userId, await accountsSeenReach(ctx))
             : await getGroupsModel(ctx.userId, ctx.isPlatformAdmin, withPeople, tenantOf(ctx));

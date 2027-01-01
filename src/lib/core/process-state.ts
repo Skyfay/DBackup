@@ -1,7 +1,6 @@
 /**
- * State the whole process shares. A build loads most modules three times: once for the start and the
- * API routes, once for the pages and once for the Server Actions, and a server beside Next.js loads
- * them once more. A Map in a module is then one Map per copy, so a run of the scheduler does not see
+ * State the whole process shares. A build loads most modules four times: once for the server under
+ * `src/server`, once for the API routes, once for the pages and once for the Server Actions. A Map in a module is then one Map per copy, so a run of the scheduler does not see
  * what a route noted. State made here lives on `globalThis` under its name, and every copy of a
  * module gets the same object.
  *

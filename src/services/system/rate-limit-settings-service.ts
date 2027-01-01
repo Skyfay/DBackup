@@ -1,6 +1,6 @@
 /**
  * Saves the rate limits of the Settings page and rebuilds the limiters of this process, which
- * `src/proxy.ts` counts with from the next request on.
+ * `src/server/hooks/gate.ts` counts with from the next request on.
  */
 
 import prisma from "@/lib/prisma";

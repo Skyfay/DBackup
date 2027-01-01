@@ -108,7 +108,7 @@ Everything that runs without a request names its scope:
 
 | Entry point | Scope |
 | :--- | :--- |
-| `src/instrumentation.ts` | `startServer` in `runAsSystem`: recovery of stale runs, the scheduler, the checks at start |
+| `start()` in `src/server/app.ts` | `startServer` in `runAsSystem`: recovery of stale runs, the scheduler, the checks at start |
 | Scheduler, `src/lib/server/scheduler.ts` | `refresh()` reads the jobs of every tenant in `runAsSystem`, a due job runs in `runAsTenant(job.tenantId)`, a system task in `runAsSystem` |
 | Queue, `processQueue()` | Reads the pending runs of every tenant in `runAsSystem`, starts each in `runAsTenant(execution.tenantId)`. Only the runs it starts (`QUEUED_RUNS`, a run of a job or a backup) fill its slots, so a restore or a check of copies of one tenant holds no backup of another |
 | System tasks, `systemTaskService.runTask` | `runAsSystem`, also when someone starts one from a page. The integrity check records one run per tenant, each in `runAsTenant` of that tenant with its own copies, the home tenant first (`system-task-runs.ts`, `integrityService.tenantsToCheck`). A check of backup copies someone starts from a page records its run in their own tenant. Execution retention keeps the newest runs per tenant, and the permission sync writes only `AVAILABLE_PERMISSIONS` into a full access group, never a right of the platform |

@@ -68,6 +68,7 @@ scripts
 !scripts/backup-before-migrate.js
 !scripts/check-encryption-key.sh
 !scripts/copy-prisma-cli.js
+!scripts/build-server.mjs
 coverage
 wiki
 api-docs

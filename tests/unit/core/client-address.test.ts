@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CLIENT_ADDRESS_HEADER, clientAddress, rateLimitKey, withoutClientAddress } from "@/lib/core/client-address";
+import { CLIENT_ADDRESS_HEADER, clientAddress, rateLimitKey } from "@/lib/core/client-address";
 
 describe("the address of a request in the app", () => {
     beforeEach(() => vi.stubEnv("DBACKUP_CUSTOM_SERVER", "1"));
@@ -7,22 +7,16 @@ describe("the address of a request in the app", () => {
 
     it("comes from the header the custom server sets", () => {
         expect(clientAddress(new Headers({ [CLIENT_ADDRESS_HEADER]: "203.0.113.7" }))).toBe("203.0.113.7");
-        expect(withoutClientAddress(new Headers({ [CLIENT_ADDRESS_HEADER]: "203.0.113.7" }))).toBeNull();
     });
 
     it("never comes from X-Forwarded-For or X-Real-IP, which a client sets as it likes", () => {
         expect(clientAddress(new Headers({ "x-forwarded-for": "198.51.100.1", "x-real-ip": "198.51.100.1" }))).toBeNull();
     });
 
-    // Under `next start` or `pnpm dev` nothing replaces the header, so its value is the client's own.
-    it("is unknown without the custom server, and the header never reaches the app", () => {
+    // Without the server in front nothing replaces the header, so its value is the client's own.
+    it("is unknown without the custom server", () => {
         vi.stubEnv("DBACKUP_CUSTOM_SERVER", "");
-        const sent = new Headers({ [CLIENT_ADDRESS_HEADER]: "198.51.100.1", "user-agent": "curl" });
-        expect(clientAddress(sent)).toBeNull();
-        const kept = withoutClientAddress(sent);
-        expect(kept?.has(CLIENT_ADDRESS_HEADER)).toBe(false);
-        expect(kept?.get("user-agent")).toBe("curl");
-        expect(withoutClientAddress(new Headers({ "user-agent": "curl" }))).toBeNull();
+        expect(clientAddress(new Headers({ [CLIENT_ADDRESS_HEADER]: "198.51.100.1" }))).toBeNull();
     });
 });
 

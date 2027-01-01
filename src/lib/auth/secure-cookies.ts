@@ -2,7 +2,7 @@
  * Whether the cookies of better-auth carry `Secure` and the `__Secure-` prefix. Left to itself
  * better-auth sets them only when its base URL starts with https://, so behind a proxy that
  * encrypts the way to the browser, with BETTER_AUTH_URL unset or http://, the session cookie went
- * out without them. The proxy and `getSessionCookie` read both names, so either works.
+ * out without them. `carriesSession` and `getSessionCookie` read both names, so either works.
  */
 
 /** The variables this reads, `process.env` in the app. */
@@ -19,7 +19,7 @@ const isHttps = (url: string | undefined) => /^https:\/\//i.test(url?.trim() ?? 
  * unset and the server of the image serves HTTPS itself, which it does unless DISABLE_HTTPS is
  * "true". An http:// address is taken at its word, since a proxy may speak HTTPS to DBackup while
  * the browser speaks plain HTTP to the proxy, where a Secure cookie would be dropped. The start warns
- * about that address, see `authUrlWarning`. `next dev` serves plain HTTP whatever DISABLE_HTTPS
+ * about that address, see `authUrlWarning`. `pnpm dev` serves plain HTTP whatever DISABLE_HTTPS
  * says, so the development server keeps plain cookies.
  */
 export function secureCookiesFor(env: SecureCookieEnv): boolean {

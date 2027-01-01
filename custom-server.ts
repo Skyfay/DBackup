@@ -3,7 +3,9 @@
  *
  * This file replaces the Next.js standalone server.js as the Docker entry point.
  * It creates an HTTPS server (with auto-generated self-signed cert if needed)
- * and delegates request handling to the Next.js application.
+ * and hands every request to the server of src/server, bundled to server/app.mjs by
+ * scripts/build-server.mjs, which answers it or passes it on to Next.js.
+ * `pnpm dev` runs server/dev.ts instead.
  *
  * Environment variables:
  *   DISABLE_HTTPS  - "true" to use plain HTTP (default: false - HTTPS)
@@ -17,21 +19,17 @@
 import { createServer as createHttpsServer } from "node:https";
 import { createServer as createHttpServer, type Server } from "node:http";
 import { execSync } from "node:child_process";
-import type { BlockList } from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import next from "next";
 
-import { CLIENT_ADDRESS_HEADER, CUSTOM_SERVER_MARK, clientAddressOf, defaultTrustNotice, proxyHeaderFrom, trustedProxiesFrom, type ProxyHeader } from "./server/client-address";
+import { createAddressStep } from "./server/address-step";
 import { stopOnSignal } from "./server/stop-on-signal";
 
 // ── Configuration ──────────────────────────────────────────────
 (process.env as Record<string, string | undefined>).NODE_ENV = "production";
-// Tells the app that this server replaces the header of the address on every request. Set before
-// the app is created, so every part of the app reads it from the start.
-process.env[CUSTOM_SERVER_MARK] = "1";
 process.chdir(__dirname);
 
 const port = parseInt(process.env.PORT || "3000", 10);
@@ -41,15 +39,9 @@ const certsDir = process.env.CERTS_DIR || "/data/certs";
 const certPath = path.join(certsDir, "tls.crt");
 const keyPath = path.join(certsDir, "tls.key");
 // Checked before anything starts, so an entry with a typo stops the server instead of trusting the wrong proxies.
-let trustedProxies: BlockList;
-let proxyHeader: ProxyHeader;
-// The line of the first forwarded header that counts by the default alone, see defaultTrustNotice.
-let trustNotice: ReturnType<typeof defaultTrustNotice>;
+let setAddress: ReturnType<typeof createAddressStep>;
 try {
-  trustedProxies = trustedProxiesFrom(process.env.TRUSTED_PROXIES);
-  proxyHeader = proxyHeaderFrom(process.env.TRUSTED_PROXY_HEADER);
-  trustNotice = defaultTrustNotice(process.env.TRUSTED_PROXIES, trustedProxies, proxyHeader);
-  console.log(`[Server] ${proxyHeader === "x-real-ip" ? "X-Real-IP" : "X-Forwarded-For"} counts from: ${process.env.TRUSTED_PROXIES?.trim() || "loopback (the default)"}`);
+  setAddress = createAddressStep();
 } catch (err: unknown) {
   console.error(`[Server] ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
@@ -63,7 +55,13 @@ const nextConfig = JSON.parse(
 process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(nextConfig);
 
 const app = next({ dev: false, hostname, port, dir: __dirname, conf: nextConfig });
-const handler = app.getRequestHandler();
+
+/** What src/server/app.ts exports. Written out, since this file is compiled without the app. */
+interface ServerBundle {
+  createServerApp(next: (req: IncomingMessage, res: ServerResponse) => Promise<void>): Promise<{ handle: (req: IncomingMessage, res: ServerResponse) => void }>;
+  start(): Promise<void>;
+}
+const serverBundle = path.join(__dirname, "server/app.mjs");
 
 // ── TLS Certificate Management ────────────────────────────────
 
@@ -216,28 +214,18 @@ function ensureCertificate(): boolean {
 const servesHttps = !disableHttps && ensureCertificate() && fs.existsSync(certPath) && fs.existsSync(keyPath);
 if (!disableHttps && !servesHttps) process.env.DISABLE_HTTPS = "true";
 
-app.prepare().then(() => {
+app.prepare().then(async () => {
+  const { createServerApp, start } = (await import(serverBundle)) as ServerBundle;
+  const { handle } = await createServerApp(app.getRequestHandler());
+  // Recovery, the scheduler and the checks at start, before the first request is taken.
+  await start();
+
   let server: Server;
   let protocol: string;
 
-  const requestHandler = async (req: IncomingMessage, res: ServerResponse) => {
-    try {
-      const notice = trustNotice(req.socket.remoteAddress, req.headers["x-forwarded-for"], req.headers["x-real-ip"]);
-      if (notice) console.warn(`[Server] ${notice}`);
-      // The app reads the address of the client from here only. A value the client sent is replaced.
-      req.headers[CLIENT_ADDRESS_HEADER] = clientAddressOf(
-        req.socket.remoteAddress,
-        req.headers["x-forwarded-for"],
-        req.headers["x-real-ip"],
-        trustedProxies,
-        proxyHeader
-      );
-      await handler(req, res);
-    } catch (err) {
-      console.error("[Server] Request error:", err);
-      res.statusCode = 500;
-      res.end("Internal Server Error");
-    }
+  const requestHandler = (req: IncomingMessage, res: ServerResponse) => {
+    setAddress(req);
+    handle(req, res);
   };
 
   if (disableHttps) {

@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../../next.config";
+import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
 import { CONFIG_UPLOAD_MAX_BYTES } from "@/lib/core/config-upload";
 import { formLimitFor, readFormWithin } from "@/lib/server/upload-size";
 
@@ -93,7 +93,7 @@ describe("the upload routes", () => {
         expect(direct, "Read the form with readFormWithin from @/lib/server/upload-size").toEqual([]);
     });
 
-    it("get the body past the middleware above the largest upload, so the route answers 413 rather than a cut off file", () => {
-        expect(Number(nextConfig.experimental?.proxyClientMaxBodySize)).toBeGreaterThan(CONFIG_UPLOAD_MAX_BYTES);
+    it("get a body a little above the largest upload, so the route answers 413 with its own sentence", () => {
+        expect(MAX_BODY_BYTES).toBeGreaterThan(CONFIG_UPLOAD_MAX_BYTES);
     });
 });

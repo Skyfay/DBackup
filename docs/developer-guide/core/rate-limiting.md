@@ -4,7 +4,7 @@ The rate limiting system protects the application from abuse by limiting how man
 
 ## Architecture
 
-The proxy in `src/proxy.ts` runs before every request, in the Node.js runtime of the server process. It counts each request against one of three limiters and answers 429 once a limit is reached.
+The gate in `src/server/hooks/gate.ts` runs before every request, see [The Server](./server.md). It counts each request against one of three limiters and answers 429 once a limit is reached.
 
 ```
 ┌───────────────────────────────────────────────────────┐
@@ -16,11 +16,11 @@ The proxy in `src/proxy.ts` runs before every request, in the Node.js runtime of
 │  limiters of the process (globalThis)                 │
 │      ▲                                                │
 │      │ getAuthLimiter() / getApiLimiter() / ...       │
-│  src/proxy.ts: consumes a point per request           │
+│  hooks/gate.ts: consumes a point per request          │
 └───────────────────────────────────────────────────────┘
 ```
 
-Next.js builds the proxy as a bundle of its own, with its own copy of every module it imports. The limiters therefore live on `globalThis` under `Symbol.for("dbackup.rateLimiters")`, not in the module, so the start, the server action that saves the limits and the proxy share one set of limiters and counters. The proxy never asks the server for its limits over the network.
+The server in front of Next.js holds its own copy of every module it imports. The limiters therefore live on `globalThis` under `Symbol.for("dbackup.rateLimiters")`, not in the module, so the start, the server action that saves the limits and the gate share one set of limiters and counters.
 
 ## Key Files
 
@@ -28,7 +28,7 @@ Next.js builds the proxy as a bundle of its own, with its own copy of every modu
 src/lib/rate-limit/
 ├── index.ts    → Limiters of the process, config constants, getters (applyRateLimitConfig, RATE_LIMIT_DEFAULTS, RATE_LIMIT_KEYS)
 └── server.ts   → Server-only functions: reloadRateLimits(), getRateLimitConfig() (uses Prisma)
-src/proxy.ts                                           → Enforcement: consume limits
+src/server/hooks/gate.ts                               → Enforcement: consume limits
 src/app/actions/settings/rate-limit-settings.ts        → Server action: save the limits
 src/services/system/rate-limit-settings-service.ts     → Writes the keys and reloads the limiters
 src/components/dashboard/settings/rate-limits-part.tsx → The Rate limits part of the Settings page, with the save bar
@@ -52,25 +52,25 @@ src/components/dashboard/settings/rate-limits-part.tsx → The Rate limits part 
 ### Config Flow
 
 1. **Server startup** - `startServer()` calls `reloadRateLimits()` → reads DB → `applyRateLimitConfig()` rebuilds the limiters of the process
-2. **Settings change** - the server action saves the keys and calls `reloadRateLimits()` again, which the proxy counts with from the next request on
-3. **Request** - the proxy reads the limiters through the getters and consumes one point of the client address
+2. **Settings change** - the server action saves the keys and calls `reloadRateLimits()` again, which the gate counts with from the next request on
+3. **Request** - the gate reads the limiters through the getters and consumes one point of the client address
 
 A new `RateLimiterMemory` starts counting from zero, so `applyRateLimitConfig()` keeps a limiter whose points and duration are the ones it already has. Saving one limit leaves the counters of the others alone.
 
-## Proxy Integration
+## Which Limiter Counts
 
-`src/proxy.ts` picks the limiter by the path and method: `auth` for `/api/auth/sign-in*` and the Server Actions of an invitation (`POST /invite`), `api` for other `GET` and `HEAD` requests under `/api/`, `mutation` for any other method there.
+`src/server/hooks/gate.ts` picks the limiter by the path and method: `auth` for `/api/auth/sign-in*` and the Server Actions of an invitation (`POST /invite`), `api` for other `GET` and `HEAD` requests under `/api/`, `mutation` for any other method there.
 
 ### The Address of a Client
 
-Every limiter counts per client address, the key `rateLimitKey(clientAddress(headers))` from `src/lib/core/client-address.ts`, which takes an IPv6 address by its `/64` network. Neither the proxy nor a route can see the socket of a request, so the custom server works the address out and passes it on:
+Every limiter counts per client address, the key `rateLimitKey(clientAddress(headers))` from `src/lib/core/client-address.ts`, which takes an IPv6 address by its `/64` network. `custom-server.ts` works it out from the socket and passes it on, `server/dev.ts` does the same under `pnpm dev`:
 
-1. `custom-server.ts` calls `clientAddressOf()` of `server/client-address.ts` for every request, with the remote address of the socket, `X-Forwarded-For`, `X-Real-IP`, the proxies of `TRUSTED_PROXIES` and the header of `TRUSTED_PROXY_HEADER`.
+1. The step of `server/address-step.ts` calls `clientAddressOf()` of `server/client-address.ts` for every request, with the remote address of the socket, `X-Forwarded-For`, `X-Real-IP`, the proxies of `TRUSTED_PROXIES` and the header of `TRUSTED_PROXY_HEADER`.
 2. Only a peer in a trusted network has a forwarded header read, and only the one `TRUSTED_PROXY_HEADER` names, `X-Forwarded-For` by default. A proxy passes on whatever the client sent in the header it does not write, so the other one never counts. `X-Forwarded-For` is read from the right to the first address that is no trusted proxy. The left end is whatever the client wrote and never counts on its own. `X-Real-IP` counts when it holds one address.
 3. The result goes into the header `x-dbackup-client-address`, replacing a value the client sent.
-4. The proxy, the audit log, the sign-in records and better-auth (`advanced.ipAddress.ipAddressHeaders`) read that header only.
+4. The gate, the audit log, the sign-in records and better-auth (`advanced.ipAddress.ipAddressHeaders`) read that header only.
 
-Only the custom server replaces that header, so the app trusts it only while `DBACKUP_CUSTOM_SERVER` is `1`, which `custom-server.ts` sets before it creates the app. Without it, under `pnpm dev` or a plain `next start`, `clientAddress()` answers `null`, every request shares one bucket, and the proxy drops a header the client sent before the app and better-auth read it. `pnpm start` runs the custom server for that reason, `next start` is not supported. `tests/unit/lint-guards/client-address.test.ts` fails when code under `src/` reads `X-Forwarded-For` or `X-Real-IP` itself.
+Only that step replaces the header, so the app trusts it only while `DBACKUP_CUSTOM_SERVER` is `1`, which the step sets before the app loads. Without it `clientAddress()` answers `null`, every request shares one bucket, and the gate drops a header the client sent before the app and better-auth read it. `next start` and `next dev` run neither the step nor the gate and are not supported, use `pnpm start` and `pnpm dev`. `tests/unit/lint-guards/client-address.test.ts` fails when code under `src/` reads `X-Forwarded-For` or `X-Real-IP` itself.
 
 ## Database Storage
 
@@ -107,6 +107,6 @@ export async function updateRateLimitSettings(data: RateLimitFormData) {
 3. Add a new `RateLimiterMemory` instance in `freshState()`
 4. Add a getter function (e.g., `getNewLimiter()`)
 5. Update `rebuildLimiters()` to include the new limiter
-6. Add the matching `consume()` call in `src/proxy.ts`
+6. Add the matching `consume()` call in `src/server/hooks/gate.ts`
 7. Add form fields in `src/components/settings/rate-limit-settings.tsx`
 8. Add entries in the server action schema and upsert logic

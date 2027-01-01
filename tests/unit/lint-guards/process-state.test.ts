@@ -111,7 +111,7 @@ function isSharedInstance(name: string, variables: Map<string, string>): boolean
 
 describe("state at the top of a module", () => {
     it("is shared by the process or listed with the reason it may be one per copy", () => {
-        const found = ["lib", "services", "app"].flatMap((dir) => sourceFiles(path.join(SRC, dir))).flatMap((file) => {
+        const found = ["lib", "services", "app", "server"].flatMap((dir) => sourceFiles(path.join(SRC, dir))).flatMap((file) => {
             const text = fs.readFileSync(file, "utf8");
             if (/^\s*["']use client["']/m.test(text.slice(0, 400))) return [];
             return stateOf(file, text).map((name) => `${path.relative(SRC, file)} ${name}`);
@@ -121,7 +121,7 @@ describe("state at the top of a module", () => {
     });
 
     it("gives every state a name of its own", () => {
-        const names = ["lib", "services", "app"]
+        const names = ["lib", "services", "app", "server"]
             .flatMap((dir) => sourceFiles(path.join(SRC, dir)))
             .flatMap((file) => [...fs.readFileSync(file, "utf8").matchAll(/processState(?:<[^(]*>)?\("([^"]+)"/g)].map((match) => match[1]));
         expect(names.length).toBeGreaterThan(5);

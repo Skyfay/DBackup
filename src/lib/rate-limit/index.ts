@@ -39,10 +39,10 @@ interface LimiterState {
 }
 
 /**
- * The limiters live on `globalThis`, not in this module. The proxy is built as a bundle of its own
- * with its own copy of this module, while the server action that saves the limits and the start
- * that reads them run in the bundle of the app. One process holds both, so a key of the process
- * gives them the same limiters and the same counters.
+ * The limiters live on `globalThis`, not in this module. The server in front of
+ * Next.js counts with its own copy of this module, while the server action that saves the limits
+ * runs in the bundle of the app. One process holds both, so a key of the process gives them the
+ * same limiters and the same counters.
  */
 const STATE_KEY = Symbol.for("dbackup.rateLimiters");
 
@@ -101,8 +101,8 @@ function rebuildLimiters(config: RateLimitConfig): boolean {
 // ── Public API ─────────────────────────────────────────────────
 
 /**
- * Applies the limits read from the database to the limiters of the process, which the proxy
- * counts with. Called by `reloadRateLimits()` at the start and after the limits are saved.
+ * Applies the limits read from the database to the limiters of the process, which
+ * `src/server/hooks/gate.ts` counts with. Called by `reloadRateLimits()` at the start and after the limits are saved.
  */
 export function applyRateLimitConfig(config: RateLimitConfig): void {
     if (!rebuildLimiters(config)) return;

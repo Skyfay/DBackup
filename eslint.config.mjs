@@ -44,6 +44,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The bundle of scripts/build-server.mjs
+    "server/app.mjs",
     // Docs (VitePress) build artifacts - not our code
     "docs/.vitepress/cache/**",
     "docs/.vitepress/dist/**",

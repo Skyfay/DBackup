@@ -1,6 +1,8 @@
+import type { FastifyInstance } from "fastify";
+
 import { auth } from "@/lib/auth";
 import { withSsoFetchReach } from "@/lib/auth/sso-fetch-reach";
-import { toNextJsHandler } from "better-auth/next-js";
+import { leaveBodyUnread, webRequest } from "../web";
 
 /**
  * The endpoints of better-auth, public on purpose: sign-in, sign-up, sign-out, the second factor,
@@ -11,8 +13,18 @@ import { toNextJsHandler } from "better-auth/next-js";
  * password that breaks the rules (`password-guard.ts`). The `after` hook writes the sign-ins to
  * the audit log.
  */
-const handler = toNextJsHandler(auth);
-
-// The fetches of a sign-in through a provider keep to the reach of its tenant, see `sso-fetch-reach.ts`.
-export const GET = (request: Request) => withSsoFetchReach(request, () => handler.GET(request));
-export const POST = (request: Request) => withSsoFetchReach(request, () => handler.POST(request));
+export function authRoutes(app: FastifyInstance): void {
+    app.register(async (scope) => {
+        // better-auth reads the body itself.
+        leaveBodyUnread(scope);
+        scope.route({
+            method: ["GET", "POST"],
+            url: "/api/auth/*",
+            handler: async (request) => {
+                const sent = webRequest(request);
+                // The fetches of a sign-in through a provider keep to the reach of its tenant, see `sso-fetch-reach.ts`.
+                return withSsoFetchReach(sent, () => auth.handler(sent));
+            },
+        });
+    });
+}

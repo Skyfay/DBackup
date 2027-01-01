@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 const SRC = path.resolve(__dirname, "../../../src");
 const API = path.join(SRC, "app/api");
 const ACTIONS = path.join(SRC, "app/actions");
+const SERVER = path.join(SRC, "server");
 
 /** The calls that decide whether a caller may go on. */
 const GUARD = /\b(checkPermissionWithContext|checkAnyPermissionWithContext|checkPermission|checkPlatformAdmin|hasPermissionWithContext|getUserPermissions|hasPermission|tenantRouteAccess|requireConfigRestorer|assertMayReadFormConfig|seesConnectionType)\s*\(/;
@@ -26,7 +27,6 @@ const OPEN_ROUTES: Record<string, string> = {
     "auth/error/error GET": "redirect of a sign-in error, reads nothing",
     "auth/sso-link-callback GET": "compares the session with the token minted before the redirect",
     "avatar/[userId] GET": "findVisibleAvatar answers only who may see the person (maySeePicture)",
-    "health GET": "Docker health check, public",
     "login-image GET": "the picture of the login page, public",
     "login/provider POST": "the login page, names a provider and never a tenant",
     "settings/database/download POST": "a platform admin with a session only, stricter than any permission",
@@ -40,6 +40,23 @@ const OPEN_ROUTES: Record<string, string> = {
     "user/avatar DELETE": "@no-permission-required, the own picture",
     "user/preferences GET": "@no-permission-required, the own preferences",
 };
+
+/** The routes of src/server that check no permission, each with why, as the file and the address. */
+const OPEN_SERVER_ROUTES: Record<string, string> = {
+    "routes/auth.ts /api/auth/*": "the endpoints of better-auth, guarded by its hooks",
+    "routes/health.ts /api/health": "Docker health check, public",
+    "next-scope.ts ?": "hands the request to Next.js, whose routes are checked above",
+};
+
+/** Every route a source registers with Fastify: its address, or ? for a computed one, and its text up to the next one. */
+function serverRoutesOf(code: string): { url: string; text: string }[] {
+    const starts = [...code.matchAll(/\.(?:get|post|put|patch|delete|head|options|all|route)\s*(?:<[^(]*>)?\(\s*(?=["'`{\w])/g)];
+    return starts.map((start, index) => {
+        const text = code.slice(start.index, starts[index + 1]?.index);
+        const url = /^\.\w+\s*(?:<[^(]*>)?\(\s*["'`]([^"'`]+)["'`]/.exec(text)?.[1] ?? /\burl:\s*["'`]([^"'`]+)["'`]/.exec(text)?.[1] ?? "?";
+        return { url, text };
+    }).filter(({ url, text }) => url.startsWith("/") || /^\.(?:all|route)/.test(text));
+}
 
 /**
  * The reads a handler may make before its check: the type of a connection, which decides which
@@ -129,6 +146,29 @@ describe("the API routes", () => {
                 .map((name) => `${handler.key} reads ${name}`);
         });
         expect(early, "Move the read below the permission check").toEqual([]);
+    });
+});
+
+describe("the routes of src/server", () => {
+    const found = files(SERVER, (name) => name.endsWith(".ts")).flatMap((file) => {
+        const code = fs.readFileSync(file, "utf8");
+        return serverRoutesOf(code).map(({ url, text }) => ({ key: `${path.relative(SERVER, file)} ${url}`, guarded: GUARD.test(text) }));
+    });
+
+    it("check a permission in every handler, or are open on purpose", () => {
+        const unguarded = found.filter((route) => !route.guarded && !(route.key in OPEN_SERVER_ROUTES)).map((route) => route.key);
+        expect(unguarded, "Check a permission first, or add the route to OPEN_SERVER_ROUTES with the reason it is open").toEqual([]);
+        expect(Object.keys(OPEN_SERVER_ROUTES).filter((key) => !found.some((route) => route.key === key && !route.guarded))).toEqual([]);
+    });
+
+    it("are found however they are registered", () => {
+        const routes = serverRoutesOf(`
+            app.get("/api/a", async () => 1);
+            app.post<{ Body: string }>("/api/b", async () => { await checkPermissionWithContext(ctx, X); });
+            app.route({ method: ["GET"], url: "/api/c", handler });
+            headers.get("x-not-a-route");
+        `);
+        expect(routes.map(({ url, text }) => [url, GUARD.test(text)])).toEqual([["/api/a", false], ["/api/b", true], ["/api/c", false]]);
     });
 });
 

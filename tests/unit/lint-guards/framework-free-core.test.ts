@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * `src/lib` and `src/services` stay free of Next.js, so the backup engine and the business rules
+ * `src/lib`, `src/services` and `src/server` stay free of Next.js, so the backup engine and the business rules
  * keep working under another server. Responses are the standard `Response`, revalidation belongs
  * to the Server Action, and the headers of a request come from `requestHeaders()`, the one module
  * that asks the framework for them.
@@ -22,7 +22,7 @@ function sourceFiles(dir: string): string[] {
 
 describe("the core of the app", () => {
     it("never imports Next.js outside the request headers module", () => {
-        const files = [...sourceFiles(path.join(SRC, "lib")), ...sourceFiles(path.join(SRC, "services"))];
+        const files = [...sourceFiles(path.join(SRC, "lib")), ...sourceFiles(path.join(SRC, "services")), ...sourceFiles(path.join(SRC, "server"))];
         const importers = files.filter((file) => {
             if (ALLOWED.has(path.relative(SRC, file))) return false;
             const code = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

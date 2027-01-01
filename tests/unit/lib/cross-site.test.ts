@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { isCrossSiteRequest } from "@/lib/server/cross-site";
 
 const SESSION = "better-auth.session_token=abc.sig";
@@ -45,34 +44,5 @@ describe("a change through an API route signed in by the session cookie", () => 
         expect(isCrossSiteRequest("POST", "/api/auth/sign-in/email", headers(cross))).toBe(false);
         expect(isCrossSiteRequest("POST", "/dashboard/jobs", headers(cross))).toBe(false);
         expect(isCrossSiteRequest("POST", "/api/jobs/j1/run", headers({}))).toBe(false);
-    });
-});
-
-describe("the proxy", () => {
-    beforeEach(() => {
-        // The limiters live on the process, so every test starts with fresh counters and the defaults.
-        delete (globalThis as Record<symbol, unknown>)[Symbol.for("dbackup.rateLimiters")];
-        // The proxy reads its limits in the process and never asks the server over the network.
-        vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("the proxy fetched"); }));
-    });
-
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
-    it("answers a cross-site change with 403 and lets the same request from DBackup through", async () => {
-        const { proxy } = await import("@/proxy");
-        const refused = await proxy(new NextRequest("http://localhost:3000/api/jobs/j1/run", {
-            method: "POST",
-            headers: { cookie: SESSION, "sec-fetch-site": "cross-site", origin: "https://evil.example" },
-        }));
-        expect(refused.status).toBe(403);
-        expect(await refused.json()).toEqual({ success: false, error: "Cross-site request refused" });
-
-        const passed = await proxy(new NextRequest("http://localhost:3000/api/jobs/j1/run", {
-            method: "POST",
-            headers: { cookie: SESSION, "sec-fetch-site": "same-origin", origin: "http://localhost:3000" },
-        }));
-        expect(passed.status).toBe(200);
     });
 });

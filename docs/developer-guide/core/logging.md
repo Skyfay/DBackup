@@ -113,19 +113,19 @@ try {
 
 ---
 
-## Proxy Logging
+## Request Logging
 
-The Next.js proxy automatically logs API requests and security events.
+The server logs API requests and security events.
 
-**Location**: `src/proxy.ts`
+**Location**: `src/server/hooks/gate.ts`
 
 ### API Request Logging
 
-All API requests (except silent paths) are logged with timing information:
+All API requests (except silent paths) are logged once their answer is done, with its status and how long it took:
 
 ```
-INFO  API request {"module":"Proxy","method":"GET","path":"/api/jobs","duration":"12ms","ip":"127.0.0.1"}
-INFO  API request {"module":"Proxy","method":"POST","path":"/api/backup/run","duration":"45ms","ip":"192.168.x.x"}
+INFO  API request {"module":"Server","method":"GET","path":"/api/jobs","status":200,"duration":"12ms","ip":"127.0.0.1"}
+INFO  API request {"module":"Server","method":"POST","path":"/api/backup/run","status":200,"duration":"45ms","ip":"192.168.x.x"}
 ```
 
 **Silent Paths** (not logged to reduce noise):
@@ -137,7 +137,7 @@ INFO  API request {"module":"Proxy","method":"POST","path":"/api/backup/run","du
 When a client exceeds the rate limit, a warning is logged:
 
 ```
-WARN  Rate limit exceeded {"module":"Proxy","ip":"192.168.x.x","path":"/api/jobs","method":"POST","limiter":"mutation"}
+WARN  Rate limit exceeded {"module":"Server","ip":"192.168.x.x","path":"/api/jobs","method":"POST","limiter":"mutation"}
 ```
 
 **Limiter Types:**

@@ -144,6 +144,12 @@ describe("the answer of a route that broke", () => {
         expect(leaking, "Answer a fixed sentence and log the error with wrapError, see serviceRefusal for refusals").toEqual([]);
     });
 
+    it("never carries the message of an error out of src/server", () => {
+        const server = path.resolve(API, "../../server");
+        const leaking = routeFiles(server).filter((file) => LEAK.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(server, file));
+        expect(leaking, "Answer a fixed sentence and log the error with wrapError").toEqual([]);
+    });
+
     it("finds the message of an error however the answer carries it", () => {
         const answer = (body: string) => `try { work(); } catch (error) {\n${body}\n}`;
         expect(leakingAnswers(answer(`return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });`))).toEqual([2]);

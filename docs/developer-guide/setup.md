@@ -111,7 +111,7 @@ The dev server handles migrations automatically. `pnpm dev` runs `prisma migrate
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser. When the port is taken, the dev server uses the next free one and says which. `pnpm dev -p 3001` asks for one by name. The pages, the API and the server in front of them reload by themselves, see [The Server](/developer-guide/core/server).
 
 ::: tip Dev server on another machine
 When the dev server runs on a remote box, set `BETTER_AUTH_URL` to the address you open in the browser, like `http://devbox:3000`. Sign-in accepts it and the dev server allows its host for hot reload. Further addresses go into `TRUSTED_ORIGINS`, separated by commas.

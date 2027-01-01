@@ -1,7 +1,7 @@
 /**
- * What DBackup does once when the server starts, from `instrumentation.ts`. It runs in the system
- * scope, since recovery, the scheduler and the checks at start act for every tenant. A module of
- * its own, so the Edge build of the instrumentation never sees these imports.
+ * What DBackup does once when the server starts, from `start` in `src/server/app.ts`, before it takes
+ * the first request. It runs in the system scope, since recovery, the scheduler and the checks at
+ * start act for every tenant.
  */
 export async function startServer(): Promise<void> {
     // 1. Validate environment variables before anything else

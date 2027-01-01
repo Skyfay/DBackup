@@ -1,0 +1,156 @@
+// @vitest-environment node
+/** How src/server takes requests itself, hands the others to Next.js and limits their bodies. */
+import fs from "node:fs";
+import path from "node:path";
+import Fastify from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
+import { addRequestScope } from "@/server/hooks/request-scope";
+import { NEXT_ROUTES_UNDER_AUTH } from "@/server/next-scope";
+import { requestPath } from "@/server/request-path";
+import { requestHeaders } from "@/lib/server/request-headers";
+import { freshLimiters, startApp, type RunningApp } from "./server-app";
+
+const authHandler = vi.hoisted(() => vi.fn(async (_request: Request) => Response.json({ from: "auth" })));
+vi.mock("@/lib/auth", () => ({ auth: { handler: authHandler } }));
+vi.mock("next/headers", () => ({ headers: async () => { throw new Error("outside a request"); } }));
+
+const MB = 1024 * 1024;
+let app: RunningApp;
+
+beforeEach(async () => {
+    freshLimiters();
+    authHandler.mockReset();
+    authHandler.mockImplementation(async () => Response.json({ from: "auth" }));
+    app = await startApp();
+});
+
+afterEach(async () => {
+    await app.stop();
+});
+
+describe("a request Next.js answers", () => {
+    it("arrives with its address, method and body as sent", async () => {
+        const target = "/api/storage/x%2Fy/files?path=a%20b&x=1;2";
+        const answer = await app.send(target, { method: "PUT", headers: { "content-type": "multipart/form-data; boundary=x" }, body: Buffer.alloc(5 * MB) });
+        expect(JSON.parse(answer.body)).toEqual({ from: "next", size: 5 * MB });
+        expect(app.next[0]).toMatchObject({ method: "PUT", url: target });
+    });
+
+    it("arrives however long its address is, and without a content type", async () => {
+        expect((await app.send(`/dashboard/${"a".repeat(8000)}`, { headers: { cookie: "better-auth.session_token=a" } })).status).toBe(200);
+        expect(JSON.parse((await app.send("/login", { method: "POST", body: "{broken" })).body).size).toBe(7);
+    });
+
+    it("ends with 500 and a fixed sentence when Next.js fails", async () => {
+        const broken = await startApp(async () => { throw new Error("secret path /data"); });
+        const answer = await broken.send("/");
+        await broken.stop();
+        expect(answer).toMatchObject({ status: 500, body: "Internal Server Error" });
+    });
+
+    it("is every route of src/app/api, so no wildcard here takes one by accident", async () => {
+        const root = path.resolve(__dirname, "../../../src/app/api");
+        const routes = (fs.readdirSync(root, { recursive: true }) as string[]).filter((file) => path.basename(file) === "route.ts").map((file) => `/api/${path.dirname(file)}`);
+        expect(routes.length).toBeGreaterThan(100);
+        const limits = (await import("@/lib/rate-limit")).getApiLimiter();
+        for (const route of routes) {
+            await limits.delete("127.0.0.1");
+            const url = route.replace(/\[[^\]]+\]/g, "x");
+            await app.send(url);
+            expect(app.next.at(-1)?.url, `${route} never reaches Next.js`).toBe(url);
+        }
+        // The list names nothing that is gone.
+        expect(NEXT_ROUTES_UNDER_AUTH.filter((route) => !routes.includes(route))).toEqual([]);
+    });
+});
+
+describe("a body", () => {
+    const post = { method: "POST", headers: { "content-type": "application/json" } };
+
+    it("above the limit is cut off while it is read, in a route and in Next.js, with a length and without", async () => {
+        authHandler.mockImplementation(async (request) => Response.json({ size: (await request.arrayBuffer()).byteLength }));
+        const chunks = Array.from({ length: 30 }, () => Buffer.alloc(MB));
+        for (const target of ["/api/auth/sign-up/email", "/api/setup/restore"]) {
+            expect((await app.send(target, { ...post, chunks })).status, target).toBe(413);
+            expect((await app.send(target, { ...post, body: Buffer.alloc(30 * MB) })).status, target).toBe(413);
+        }
+        expect((await app.send("/api/health")).status).toBe(200);
+    });
+
+    it("a route refuses by its length gets the answer of that route", async () => {
+        authHandler.mockImplementation(async () => Response.json({ error: "larger than 10 MB" }, { status: 413 }));
+        const answer = await app.send("/api/auth/sign-up/email", { ...post, body: Buffer.alloc(30 * MB) });
+        expect(answer.body).toContain("larger than 10 MB");
+    });
+
+    it("up to the limit arrives whole", async () => {
+        const answer = await app.send("/api/setup/restore", { ...post, body: Buffer.alloc(MAX_BODY_BYTES) });
+        expect(JSON.parse(answer.body).size).toBe(MAX_BODY_BYTES);
+    });
+});
+
+describe("the routes of better-auth", () => {
+    it("get a standard request, and their answer keeps every cookie", async () => {
+        let body = "";
+        authHandler.mockImplementation(async (request) => {
+            body = await request.text();
+            const headers = new Headers({ location: "/x" });
+            headers.append("set-cookie", "a=1; Expires=Wed, 21 Oct 2037 07:28:00 GMT");
+            headers.append("set-cookie", "b=2; HttpOnly");
+            return new Response(null, { status: 302, headers });
+        });
+        const answer = await app.send("/api/auth/sso/callback/p1?code=1&state=a%2Fb", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", host: "backup.example:3000" }, body: "code=1" });
+        expect(answer.status).toBe(302);
+        expect(answer.headers["set-cookie"]).toEqual(["a=1; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "b=2; HttpOnly"]);
+        expect(answer.headers["x-frame-options"]).toBe("DENY");
+        expect(authHandler.mock.calls[0][0].url).toBe("http://backup.example:3000/api/auth/sso/callback/p1?code=1&state=a%2Fb");
+        expect(body).toBe("code=1");
+    });
+
+    it("answer a failure with a fixed sentence", async () => {
+        authHandler.mockImplementation(async () => { throw new Error("secret path /data"); });
+        const answer = await app.send("/api/auth/get-session");
+        expect(answer.status).toBe(500);
+        expect(answer.body).not.toContain("secret");
+    });
+
+    it("work with a host no address can hold", async () => {
+        expect((await app.send("/api/auth/get-session", { headers: { host: "a b" } })).status).toBe(200);
+        expect(authHandler.mock.calls[0][0].url).toBe("http://localhost/api/auth/get-session");
+    });
+});
+
+describe("the headers of the request", () => {
+    it("answer inside a handler, also after Fastify read a body, and for each request its own", async () => {
+        const fastify = Fastify();
+        addRequestScope(fastify);
+        fastify.post("/who", async () => {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return { who: (await requestHeaders()).get("x-who") };
+        });
+        const answers = await Promise.all(["a", "b", "c"].map((who) => fastify.inject({ method: "POST", url: "/who", headers: { "x-who": who }, payload: { x: 1 } })));
+        expect(answers.map((answer) => answer.json().who)).toEqual(["a", "b", "c"]);
+        await fastify.close();
+    });
+
+    it("throw outside a request, so a task never acts for whoever asked last", async () => {
+        await expect(requestHeaders()).rejects.toThrow();
+    });
+});
+
+describe("the path the checks go by", () => {
+    it.each([
+        ["/api/jobs?x=/api/auth", "/api/jobs"],
+        ["//api//jobs", "/api/jobs"],
+        ["/api\\jobs", "/api/jobs"],
+        ["/%61pi/jobs", "/api/jobs"],
+        ["/a/../api/jobs", "/api/jobs"],
+        ["/a/%2e%2e%2fapi/jobs", "/api/jobs"],
+        ["http://host:1/api/jobs#x", "/api/jobs"],
+        ["/%zz", "/%zz"],
+        ["", "/"],
+    ])("of %s is %s", (sent, expected) => {
+        expect(requestPath(sent)).toBe(expected);
+    });
+});

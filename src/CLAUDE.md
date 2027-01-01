@@ -9,12 +9,21 @@ How the systems work is in the developer guide, [docs/developer-guide/](../docs/
 | Layer | Path | Allowed to contain |
 | :--- | :--- | :--- |
 | Routes | `src/app/**/page.tsx` | Data fetching via services, prop passing. No business logic. |
+| Server | `src/server/**` | The Fastify app in front of Next.js: hooks every request passes, and its own routes with the rules of API routes. |
 | Server Actions | `src/app/actions/**` | Auth check, Zod validation, one service call, revalidate. Nothing else. |
 | API routes | `src/app/api/**` | Auth context, permission check, service call, response shaping. |
 | Services | `src/services/**`, a folder per domain | All business logic. The only layer that owns rules. |
 | Adapters | `src/lib/adapters/**` | Protocol-specific I/O behind a shared interface. |
 
 Services do not perform permission checks, that is the caller's job, and never import from `src/app/`. A page with many parts reads one page model from its service, like `settings-model.ts` or `users-model.ts`.
+
+## The server
+
+Every request passes the hooks of `src/server/hooks/` before a route or Next.js answers it, see [server.md](../docs/developer-guide/core/server.md). There is no `proxy.ts` and no `instrumentation.ts`.
+
+- A check by path uses `requestPath()`, never the raw address, which has many spellings.
+- A route of Fastify wins over one of `src/app/api`. A wildcard that covers routes still there names them, like `NEXT_ROUTES_UNDER_AUTH`.
+- Work at start goes into `startServer()`.
 
 ## Permissions
 
@@ -115,7 +124,7 @@ Every action and route that changes something, runs something, restores or hands
 
 ## State in memory
 
-A build loads a module up to three times (start and API routes, pages, Server Actions), so a Map or a `let` at the top of a module is one per copy.
+A build loads a module up to four times (`src/server`, API routes, pages, Server Actions), so a Map or a `let` at the top of a module is one per copy.
 
 - State that more than one request or run shares goes through `processState` from `src/lib/core/process-state.ts`. A lint guard finds what does not, and its list names what may stay per copy and why.
 - An error class that is caught after a shared promise carries a `kind`, like those in `src/lib/logging/errors.ts`, so `instanceof` holds across the copies.

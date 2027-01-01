@@ -45,7 +45,7 @@ Next.js 16 App Router + TypeScript + Prisma. `@/` maps to `src/`.
 
 ## Method
 
-**Phase 1 - file level.** For each file's named exports, search for import references. Zero importers means a candidate orphan. Entry points (pages, routes, layouts, `instrumentation.ts`, `middleware.ts`) are exempt.
+**Phase 1 - file level.** For each file's named exports, search for import references. Zero importers means a candidate orphan. Entry points (pages, routes, layouts, `src/server/app.ts`) are exempt.
 
 **Phase 2 - export level.** For imported files, check each export individually. Re-exports count as usage only if the re-exporting module is itself imported.
 
@@ -66,7 +66,7 @@ registry.register(NAME)
 ## Not dead code - never flag these
 
 - Next.js conventions: `page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`, `not-found.tsx`
-- `src/middleware.ts` and `src/instrumentation.ts` - auto-loaded
+- `src/server/app.ts` - loaded by `custom-server.ts` and `server/dev-loader.ts`
 - Prisma models and fields consumed by Prisma Client at runtime
 - Side-effect imports such as `import "@/lib/adapters"` that register adapters without a named import
 - `globals.css` and CSS modules

@@ -234,6 +234,9 @@ RUN test -n "$(find /opt/prisma-cli -type f -name 'schema-engine-*' | head -1)" 
 
 # Copy compiled custom HTTPS server (replaces default Next.js server entry point)
 COPY --from=builder --link --chown=1001:1001 /app/custom-server.js ./custom-server.js
+# The server every request reaches first, bundled by scripts/build-server.mjs
+COPY --from=builder --link --chown=1001:1001 /app/server/app.mjs ./server/app.mjs
+COPY --from=builder --link --chown=1001:1001 /app/server/address-step.js ./server/address-step.js
 COPY --from=builder --link --chown=1001:1001 /app/server/client-address.js ./server/client-address.js
 COPY --from=builder --link --chown=1001:1001 /app/server/stop-on-signal.js ./server/stop-on-signal.js
 

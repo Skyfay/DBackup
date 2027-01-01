@@ -31,16 +31,17 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 8. **Commit on the feature branch, never push or merge on your own.** Commit finished work with `git commit` once `pnpm validate` passes, in the style of `git log` (an imperative subject, no prefix). Never add a `Co-Authored-By` trailer or any other AI attribution. Never run `git push` or `git merge` unless the maintainer asks for it in that conversation, never commit on `dev` or `main`, and never force-push without asking first.
 9. **Branches: feature branch, then `dev`, then `main`.** Work happens on a feature branch off `dev`, its pull request goes into `dev`, and a release merges `dev` into `main`. A pull request or a base branch suggested to anyone points at `dev`, never at `main`.
 
-## Architecture (4 layers)
+## Architecture (5 layers)
 
 ```
+src/server/       The Fastify server every request reaches first, hands the rest to Next.js
 src/app/          Route definitions and Server Actions - NO business logic
 src/services/     All business logic, organized by domain          <- core
 src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline
 ```
 
-A Server Action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` imports `@/lib/prisma`, and nothing under `src/lib` or `src/services` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
+A Server Action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` or `src/server` imports `@/lib/prisma`, and nothing under `src/lib`, `src/services` or `src/server` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
 
 ## Tenants
 

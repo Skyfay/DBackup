@@ -15,7 +15,7 @@ import { logger } from "@/lib/logging/logger";
 import { wrapError } from "@/lib/logging/errors";
 import { importConfiguration } from "./import";
 import { resolveStoredBackupKey, UNENCRYPTED_AT_DESTINATION } from "./open-backup";
-import { assertNoDatabaseMaintenance } from "@/lib/server/database-maintenance";
+import { assertNoDatabaseMaintenance, withExecutionStart } from "@/lib/server/database-maintenance";
 import { runAsTenant } from "@/lib/tenant/context";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { randomUUID } from "crypto";
@@ -48,7 +48,7 @@ async function startRestore(
   options?: RestoreOptions
 ): Promise<string> {
   // 1. Create Execution Record
-  const execution = await prisma.execution.create({
+  const execution = await withExecutionStart("systemRestore", () => prisma.execution.create({
     data: {
       type: "System Restore",
       status: "Running",
@@ -60,7 +60,7 @@ async function startRestore(
       }]),
       metadata: JSON.stringify({ file, storageConfigId })
     }
-  });
+  }));
 
   // 2. Start Background Process. Started here, it keeps the scope of the home tenant for all it awaits.
   runRestorePipeline(execution.id, storageConfigId, file, decryptionProfileId, options)

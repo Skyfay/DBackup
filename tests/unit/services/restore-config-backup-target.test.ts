@@ -37,7 +37,6 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 vi.mock("@/services/restore/preflight", () => ({ preflightRestore: (...args: unknown[]) => mocks.preflight(...args) }));
 vi.mock("@/services/restore/pipeline", () => ({ runRestorePipeline: (...args: unknown[]) => mocks.pipeline(...args) }));
-vi.mock("@/lib/server/database-maintenance", () => ({ assertNoDatabaseMaintenance: vi.fn() }));
 
 const { restoreService } = await import("@/services/restore/restore-service");
 

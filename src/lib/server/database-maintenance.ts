@@ -18,6 +18,7 @@ export const DATABASE_BUSY = "DATABASE_BUSY";
 const globalForMaintenance = globalThis as unknown as {
     databaseMaintenanceActive: boolean | undefined;
     databaseMaintenanceWaiting: boolean | undefined;
+    executionStarts: number | undefined;
 };
 
 export function isDatabaseMaintenanceActive(): boolean {
@@ -26,7 +27,7 @@ export function isDatabaseMaintenanceActive(): boolean {
 
 /** Claims the flag. Returns false when another maintenance operation already holds it. */
 export function beginDatabaseMaintenance(): boolean {
-    if (globalForMaintenance.databaseMaintenanceActive) return false;
+    if (globalForMaintenance.databaseMaintenanceActive || globalForMaintenance.executionStarts) return false;
     globalForMaintenance.databaseMaintenanceActive = true;
     return true;
 }
@@ -53,6 +54,28 @@ export function beginRunHold(): boolean {
 
 export function endRunHold(): void {
     globalForMaintenance.databaseMaintenanceWaiting = false;
+}
+
+/** Reserve the short interval between admission and the persisted Running row.
+ * Maintenance cannot begin while a claim is in flight, even when Prisma awaits tenant scope.
+ * The caller releases in finally after the claim settles, not after the whole run.
+ */
+export function beginExecutionStart(): (() => void) | undefined {
+    if (isDatabaseMaintenanceActive()) return undefined;
+    globalForMaintenance.executionStarts = (globalForMaintenance.executionStarts ?? 0) + 1;
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        globalForMaintenance.executionStarts = (globalForMaintenance.executionStarts ?? 1) - 1;
+    };
+}
+
+export async function withExecutionStart<T>(operation: string, start: () => Promise<T>): Promise<T> {
+    assertNoDatabaseMaintenance(operation);
+    const release = beginExecutionStart()!;
+    try { return await start(); }
+    finally { release(); }
 }
 
 /** Throws for a run that would otherwise start in the middle of maintenance. */

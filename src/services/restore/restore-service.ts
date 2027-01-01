@@ -14,7 +14,7 @@ import type { ProviderRun } from "./run-logs";
 import { providerRunData, recordRefusedRestore } from "./refused-restore";
 import { assertCustomerDatabasesConfirmed } from "./customer-databases";
 import { assertDatabaseTarget, normalizeDatabaseMapping } from "./database-mapping";
-import { assertNoDatabaseMaintenance } from "@/lib/server/database-maintenance";
+import { assertNoDatabaseMaintenance, withExecutionStart } from "@/lib/server/database-maintenance";
 import { runAsSystem } from "@/lib/tenant/context";
 import { assertRestoreTargetsAllowed, CUSTOMER_RESTORE_CALLER, type RestoreCaller } from "./restore-targets";
 import { holdSharedRestore } from "./shared-restores-active";
@@ -136,12 +136,13 @@ export class RestoreService {
             // Both runs or none, so the provider never misses a restore on its server.
             executionId = randomUUID();
             providerRun = { id: randomUUID(), provider: provider.name, customer: provider.customer };
-            await prisma.$transaction([
+            const providerEntry = providerRunData(providerRun, input, provider.tenantId, executionId, startedAt);
+            await withExecutionStart("restore", () => prisma.$transaction([
                 prisma.execution.create({ data: { ...run, id: executionId } }),
-                prisma.execution.create({ data: providerRunData(providerRun, input, provider.tenantId, executionId, startedAt) }),
-            ]);
+                prisma.execution.create({ data: providerEntry }),
+            ]));
         } else {
-            executionId = (await prisma.execution.create({ data: run })).id;
+            executionId = (await withExecutionStart("restore", () => prisma.execution.create({ data: run }))).id;
         }
 
         // Run in background (do not await)

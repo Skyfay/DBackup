@@ -6,6 +6,7 @@ import { stepRetention } from "@/lib/runner/steps/05-retention";
 import { stepCleanup, stepFinalize } from "@/lib/runner/steps/04-completion";
 import prisma from "@/lib/prisma";
 import { processQueue } from "@/lib/execution/queue-manager";
+import { beginExecutionStart, isRunHoldActive } from "@/lib/server/database-maintenance";
 import { LogEntry, LogLevel, LogType, PipelineStage, PIPELINE_STAGES, stageProgress } from "@/lib/core/logs";
 import { logger } from "@/lib/logging/logger";
 import { NotFoundError, wrapError } from "@/lib/logging/errors";
@@ -99,10 +100,18 @@ export async function performExecution(executionId: string, jobId: string) {
     // concurrent processQueue() calls can both "see" the same Pending execution
     // before either has updated it. The updateMany condition ensures only one
     // caller proceeds; the other sees count=0 and bails out.
-    const claimed = await prisma.execution.updateMany({
-        where: { id: executionId, status: "Pending" },
-        data: { status: "Running", startedAt: new Date() }
-    });
+    // The queue may already have selected this job when maintenance starts.
+    if (isRunHoldActive()) return;
+    const release = beginExecutionStart();
+    if (!release) return;
+    const claimed = await (async () => {
+        try {
+            return await prisma.execution.updateMany({
+                where: { id: executionId, status: "Pending" },
+                data: { status: "Running", startedAt: new Date() }
+            });
+        } finally { release(); }
+    })();
 
     if (claimed.count === 0) {
         jobLog.warn("Execution already claimed by a concurrent call - skipping duplicate run");

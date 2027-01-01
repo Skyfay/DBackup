@@ -25,6 +25,10 @@ import { LEAVES_NO_ACCOUNT } from "./import-shape";
 import { isStoredEncrypted, openBackupFile, UNENCRYPTED_AT_DESTINATION } from "./open-backup";
 import { holdRestore, peekRestore, takeRestore, type RestoreOwner } from "./pending-restores";
 import { stageDatabaseRestore } from "./restore-staging";
+import { beginDatabaseMaintenance, endDatabaseMaintenance } from "@/lib/server/database-maintenance";
+import { SYSTEM_TASKS } from "@/services/system/system-task-definitions";
+import { logger } from "@/lib/logging/logger";
+const log = logger.child({ module: "ConfigRestore" });
 
 export type { RestoreOwner } from "./pending-restores";
 
@@ -185,23 +189,39 @@ async function checkStored(destinationId: string, file: string, override: KeyOve
 export async function applyCheckedRestore(token: string, owner: RestoreOwner): Promise<AppliedRestore> {
     const held = await peekRestore(token, owner);
     if (!held) throw new ValidationError("The checked backup is gone, it waits 30 minutes. Pick it again.");
-    // The runs of every tenant, which the restart would all stop, also on the sign-up page without a session.
-    if (held.preview.kind === "database" && (await runAsSystem(() => prisma.execution.count({ where: { status: "Running" } }))) > 0) {
-        throw new ValidationError("A backup or restore runs right now, and the restart would stop it. Restore once it has ended.");
+    const database = held.preview.kind === "database";
+    if (database && !beginDatabaseMaintenance()) {
+        throw new ValidationError("Database maintenance or a run is starting. Restore once it has ended.");
     }
-
-    const entry = await takeRestore(token, owner);
-    if (!entry) throw new ValidationError("The checked backup is gone, it waits 30 minutes. Pick it again.");
+    let staged = false;
+    let entry: Awaited<ReturnType<typeof takeRestore>> | undefined;
     try {
+        if (database) {
+            // Hold admission before the all-tenant count, including configuration backups
+            // (which do not have a Running execution row). Keep the hold until restart.
+            const { systemTaskService } = await import("@/services/system/system-task-service");
+            if (systemTaskService.isRunning(SYSTEM_TASKS.CONFIG_BACKUP) ||
+                (await runAsSystem(() => prisma.execution.count({ where: { status: "Running" } }))) > 0) {
+                throw new ValidationError("A backup or restore runs right now, and the restart would stop it. Restore once it has ended.");
+            }
+        }
+        entry = await takeRestore(token, owner);
+        if (!entry) throw new ValidationError("The checked backup is gone, it waits 30 minutes. Pick it again.");
         if (entry.preview.kind === "database") {
             const actor = owner === "setup" ? null : await prisma.user.findUnique({ where: { id: owner.userId }, select: { name: true } });
             await stageDatabaseRestore(entry.file, entry.keys, { actorName: actor?.name ?? null, fileName: entry.fileName });
+            staged = true;
             return { kind: "database", fileName: entry.fileName };
         }
         const { notes } = await importConfiguration(await readJson(entry.file), "OVERWRITE", undefined, { requireAccount: owner === "setup" });
         return { kind: "json", notes, fileName: entry.fileName };
     } finally {
-        await fs.unlink(entry.file).catch(() => undefined);
+        if (entry) await fs.unlink(entry.file).catch(() => undefined);
+        if (database && !staged) {
+            endDatabaseMaintenance();
+            import("@/lib/execution/queue-manager").then(({ processQueue }) => processQueue())
+                .catch((error: unknown) => log.warn("Failed to resume queue after refused restore", { error: String(error) }));
+        }
     }
 }
 

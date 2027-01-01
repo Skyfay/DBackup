@@ -30,7 +30,6 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 vi.mock("@/services/restore/preflight", () => ({ preflightRestore: (...args: unknown[]) => mocks.preflight(...args) }));
 vi.mock("@/services/restore/pipeline", () => ({ runRestorePipeline: (...args: unknown[]) => mocks.pipeline(...args) }));
-vi.mock("@/lib/server/database-maintenance", () => ({ assertNoDatabaseMaintenance: vi.fn() }));
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: "home-nas", profileId: null, credentialIds: [] }) }));
 
 const { restoreService } = await import("@/services/restore/restore-service");

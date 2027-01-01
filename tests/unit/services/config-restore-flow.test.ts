@@ -6,9 +6,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { explicitScope, runAsTenant, type TenantScope } from "@/lib/tenant/context";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { ValidationError } from "@/lib/logging/errors";
+import { beginExecutionStart, endDatabaseMaintenance, isDatabaseMaintenanceActive } from "@/lib/server/database-maintenance";
 
 const mocks = vi.hoisted(() => ({
     running: vi.fn(),
+    configRunning: vi.fn(),
+    resumeQueue: vi.fn().mockResolvedValue(undefined),
     destination: vi.fn(),
     userName: vi.fn(),
     users: vi.fn(),
@@ -41,6 +44,8 @@ vi.mock("@/services/config/copy-inspect", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/services/config/copy-inspect")>()),
     inspectDatabaseCopy: (...args: unknown[]) => mocks.inspect(...args),
 }));
+vi.mock("@/services/system/system-task-service", () => ({ systemTaskService: { isRunning: () => mocks.configRunning() } }));
+vi.mock("@/lib/execution/queue-manager", () => ({ processQueue: () => mocks.resumeQueue() }));
 vi.mock("@/services/config/restore-staging", () => ({ stageDatabaseRestore: (...args: unknown[]) => mocks.stage(...args) }));
 vi.mock("@/services/config/import", () => ({ importConfiguration: (...args: unknown[]) => mocks.importConfig(...args) }));
 
@@ -64,7 +69,9 @@ const upload = (name = "config_backup.db.gz.enc") => ({ backup: new File(["encry
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 beforeEach(() => {
+    endDatabaseMaintenance();
     vi.clearAllMocks();
+    mocks.configRunning.mockReturnValue(false);
     mocks.running.mockResolvedValue(0);
     mocks.userName.mockResolvedValue({ name: "Manu" });
     mocks.inspect.mockResolvedValue({ preview: PREVIEW, keys: null });
@@ -109,6 +116,45 @@ describe("a configuration restore in two steps", () => {
 
         expect(await applyCheckedRestore(token, MANU)).toEqual({ kind: "database", fileName: "config_backup.db.gz.enc" });
         expect(mocks.stage).toHaveBeenCalledWith(expect.any(String), null, { actorName: "Manu", fileName: "config_backup.db.gz.enc" });
+    });
+
+    it("holds admission during the all-tenant count and staging until restart", async () => {
+        mocks.open.mockResolvedValue(opened(sqlite()));
+        const { token } = await checkUploadedBackup(upload(), MANU);
+        mocks.running.mockImplementation(async () => {
+            expect(isDatabaseMaintenanceActive()).toBe(true);
+            expect(beginExecutionStart()).toBeUndefined();
+            return 0;
+        });
+        mocks.stage.mockImplementation(async () => {
+            expect(beginExecutionStart()).toBeUndefined();
+        });
+        await applyCheckedRestore(token, MANU);
+        expect(isDatabaseMaintenanceActive()).toBe(true);
+    });
+
+    it("refuses an in-flight execution claim without consuming the checked copy", async () => {
+        mocks.open.mockResolvedValue(opened(sqlite()));
+        const { token } = await checkUploadedBackup(upload(), MANU);
+        const release = beginExecutionStart()!;
+        try {
+            await expect(applyCheckedRestore(token, MANU)).rejects.toThrow("run is starting");
+            expect(mocks.stage).not.toHaveBeenCalled();
+        } finally { release(); }
+        await expect(applyCheckedRestore(token, MANU)).resolves.toMatchObject({ kind: "database" });
+    });
+
+    it("releases admission after staging fails and refuses a running config backup", async () => {
+        mocks.open.mockResolvedValue(opened(sqlite()));
+        const { token } = await checkUploadedBackup(upload(), MANU);
+        mocks.configRunning.mockReturnValue(true);
+        await expect(applyCheckedRestore(token, MANU)).rejects.toThrow("runs right now");
+        expect(isDatabaseMaintenanceActive()).toBe(false);
+        mocks.configRunning.mockReturnValue(false);
+        mocks.stage.mockRejectedValueOnce(new Error("staging failed"));
+        await expect(applyCheckedRestore(token, MANU)).rejects.toThrow("staging failed");
+        expect(isDatabaseMaintenanceActive()).toBe(false);
+        await vi.waitFor(() => expect(mocks.resumeQueue).toHaveBeenCalled());
     });
 
     it("waits while a backup or restore runs, which the restart would stop, and keeps the checked copy", async () => {

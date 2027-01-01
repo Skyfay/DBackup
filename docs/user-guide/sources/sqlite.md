@@ -173,22 +173,20 @@ Error: sqlite3: command not found
 
 ## Restore
 
-### Local Restore
+Start the restore from **Backups** and pick the SQLite connection it goes into, see [Restore](/user-guide/features/restore).
 
-1. Go to **Backups**
-2. Find your backup file
-3. Click **Restore**
-4. Select target SQLite source
-5. Choose restore mode:
-   - **Overwrite**: Replace entire database
-   - **Clean Slate**: Delete file first, then restore
+- Under its own name the backup goes into the file of the connection. The current state is kept beside it as `<file>.bak-<timestamp>`.
+- Another name becomes a file of that name in the same folder.
 
-### Path Remapping
+`sqlite3` writes the backup into the existing file and takes its locks. An app that has the file open reads the restored data afterwards, and the file keeps its owner and its permissions. Still, stop the app where you can, since it may hold old data in its own memory. DBackup needs write access to the file and to its folder.
 
-You can restore to a different path:
-1. Enable "Remap Path" option
-2. Enter new destination path
-3. The backup will be restored to the new location
+### Another Page Size
+
+```
+The backup has another page size than the database, so no app may have the database open.
+```
+
+**Solution:** Stop the app that uses the database and restore again. SQLite cannot change the page size of a database in WAL mode while it is open. The database stays as it was until then.
 
 ## Best Practices
 

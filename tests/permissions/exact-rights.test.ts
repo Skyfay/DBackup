@@ -133,4 +133,22 @@ describe("the permission matrix", () => {
         }
         expect(problems).toEqual([]);
     }, 300_000);
+
+    // Last, since the database changes from here on. Above, a call ends at its first write, often
+    // one of the platform, and a write into a tenant after it would stay unseen.
+    it("lets a platform admin in All tenants change no tenant, also after a first write", async () => {
+        harness.letWritesThrough();
+        const problems: string[] = [];
+        for (const [key, value] of Object.values(MATRIX).flatMap((area) => Object.entries(area))) {
+            const entry = points.get(key);
+            if (!entry || key in NOT_CALLED) continue;
+            for (const [variant, row] of rowsOf(value)) {
+                const expected = expectationsOf(row, entry.kind).find(({ caller, want }) => caller === "allTenants" && want === "writes nothing");
+                if (!expected) continue;
+                const answer = await harness.call(entry, inputOf(entry, variant), expected.caller, expected.held);
+                problems.push(...problemsOf(entry, row, expected, answer).map((problem) => `${key} ${variant}: ${problem}`));
+            }
+        }
+        expect(problems).toEqual([]);
+    }, 300_000);
 });

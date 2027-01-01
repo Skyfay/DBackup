@@ -28,7 +28,11 @@ export const people: Inputs = {
     "auth/user.ts bulkDeleteUsers": { delete: call(["member"]), permanent: call(["member"], { permanently: true }) },
     "auth/user.ts createUser": call({ name: "Probe", email: "new@acme.example", password: PASSWORD, groupId: "acme-group" }),
     "auth/user.ts deleteUser": { delete: call("member"), permanent: call("member", { permanently: true }) },
-    "auth/user.ts togglePasskeyTwoFactor": { other: call("member", false), own: { args: ({ userId }) => [userId, true] } },
+    "auth/user.ts togglePasskeyTwoFactor": {
+        other: call("member", false),
+        ownOn: { args: ({ userId }) => [userId, true] },
+        ownOffUnused: { args: ({ userId }) => [userId, false], stopsEarly: "the rights are checked before the password, which the two who call do not have in this test" },
+    },
     "auth/user.ts updateUser": {
         other: call("member", { name: "Another name" }),
         ownName: { args: ({ userId }) => [userId, { name: "Another name" }] },

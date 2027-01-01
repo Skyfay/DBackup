@@ -11,5 +11,4 @@ export const ONE_TENANT_GUARD = "stands in the guard reading and changing share,
 export const PLATFORM_ADMIN_ANYWAY = "is asked first, a platform admin always holds it";
 export const WHO_USES = "adds the jobs that use them";
 export const WITH_BACKUPS = "adds their backups";
-export const IN_ALL_TENANTS = "is asked as well in All tenants, where a platform admin always holds it";
 export const CUSTOMER_NAMES = "shows the names of the customers, without it only that there are some";

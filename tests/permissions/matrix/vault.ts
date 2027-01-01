@@ -34,7 +34,10 @@ export const vault: Area = {
     "backup/encryption.ts getPlatformEncryptionProfiles": { platformAdmin: true },
     "backup/encryption.ts importEncryptionProfile": { needs: [VAULT.WRITE] },
     "backup/encryption.ts inspectEncryptionKey": { needs: [VAULT.WRITE] },
-    "backup/encryption.ts recoverEncryptionKeyAction": { needs: [STORAGE.READ, VAULT.WRITE] },
+    "backup/encryption.ts recoverEncryptionKeyAction": {
+        backup: { needs: [STORAGE.READ, VAULT.WRITE] },
+        configBackup: { platformAdmin: true },
+    },
     "backup/encryption.ts revealMasterKey": { needs: [VAULT.WRITE] },
     "backup/encryption.ts updateEncryptionProfile": { needs: [VAULT.WRITE] },
 };

@@ -29,11 +29,11 @@ Pure UI rendering and thin Server Action wrappers do not need dedicated tests.
 `tests/permissions/matrix/` holds one row for every API route and every Server Action, with the rights it needs. Three tests hold the app to it, and a new entry point without a row fails `pnpm validate`:
 
 - `completeness.test.ts` - every entry point has a row, every case an input, and no route or action is written in a form the search would miss.
-- `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants. Every write and every connection is stopped and noted.
+- `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants, there also as someone of a platform group. Every write and every connection is stopped and noted. A last test lets the writes through and checks that All tenants changes no tenant.
 - `code-rights.test.ts` - a right the code names is needed by a row or explained in `also`.
 
 **Adding an entry point:**
-1. Write down who should get in as a row in the file of its area, from what the feature is meant to do and not from the check in the code. `types.ts` describes the kinds of rows. When the rights depend on what is asked, like the kind of a connection, give it one case for each.
+1. Write down who should get in as a row in the file of its area, from what the feature is meant to do and not from the check in the code. `types.ts` describes the kinds of rows. When the rights depend on what is asked, like the kind of a connection, give it one case for each. A call that opens a backup by its path gets a case `configBackup`.
 2. Run `pnpm vitest run tests/permissions`. An input is made from the path of a route, so many need none. When the message says the work does not begin, write one in `inputs/`, with the records of `extras.ts` and of `tests/unit/tenant/tenant-sweep.ts`.
 3. An input that cannot reach the work says why in `stopsEarly`. The test then sees only the checks before that point, so it is the last resort.
 

@@ -1,12 +1,18 @@
-import { PERMISSIONS } from "@/lib/auth/permissions";
+import { PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { PLATFORM_ADMIN_ANYWAY, explain } from "./reasons";
-import type { Area } from "./types";
+import type { Area, RightsRow } from "./types";
 
-const { JOBS, PLATFORM, SETTINGS, TENANT_SETTINGS } = PERMISSIONS;
+const { CREDENTIALS, JOBS, PLATFORM, SETTINGS, SOURCES, TENANT_SETTINGS, USERS, VAULT } = PERMISSIONS;
 
 const SETTINGS_FIRST = explain(PLATFORM_ADMIN_ANYWAY, SETTINGS.WRITE);
 const SIGN_IN_FIRST = explain(PLATFORM_ADMIN_ANYWAY, PLATFORM.SIGN_IN_WRITE);
-const ACCOUNTS = explain("reaches the deleted accounts of other tenants and decides with which email one comes back", PLATFORM.ACCOUNTS_WRITE);
+const ACCOUNTS = explain("decides with which email one comes back", PLATFORM.ACCOUNTS_WRITE);
+
+/** One case for each kind of record in Recently deleted, whose own right is asked too. */
+const ofKinds = (...more: Permission[]) => {
+    const kind = (right: Permission): RightsRow => ({ needs: [...more, right], hides: true });
+    return { job: kind(JOBS.WRITE), key: kind(VAULT.WRITE), credential: kind(CREDENTIALS.DELETE), connection: kind(SOURCES.WRITE) };
+};
 
 export const settings: Area = {
     "GET /api/health": { open: "Docker asks without a sign-in, it says only whether the app runs" },
@@ -55,7 +61,10 @@ export const settings: Area = {
         task: { needs: [SETTINGS.WRITE] },
         configBackup: { platformAdmin: true },
     },
-    "settings/trash.ts purgeDeletedAction": { job: { needs: [TENANT_SETTINGS.WRITE, JOBS.WRITE], hides: true } },
-    "settings/trash.ts restoreDeletedAction": { job: { needs: [TENANT_SETTINGS.WRITE, JOBS.WRITE], hides: true, also: ACCOUNTS } },
-    "settings/trash.ts undoDeleteAction": { job: { needs: [JOBS.WRITE], hides: true, also: ACCOUNTS } },
+    "settings/trash.ts purgeDeletedAction": { ...ofKinds(TENANT_SETTINGS.WRITE), account: { needs: [TENANT_SETTINGS.WRITE, USERS.WRITE], hides: true } },
+    "settings/trash.ts restoreDeletedAction": { ...ofKinds(TENANT_SETTINGS.WRITE), account: { needs: [TENANT_SETTINGS.WRITE, USERS.WRITE], hides: true, also: ACCOUNTS } },
+    "settings/trash.ts undoDeleteAction": {
+        ...ofKinds(),
+        account: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], hides: true, inAllTenants: [PLATFORM.ACCOUNTS_WRITE], writesInAllTenants: "an account belongs to no tenant, so it comes back from everywhere" },
+    },
 };

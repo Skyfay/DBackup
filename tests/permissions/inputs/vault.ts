@@ -1,4 +1,4 @@
-import { BACKUP } from "../extras";
+import { BACKUP, CONFIG_BACKUP } from "../extras";
 import type { Inputs } from "./types";
 
 const KEY_HEX = "ab".repeat(32);
@@ -19,7 +19,10 @@ export const vault: Inputs = {
     "backup/encryption.ts deleteEncryptionProfile": { delete: { args: () => ["free-key"] }, permanent: { args: () => ["free-key", { permanently: true }] } },
     "backup/encryption.ts importEncryptionProfile": { args: () => ["Probe", KEY_HEX] },
     "backup/encryption.ts inspectEncryptionKey": { args: () => [KEY_HEX] },
-    "backup/encryption.ts recoverEncryptionKeyAction": { args: () => ["acme-nas", BACKUP, KEY_HEX] },
+    "backup/encryption.ts recoverEncryptionKeyAction": {
+        backup: { args: () => ["acme-nas", BACKUP, KEY_HEX] },
+        configBackup: { worksIn: "default", args: () => ["home-storage", CONFIG_BACKUP, KEY_HEX] },
+    },
     "backup/encryption.ts revealMasterKey": { args: () => ["acme-key"] },
     "backup/encryption.ts updateEncryptionProfile": { args: () => ["free-key", { name: "Probe" }] },
 };

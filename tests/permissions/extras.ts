@@ -1,12 +1,15 @@
 import { createHash } from "crypto";
 import type { PrismaClient } from "@prisma/client";
 import { encrypt } from "@/lib/crypto";
+import { seedTrash } from "./extras-trash";
 import { tenantNotificationKey } from "@/services/notifications/tenant-notification-settings";
 
 /** An address of the documentation range. Nothing answers there, and no test dials it. */
 export const HOST = "192.0.2.10";
 /** The one file at the destinations of Acme, with the folder of its job. */
 export const BACKUP = "Nightly shop/dump.sql";
+/** A copy of the database of DBackup at the destination of the home tenant. */
+export const CONFIG_BACKUP = "config-backups/config_backup_2026-10-18.db.gz.enc";
 /** The links of the invitations to Acme. */
 export const INVITATION_TOKEN = "acme-invitation-token-of-the-matrix";
 
@@ -54,6 +57,7 @@ export async function seedExtras(base: PrismaClient, folder: string): Promise<vo
     for (const [id, type, adapterId, config] of connections) await base.adapterConfig.create({ data: { tenantId, id, name: `Unused ${id}`, type, adapterId, config: text(config), primaryCredentialId: LOGINS[id] } });
     await base.adapterConfig.create({ data: { tenantId: "default", id: "home-mail", name: "Home mail", type: "notification", adapterId: "email", config: text(CONFIG.notification) } });
     await base.adapterConfig.create({ data: { tenantId: "default", id: "home-storage", name: "Home storage", type: "storage", adapterId: "sftp", config: text(CONFIG.storage), primaryCredentialId: "home-login" } });
+    await base.adapterConfig.create({ data: { tenantId: "default", id: "home-sqlite", name: "Home database", type: "database", adapterId: "sqlite", config: text({ mode: "local", path: `${folder}/shop.db` }) } });
 
     await base.credentialProfile.create({ data: { tenantId, id: "free-credential", name: "Unused login", type: "USERNAME_PASSWORD", data: "{}" } });
     await base.encryptionProfile.create({ data: { tenantId, id: "free-key", name: "Unused key", secretKey: "test" } });
@@ -88,17 +92,17 @@ export async function seedExtras(base: PrismaClient, folder: string): Promise<vo
         await base.tenantInvitation.create({ data: { id, tenantId: tenant, groupId, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: later(), createdById: "root" } });
     }
     await base.platformGroup.create({ data: { id: "free-platform-group", name: "Unused", platformPermissions: "[]", tenantPermissions: "[]", allTenants: false, tenants: { create: { tenantId } } } });
-    await base.tenantGroupTemplate.create({ data: { id: "template", name: "Support", permissions: "[]", tenants: { create: { tenantId } } } });
+    for (const id of ["template", "second-template"]) {
+        await base.tenantGroupTemplate.create({ data: { id, name: `Support ${id}`, permissions: "[]", tenants: { create: { tenantId } } } });
+        await base.group.create({ data: { tenantId, id: `group-of-${id}`, name: `Support ${id}`, permissions: "[]", templateId: id } });
+    }
     for (const id of ["provider", "free-provider"]) await base.ssoProvider.create({ data: { id, providerId: id, type: "oidc", adapterId: "generic", name: id, issuer: "https://login.acme.example", enabled: true, adapterConfig: text(PROVIDER) } });
-    // The two who call sign in with a password too, have a login of the provider, a key and a job they just deleted.
-    const job = await base.job.findUniqueOrThrow({ where: { id: "acme-job" } });
-    const deletedJob = (id: string) => text({ record: { ...job, id, name: `Deleted ${id}` }, destinations: [], sources: [], templates: [], channelIds: [], executionIds: [] });
-    await base.deletedRecord.update({ where: { id: "acme-trash" }, data: { data: deletedJob("acme-gone") } });
+    // The two who call sign in with a password too, have a login of the provider and a key.
     for (const userId of ["probe", "root"]) {
         for (const providerId of ["credential", "provider"]) await base.account.create({ data: { id: `${userId}-${providerId}`, accountId: `${userId}-${providerId}`, providerId, userId, password: providerId === "credential" ? "no hash" : null, createdAt: new Date(), updatedAt: new Date() } });
         await base.apiKey.create({ data: { tenantId, id: `${userId}-key`, name: `Key of ${userId}`, prefix: "dbackup_probe", hashedKey: `${userId}-key`, permissions: "[]", userId } });
-        await base.deletedRecord.create({ data: { tenantId, id: `${userId}-trash`, kind: "job", recordId: `${userId}-job`, name: `Job of ${userId}`, data: deletedJob(`${userId}-job`), permission: "jobs:write", deletedById: userId } });
     }
+    await seedTrash(base);
 
     // The server of Acme gives one database by name and others by a rule.
     const validFrom = new Date("2026-11-01T00:00:00.000Z");

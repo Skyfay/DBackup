@@ -12,9 +12,10 @@ export const sharing: Area = {
     "DELETE /api/adapters/[id]/database-assignments/rules/[ruleId]": { needs: [PLATFORM.SHARING_WRITE] },
     "GET /api/adapters/[id]/share": { needs: [[PLATFORM.SHARING_READ, PLATFORM.SHARING_WRITE]] },
     "PUT /api/adapters/[id]/share": { needs: [PLATFORM.SHARING_WRITE] },
+    // A key with the right passes the check, but the token of the query is made for a session only, so it never gets a file.
     "GET /api/shared/download": { needs: [STORAGE.DOWNLOAD] },
     "tenant/connection-share.ts deleteSharedBackups": { needs: [PLATFORM.SHARING_WRITE] },
-    "tenant/connection-share.ts getConnectionShare": { needs: [PLATFORM.SHARING_READ] },
+    "tenant/connection-share.ts getConnectionShare": { needs: [[PLATFORM.SHARING_READ, PLATFORM.SHARING_WRITE]] },
     "tenant/connection-share.ts previewShareLoss": { needs: [PLATFORM.SHARING_WRITE] },
     "tenant/connection-share.ts saveConnectionShare": { needs: [PLATFORM.SHARING_WRITE] },
     "tenant/connection-share.ts setChannelRecipients": { needs: [NOTIFICATIONS.WRITE] },

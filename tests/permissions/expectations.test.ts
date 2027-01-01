@@ -5,12 +5,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
+import { CONFIG_BACKUP_ADMIN_ONLY } from "@/lib/server/config-backup-guard";
 import { expectationsOf, problemsOf, type Expectation } from "./expectations";
 import { OWN_MARK, type Answer } from "./harness";
 import type { EntryPoint } from "./inventory";
 import type { Row } from "./matrix/types";
 
-const { JOBS, PROFILE, SETTINGS, STORAGE } = PERMISSIONS;
+const { JOBS, PLATFORM, PROFILE, SETTINGS, SOURCES, STORAGE, USERS } = PERMISSIONS;
 const route = { kind: "route", key: "GET /api/probe" } as EntryPoint;
 const action = { kind: "action", key: "probe.ts save" } as EntryPoint;
 const answer = (given: Partial<Answer>): Answer => ({ status: 200, ok: true, text: "{}", refusals: [], writes: [], outside: [], errors: [], ...given });
@@ -44,6 +45,27 @@ describe("who a row is tried with", () => {
         expect(callers({ platformAdmin: true }, "in").map(({ caller }) => caller)).toEqual(["platformAdmin"]);
     });
 
+    it("gives a platform group in All tenants its reads there, and nothing a tenant alone gives", () => {
+        const group = (given: Row) => expectationsOf(given, "route").filter(({ caller }) => caller === "groupAllTenants").map(({ want, held }) => [want, held.includes(JOBS.READ)]);
+        expect(group(row)).toEqual([["refused", false], ["writes nothing", true]]);
+        expect(group({ needs: [JOBS.WRITE] })).toEqual([["refused", true]]);
+        expect(group({ platformAdmin: true })).toEqual([["refused", true]]);
+    });
+
+    it("asks for other rights in All tenants where the row names them", () => {
+        const accounts: Row = { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], inAllTenants: [PLATFORM.ACCOUNTS_WRITE] };
+        const refused = callers(accounts, "refused").filter(({ caller }) => caller === "groupAllTenants");
+        expect(refused.map(({ held }) => [held.includes(USERS.WRITE), held.includes(PLATFORM.ACCOUNTS_WRITE)])).toEqual([[true, false]]);
+        expect(callers(accounts, "in").filter(({ caller }) => caller === "groupAllTenants")).toHaveLength(1);
+    });
+
+    it("lets a refusal come after a read only where the row says so, and only for whoever may ask at all", () => {
+        const needs = [STORAGE.RESTORE, SOURCES.WRITE];
+        expect(expectationsOf({ needs }, "route").some(({ mayReachOut }) => mayReachOut)).toBe(false);
+        const late = callers({ needs, readsFirst: "the backup names its databases" }, "refused").filter(({ caller }) => caller === "session");
+        expect(late.map(({ held, mayReachOut }) => [held.includes(STORAGE.RESTORE), mayReachOut])).toEqual([[false, false], [false, false], [true, true]]);
+    });
+
     it("tries a row about the own profile without the rights a platform group brings along", () => {
         const [without] = callers({ needs: [PROFILE.UPDATE_NAME] }, "refused").filter(({ held }) => held.length > 0);
         expect(without.held).not.toContain(SETTINGS.READ);
@@ -67,6 +89,9 @@ describe("what an answer is taken for", () => {
         expect(problemsOf(route, row, wants("refused"), answer({ ...refused, writes: ["Job.delete"] }))).toHaveLength(1);
         expect(problemsOf(route, row, wants("refused"), answer({ ...refused, outside: ["connect"] }))).toHaveLength(1);
         expect(problemsOf(route, row, wants("refused"), answer({ ...refused, text: OWN_MARK }))).toHaveLength(1);
+        const late = { ...wants("refused"), mayReachOut: true };
+        expect(problemsOf(route, row, late, answer({ ...refused, outside: ["connect"] }))).toEqual([]);
+        expect(problemsOf(route, row, late, answer({ ...refused, writes: ["Job.delete"] }))).toHaveLength(1);
     });
 
     it("takes no other failure for a refusal", () => {
@@ -79,6 +104,12 @@ describe("what an answer is taken for", () => {
         const gone = answer({ status: 404, ok: false });
         expect(problemsOf(route, row, wants("refused"), gone)).toHaveLength(1);
         expect(problemsOf(route, { ...row, hides: true }, wants("refused"), gone)).toEqual([]);
+    });
+
+    it("takes a refusal of every record of a bulk route for one, and no other failure of it", () => {
+        const bulk = (error: string) => answer({ ok: false, text: JSON.stringify({ success: true, data: { deleted: [], failed: [{ path: "a", error }] } }) });
+        expect(problemsOf(route, row, wants("refused"), bulk(CONFIG_BACKUP_ADMIN_ONLY))).toEqual([]);
+        expect(problemsOf(route, row, wants("refused"), bulk("The file is locked."))).toHaveLength(1);
     });
 
     it("does not count a check whose result nobody looked at", () => {

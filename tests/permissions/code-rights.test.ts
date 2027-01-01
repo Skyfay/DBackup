@@ -16,7 +16,7 @@ const points = new Map(entryPoints(sources).map((entry) => [entry.key, entry]));
 /** What the rows of an entry point leave out of the rights its code names, or explain without need. */
 function differences(key: string, value: Row | Variants, rights: readonly string[]): string[] {
     const rows = rowsOf(value).map(([, row]) => row);
-    const needed = new Set<string>(rows.flatMap((row) => ("needs" in row ? row.needs.flat() : [])));
+    const needed = new Set<string>(rows.flatMap((row) => ("needs" in row ? [...row.needs, ...(row.inAllTenants ?? [])].flat() : [])));
     const explained = new Set(rows.flatMap((row) => Object.keys(row.also ?? {})));
     return [
         ...rights.filter((right) => !needed.has(right) && !explained.has(right)).map((right) => `${key}: the code names ${right}, say in also what it decides, or add a case that needs it`),

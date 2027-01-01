@@ -48,12 +48,15 @@ export interface Answer extends Trace {
 }
 
 /**
- * Who calls. The rights count for the first three only: the other two hold what their role gives.
+ * Who calls. The rights count for the first four: a platform admin holds what the role gives, in
+ * a tenant and in All tenants.
  */
-export type Caller = "session" | "apiKey" | "homeApiKey" | "platformAdmin" | "allTenants" | "nobody";
+export type Caller = "session" | "apiKey" | "homeApiKey" | "groupAllTenants" | "platformAdmin" | "allTenants" | "nobody";
 
 export interface Harness {
     call(entry: EntryPoint, input: Input, caller: Caller, held: readonly string[]): Promise<Answer>;
+    /** From here on every write is noted and takes place, so the work goes on after the first one. */
+    letWritesThrough(): void;
     close(): Promise<void>;
 }
 
@@ -64,7 +67,7 @@ const ROOT = "root";
 const ofPlatform = (held: readonly string[]) => held.filter((permission) => PLATFORM_PERMISSIONS.has(permission) || isPlatformOnly(permission));
 
 /** What a read fills on its way, and the log that says who read it. */
-const OF_A_READ = new Set(["StorageListCache", "DatabaseListCache", "HealthCheckLog", "DbVersionHistory", "AuditLog"]);
+const OF_A_READ = new Set(["StorageListCache", "DatabaseListCache", "HealthCheckLog", "DbVersionHistory", "StorageSnapshot", "AuditLog"]);
 /** Writes a platform admin in All tenants never makes: rows of one tenant. */
 export const isTenantWrite = (write: string) => {
     const model = write.split(".")[0];
@@ -193,12 +196,14 @@ export async function openHarness(app: ProbeApp): Promise<Harness> {
     const keys = { apiKey: await makeKey("acme"), homeApiKey: await makeKey(HOME_TENANT_ID) };
     await seedExtras(base, path.join(folder, "folder"));
 
+    let stopsWrites = true;
     app.client = (app.client as typeof base).$extends({
         query: {
             async $allOperations({ model, operation, args, query }) {
                 if (!WRITES.test(operation)) return query(args);
                 if (isBookkeeping(model, args)) return null;
                 traces.getStore()?.writes.push(`${model ?? "raw"}.${operation}`);
+                if (!stopsWrites) return query(args);
                 throw new Error(`write stopped: ${model ?? "raw"}.${operation}`);
             },
         },
@@ -206,24 +211,29 @@ export async function openHarness(app: ProbeApp): Promise<Harness> {
     const openNetwork = closeNetwork(app);
 
     let stored = "";
-    /** Gives the probe exactly these rights, in the group of the tenant and in the platform group. */
-    const give = async (held: readonly string[]) => {
+    /**
+     * Gives the probe exactly these rights, in the group of the tenant and in the platform group.
+     * For All tenants the platform group gives the rights in the tenants too.
+     */
+    const give = async (held: readonly string[], inAllTenants: boolean) => {
         const permissions = JSON.stringify(held);
-        if (permissions === stored) return;
+        const given = `${inAllTenants} ${permissions}`;
+        if (given === stored) return;
         const platform = ofPlatform(held);
         await base.group.updateMany({ where: { id: { in: ["probe-acme", "probe-home"] } }, data: { permissions } });
-        await base.platformGroup.update({ where: { id: PROBE }, data: { platformPermissions: JSON.stringify(platform) } });
-        await base.user.update({ where: { id: PROBE }, data: { platformGroupId: platform.length > 0 ? PROBE : null } });
+        await base.platformGroup.update({ where: { id: PROBE }, data: { platformPermissions: JSON.stringify(platform), tenantPermissions: inAllTenants ? JSON.stringify(held.filter((permission) => !platform.includes(permission))) : "[]" } });
+        await base.user.update({ where: { id: PROBE }, data: { platformGroupId: inAllTenants || platform.length > 0 ? PROBE : null } });
         await base.apiKey.updateMany({ where: { id: { in: [keys.apiKey.id, keys.homeApiKey.id] } }, data: { permissions } });
-        stored = permissions;
+        stored = given;
     };
 
     return {
         async call(entry, input, caller, held) {
-            await give(held);
-            const userId = caller === "session" ? PROBE : ROOT;
-            const signedIn = caller === "session" || caller === "platformAdmin" || caller === "allTenants";
-            const activeTenantId = caller === "allTenants" ? ALL_TENANTS : input.worksIn ?? "acme";
+            const inAllTenants = caller === "allTenants" || caller === "groupAllTenants";
+            await give(held, caller === "groupAllTenants");
+            const userId = caller === "session" || caller === "groupAllTenants" ? PROBE : ROOT;
+            const signedIn = caller === "session" || caller === "platformAdmin" || inAllTenants;
+            const activeTenantId = inAllTenants ? ALL_TENANTS : input.worksIn ?? "acme";
             app.headers = new Headers({
                 "user-agent": "permissions",
                 ...(signedIn ? { cookie: `better-auth.session_token=${userId}` } : {}),
@@ -242,6 +252,7 @@ export async function openHarness(app: ProbeApp): Promise<Harness> {
             trace.outside.push(...app.fetched.slice(fetched), ...app.spawned.slice(spawned));
             return { ...answer, ...trace };
         },
+        letWritesThrough() { stopsWrites = false; },
         async close() {
             openNetwork();
             await db.close();

@@ -1,5 +1,4 @@
 import { PERMISSIONS } from "@/lib/auth/permissions";
-import { IN_ALL_TENANTS, explain } from "./reasons";
 import type { Area } from "./types";
 
 const { API_KEYS, AUDIT, GROUPS, PLATFORM, PROFILE, TENANT_SETTINGS, USERS } = PERMISSIONS;
@@ -13,10 +12,10 @@ export const people: Area = {
     "GET /api/audit/[id]": { needs: [AUDIT.READ] },
     "GET /api/audit/export": { needs: [AUDIT.READ] },
     "GET /api/audit/timeline": { needs: [AUDIT.READ] },
-    "GET /api/groups": { needs: [GROUPS.READ], also: { [USERS.READ]: "adds the people of each group" } },
-    "GET /api/groups/[id]": { needs: [GROUPS.READ], also: explain(IN_ALL_TENANTS, PLATFORM.ACCOUNTS_READ) },
-    "GET /api/users": { needs: [USERS.READ], also: explain(IN_ALL_TENANTS, PLATFORM.ACCOUNTS_READ) },
-    "GET /api/users/[id]": { needs: [USERS.READ], also: explain(IN_ALL_TENANTS, PLATFORM.ACCOUNTS_READ) },
+    "GET /api/groups": { needs: [GROUPS.READ], inAllTenants: [GROUPS.READ, PLATFORM.ACCOUNTS_READ], also: { [USERS.READ]: "adds the people of each group" } },
+    "GET /api/groups/[id]": { needs: [GROUPS.READ], inAllTenants: [GROUPS.READ, PLATFORM.ACCOUNTS_READ] },
+    "GET /api/users": { needs: [USERS.READ], inAllTenants: [USERS.READ, PLATFORM.ACCOUNTS_READ] },
+    "GET /api/users/[id]": { needs: [[USERS.READ, PLATFORM.ACCOUNTS_READ]], inAllTenants: [PLATFORM.ACCOUNTS_READ] },
     "GET /api/users/platform-people": { needs: [USERS.READ] },
     "auth/api-key.ts bulkDeleteApiKeys": { needs: [API_KEYS.WRITE] },
     "auth/api-key.ts bulkToggleApiKeys": { needs: [API_KEYS.WRITE] },
@@ -38,17 +37,18 @@ export const people: Area = {
     "auth/user-security.ts revokeUserSessions": { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]] },
     "auth/user-security.ts setUserPassword": { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]] },
     "auth/user.ts bulkDeleteUsers": {
-        delete: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], writesInAllTenants: ACCOUNTS },
-        permanent: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE], TENANT_SETTINGS.WRITE], writesInAllTenants: ACCOUNTS },
+        delete: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], hides: true, inAllTenants: [PLATFORM.ACCOUNTS_WRITE], writesInAllTenants: ACCOUNTS },
+        permanent: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE], TENANT_SETTINGS.WRITE], hides: true, inAllTenants: [PLATFORM.ACCOUNTS_WRITE, TENANT_SETTINGS.WRITE], writesInAllTenants: ACCOUNTS },
     },
     "auth/user.ts createUser": { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]] },
     "auth/user.ts deleteUser": {
-        delete: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], writesInAllTenants: ACCOUNTS },
-        permanent: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE], TENANT_SETTINGS.WRITE], writesInAllTenants: ACCOUNTS },
+        delete: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]], hides: true, inAllTenants: [PLATFORM.ACCOUNTS_WRITE], writesInAllTenants: ACCOUNTS },
+        permanent: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE], TENANT_SETTINGS.WRITE], hides: true, inAllTenants: [PLATFORM.ACCOUNTS_WRITE, TENANT_SETTINGS.WRITE], writesInAllTenants: ACCOUNTS },
     },
     "auth/user.ts togglePasskeyTwoFactor": {
         other: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]] },
-        own: { needs: [PROFILE.MANAGE_PASSKEYS, PROFILE.MANAGE_2FA] },
+        ownOn: { needs: [PROFILE.MANAGE_PASSKEYS, PROFILE.MANAGE_2FA] },
+        ownOffUnused: { needs: [PROFILE.MANAGE_PASSKEYS] },
     },
     "auth/user.ts updateUser": {
         other: { needs: [[USERS.WRITE, PLATFORM.ACCOUNTS_WRITE]] },

@@ -1,13 +1,17 @@
 import { SYSTEM_TASKS } from "@/services/system/system-task-definitions";
 import { PROVIDER } from "../extras";
+import { TRASH } from "../extras-trash";
 import { databaseToken } from "./tokens";
-import type { Inputs } from "./types";
+import type { ActionInput, Inputs, Who } from "./types";
 
 const call = (...args: unknown[]) => ({ args: () => args });
 const TASK = SYSTEM_TASKS.OPTIMIZE_DATABASE;
 const CONFIG_BACKUP = SYSTEM_TASKS.CONFIG_BACKUP;
 
 const provider = { name: "Company", clientId: "client", adapterConfig: PROVIDER };
+
+/** An input for each kind of record in Recently deleted. */
+const ofTrash = (args: (name: string, who: Who) => unknown[]) => Object.fromEntries(Object.keys(TRASH).map((name): [string, ActionInput] => [name, { args: (who) => args(name, who) }]));
 
 /** A file that is no configuration backup, which the route finds out only by reading it. */
 function backupForm(): FormData {
@@ -59,7 +63,7 @@ export const settings: Inputs = {
     "settings/settings.ts saveSignInSettingsAction": call({ sessionDuration: 604800, passkeyLogin: true, loginLook: "logos" }),
     "settings/system-tasks.ts runSystemTaskAction": { task: call(TASK), configBackup: call(CONFIG_BACKUP) },
     "settings/system-tasks.ts saveSystemTaskAction": { task: call(TASK, { enabled: true }), configBackup: call(CONFIG_BACKUP, { enabled: false }) },
-    "settings/trash.ts purgeDeletedAction": { job: call(["acme-trash"]) },
-    "settings/trash.ts restoreDeletedAction": { job: call(["acme-trash"]) },
-    "settings/trash.ts undoDeleteAction": { job: { args: ({ userId }) => ["job", [`${userId}-job`]] } },
+    "settings/trash.ts purgeDeletedAction": ofTrash((name) => [[`acme-trash-${name}`]]),
+    "settings/trash.ts restoreDeletedAction": ofTrash((name) => [[`acme-trash-${name}`]]),
+    "settings/trash.ts undoDeleteAction": ofTrash((name, { userId }) => [TRASH[name].kind, [`${userId}-gone-${name}`]]),
 };

@@ -15,12 +15,20 @@ interface Notes {
      * they only read, and are refused where a row needs a right All tenants does not give.
      */
     writesInAllTenants?: string;
+    /**
+     * Someone with the first right of the row, or with every right where only a platform admin gets
+     * in, is refused only after a read of a server, with why it cannot come before. Everywhere else
+     * a refusal reaches nothing outside.
+     */
+    readsFirst?: string;
 }
 
 /** An entry point that asks for rights. */
 export interface RightsRow extends Notes {
     /** Every one of them is needed. A list inside means any one of its rights. */
     needs: readonly Need[];
+    /** What it needs in All tenants instead, when a platform group gives other rights there than in a tenant. */
+    inAllTenants?: readonly Need[];
     /** Answers 404 instead of 403 to whoever may not see the record, so nobody finds out which ids exist. */
     hides?: true;
     /**
@@ -50,6 +58,8 @@ export interface OpenRow extends Notes {
 /** An entry point that refuses everyone in this case, a platform admin too, with why. */
 export interface ClosedRow extends Notes {
     closed: string;
+    /** Like in `RightsRow`. */
+    hides?: true;
 }
 
 export type Row = RightsRow | PlatformAdminRow | SelfRow | OpenRow | ClosedRow;

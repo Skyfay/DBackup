@@ -491,8 +491,8 @@ export class StorageService {
             return {
                 ...file,
                 jobName: job.name,
-                sourceName: job.source.name,
-                sourceType: job.source.type,
+                sourceName: job.source?.name ?? 'Unknown',
+                sourceType: job.source?.type ?? 'unknown',
                 dbInfo,
                 isEncrypted,
                 encryptionProfileId,

@@ -89,7 +89,7 @@ The address, the right, the query and the body with their choices, limits and re
 - The tests of the permissions and of the tenants hold every answer they get against its schema. A field the schema does not name fails them, so a new field is described before it leaves DBackup.
 - A field only the pages send is `false`, which keeps it out of the reference.
 - A route only the pages call gets no text but a line in the list of `tests/unit/server/api-reference.test.ts`.
-- Nothing the server runs imports the folder, so the texts are not in the image.
+- Nothing the server runs imports the folder, so the texts are not in its bundle.
 - `public/openapi.yaml`, which an instance shows, is a copy `pnpm dev` and `pnpm build` make. It is not in the repository.
 
 ## Pages

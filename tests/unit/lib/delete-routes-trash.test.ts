@@ -40,10 +40,11 @@ vi.mock("@/services/auth/credential-service", () => ({ deleteCredentialProfiles:
 
 const { credentialRoutes } = await import("@/server/routes/credentials");
 const { jobRoutes } = await import("@/server/routes/jobs");
+const { connectionRoutes } = await import("@/server/routes/connections");
 const { routeHandler } = await import("../server/serve-routes");
 const deleteJobRoute = routeHandler(jobRoutes, "DELETE", "/api/jobs/:id");
 const bulkJobsRoute = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
-const { DELETE: deleteAdapterRoute } = await import("@/app/api/adapters/[id]/route");
+const deleteAdapterRoute = routeHandler(connectionRoutes, "DELETE", "/api/adapters/:id");
 const bulkCredentialsRoute = routeHandler(credentialRoutes, "POST", "/api/credentials/bulk");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });

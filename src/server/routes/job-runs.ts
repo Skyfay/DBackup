@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
-import { NotFoundError } from "@/lib/logging/errors";
 import type { TriggerInfo } from "@/lib/runner";
 import { auditService } from "@/services/audit-service";
 import { apiKeyService } from "@/services/auth/api-key-service";
@@ -15,7 +14,7 @@ import { JOB_FILTER_VALUES, JOB_SORTS } from "@/services/jobs/job-page-types";
 import { getJobTimeline } from "@/services/jobs/job-timeline-service";
 import { getScheduleLoad } from "@/services/jobs/schedule-load-service";
 import { userService } from "@/services/user/user-service";
-import { apiRoute, readBody, refuse } from "../api-route";
+import { apiRoute, readBody } from "../api-route";
 
 const ListQuery = z.object({
     page: z.coerce.number().int().min(1).default(1),
@@ -39,6 +38,8 @@ export function jobRunRoutes(app: FastifyInstance): void {
         // Locking the backup this run makes is part of running the job, as CI keys with only
         // jobs:execute have done since the lock came. It takes no backup away from anyone.
         requires: PERMISSIONS.JOBS.EXECUTE,
+        // A job of another tenant is answered like one that does not exist.
+        gone: "Job not found",
         failure: "The job could not be started. The log of DBackup has the details.",
         handler: async ({ ctx, params: { id }, request }) => {
             // A body is optional, and one that is no JSON counts as none, like a form an old script sends.
@@ -50,15 +51,7 @@ export function jobRunRoutes(app: FastifyInstance): void {
                 ? { type: "Api", label: (await apiKeyService.getById(ctx.apiKeyId)).name }
                 : { type: "Manual", label: (await userService.nameOf(ctx.userId)) ?? "Unknown" };
 
-            let result: Awaited<ReturnType<typeof backupService.executeJob>>;
-            try {
-                result = await backupService.executeJob(id, trigger, { lock });
-            } catch (error: unknown) {
-                // A job of another tenant is answered like one that does not exist.
-                if (error instanceof NotFoundError) return refuse(404, "Job not found");
-                throw error;
-            }
-
+            const result = await backupService.executeJob(id, trigger, { lock });
             if (result.success) {
                 const name = await jobAuditName(id);
                 await auditService.logFor(ctx, AUDIT_ACTIONS.EXECUTE, AUDIT_RESOURCES.JOB, {

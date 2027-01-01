@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * `GET /api/adapters` asks for the servers of other tenants whose databases the tenant holds only for
  * `shared=true` on the list of databases, which only the Connections page sends, and only in an open
@@ -26,7 +27,9 @@ vi.mock("@/services/adapters/adapter-create", () => ({ createAdapter: vi.fn() })
 vi.mock("@/services/adapters/adapter-list", () => ({ listAdapters: mocks.list }));
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reachOf: mocks.reachOf } }));
 
-const { GET } = await import("@/app/api/adapters/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
 
 const get = (query: string) => GET(new NextRequest(`http://localhost/api/adapters?${query}`));
 const sharedOption = () => mocks.list.mock.calls[0][1].sharedServers;

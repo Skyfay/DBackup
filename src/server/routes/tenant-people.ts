@@ -3,11 +3,10 @@ import { z } from "zod";
 
 import type { AuthContext } from "@/lib/auth/access-control";
 import { tenantRouteAccess, type TenantRouteAccess } from "@/lib/auth/tenant-route-access";
-import { NotFoundError } from "@/lib/logging/errors";
 import { createInvitationAs, INVITATION_GONE, invitationsOf, InviteSchema, revokeInvitationAs } from "@/services/tenant/invitation-admin";
 import { actorIn, membersFor, setMemberAs, setOwnTenantMemberAs, tenantCallerOf } from "@/services/tenant/member-admin";
 import { membershipService } from "@/services/tenant/membership-service";
-import { apiRoute, firstIssue, readBody, refuse } from "../api-route";
+import { apiCaller, apiRoute, firstIssue, readBody, refuse } from "../api-route";
 
 /** `tenantRouteAccess` decides, since two rights lead here: managing the tenants, or the users of this one. */
 const BY_TENANT = "tenantRouteAccess checks the right on the platform or in the tenant itself";
@@ -29,7 +28,7 @@ const setGroup = (access: Granted, ctx: AuthContext, tenantId: string, userId: s
 
 /** Who acts on an invitation and what they may there: on the platform as its owner may in the tenant, in the tenant itself as the session or the key. */
 const inviterOf = async (access: Granted, ctx: AuthContext, tenantId: string) => ({
-    by: { id: ctx.userId, apiKeyId: ctx.authMethod === "apikey" ? ctx.apiKeyId ?? null : null },
+    by: apiCaller(ctx),
     caps: access.kind === "platform" ? await actorIn(access.actor, tenantId) : ctx,
 });
 
@@ -153,18 +152,14 @@ export function tenantPeopleRoutes(app: FastifyInstance): void {
         method: "DELETE",
         url: "/api/tenants/:id/invitations/:invitationId",
         signedIn: BY_TENANT,
+        gone: INVITATION_GONE,
         failure: "The invitation could not be revoked",
         handler: async ({ ctx, params: { id, invitationId } }) => {
-            try {
-                const access = await tenantRouteAccess(ctx, id, true);
-                if (access.kind === "refused") return refuse(access.status, access.error);
-                const { by, caps } = await inviterOf(access, ctx, id);
-                await revokeInvitationAs(by, caps, id, invitationId);
-                return Response.json({ success: true });
-            } catch (error: unknown) {
-                if (error instanceof NotFoundError) return refuse(404, INVITATION_GONE);
-                throw error;
-            }
+            const access = await tenantRouteAccess(ctx, id, true);
+            if (access.kind === "refused") return refuse(access.status, access.error);
+            const { by, caps } = await inviterOf(access, ctx, id);
+            await revokeInvitationAs(by, caps, id, invitationId);
+            return Response.json({ success: true });
         },
     });
 }

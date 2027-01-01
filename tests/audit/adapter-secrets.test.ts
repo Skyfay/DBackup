@@ -9,63 +9,41 @@ import path from 'path';
  *
  * Rule: if a route assigns an identifier from `decryptConfig(...)` or
  * `resolveAdapterConfig(...)`, that identifier must never be passed (directly or
- * via spread) to `NextResponse.json(...)`. Routes may still use the decrypted
+ * via spread) to `Response.json(...)`. Routes may still use the decrypted
  * config server-side to derive non-secret data (db list, OAuth flow, redirects).
  */
+const ROUTES_DIR = path.join(process.cwd(), 'src/server/routes');
+
+/** The names a file assigns from a decrypted config and then answers with. */
+function leakedConfigs(content: string): string[] {
+    const assigned = /(?:const|let|var)\s+(\w+)\s*=\s*[^;\n]*?(?:decryptConfig|resolveAdapterConfig)\s*\(/g;
+    return [...content.matchAll(assigned)].map((match) => match[1]).filter((name) =>
+        new RegExp(`Response\\.json\\(\\s*(?:\\{[^}]*(?:\\.\\.\\.|[:,{]\\s*)${name}\\b|${name}\\b)`).test(content));
+}
+
 describe('Security Audit: adapter secret disclosure', () => {
-    const API_DIR = path.join(process.cwd(), 'src/app/api');
-
-    function collectRouteFiles(dir: string): string[] {
-        const out: string[] = [];
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) out.push(...collectRouteFiles(full));
-            else if (entry.isFile() && entry.name === 'route.ts') out.push(full);
-        }
-        return out;
-    }
-
-    const routeFiles = collectRouteFiles(API_DIR);
+    const routeFiles = fs.readdirSync(ROUTES_DIR, { recursive: true, encoding: 'utf-8' }).filter((file) => file.endsWith('.ts'));
 
     it('finds API route files to scan', () => {
-        expect(routeFiles.length).toBeGreaterThan(0);
+        expect(routeFiles.length).toBeGreaterThan(20);
     });
 
-    routeFiles.forEach((file) => {
-        const rel = path.relative(process.cwd(), file);
-        const content = fs.readFileSync(file, 'utf-8');
+    it.each(routeFiles)('%s does not serialise a decrypted config to the client', (file) => {
+        // Return derived non-secret data or use toAdapterListItem or redactSecrets instead.
+        expect(leakedConfigs(fs.readFileSync(path.join(ROUTES_DIR, file), 'utf-8'))).toEqual([]);
+    });
 
-        const usesDecrypt = /decryptConfig\s*\(|resolveAdapterConfig\s*\(/.test(content);
-        if (!usesDecrypt) return;
-
-        it(`${rel} does not serialise a decrypted config to the client`, () => {
-            // Identifiers assigned from a decrypt/resolve call.
-            const decryptedIdents = new Set<string>();
-            const assignRe =
-                /(?:const|let|var)\s+([A-Za-z0-9_]+)\s*=\s*(?:await\s+)?(?:[A-Za-z0-9_.]*\s*=\s*)?(?:.*?)(?:decryptConfig|resolveAdapterConfig)\s*\(/g;
-            let m: RegExpExecArray | null;
-            while ((m = assignRe.exec(content)) !== null) {
-                decryptedIdents.add(m[1]);
-            }
-
-            for (const ident of decryptedIdents) {
-                const escaped = ident.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                // NextResponse.json(ident) or NextResponse.json({ ...ident }) or NextResponse.json({ config: ident })
-                const leakRe = new RegExp(
-                    `NextResponse\\.json\\(\\s*(?:\\{[^}]*(?:\\.\\.\\.|:\\s*)${escaped}\\b|${escaped}\\b)`
-                );
-                expect(
-                    leakRe.test(content),
-                    `${rel} appears to pass decrypted config "${ident}" into NextResponse.json. ` +
-                        `Return derived non-secret data or use toAdapterListItem/redactSecrets instead.`
-                ).toBe(false);
-            }
-        });
+    it.each([
+        'Response.json(config)',
+        'Response.json({ success: true, data: config })',
+        'Response.json({ success: true, config })',
+        'Response.json({ ...config })',
+    ])('notices a route that answers with %s', (answer) => {
+        expect(leakedConfigs(`const config = await resolveAdapterConfig(row);\nreturn ${answer};`)).toEqual(['config']);
     });
 
     it('the adapter-listing route uses the safe DTO (toAdapterListItem)', () => {
-        const listRoute = path.join(API_DIR, 'adapters/route.ts');
-        const content = fs.readFileSync(listRoute, 'utf-8');
+        const content = fs.readFileSync(path.join(ROUTES_DIR, 'connections.ts'), 'utf-8');
         expect(content).toMatch(/toAdapterListItem/);
         // Must not hand-roll a raw decrypted response.
         expect(content).not.toMatch(/JSON\.stringify\(\s*decryptConfig/);

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Regression tests for GHSA adapter secret disclosure.
  *
@@ -81,7 +82,9 @@ vi.mock("@/lib/prisma", () => ({
 
 // Import real crypto (not mocked) and route after all vi.mock calls
 import { encryptConfig } from "@/lib/crypto";
-const { GET } = await import("@/app/api/adapters/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

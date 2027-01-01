@@ -25,20 +25,17 @@ const API = path.resolve(__dirname, "../../../src/app/api");
  * database, is what the caller has to fix.
  */
 const SERVER_ANSWERS = new Set([
-    "adapters/access-check/route.ts",
-    "adapters/database-stats/route.ts",
-    "adapters/database-table-data/route.ts",
-    "adapters/database-tables/route.ts",
-    "adapters/[id]/browse/route.ts",
-    "adapters/[id]/databases/route.ts",
-    "adapters/test-ssh/route.ts",
     "system/filesystem/remote/route.ts",
     // The restore page reads the answer of the target server to its check, like missing rights to
     // create a database, and offers to sign in as an admin of it.
     "storage/[id]/restore/route.ts",
+]);
+
+/** The same for the routes of `src/server`. Most of them say `showsAdapterErrors` instead, which shows nothing but the words of an `AdapterError`. */
+const SERVER_ANSWERS_OF_SERVER = new Set([
     // The snapshot check of a connection form answers what the server the form points at said, like
     // a VSS agent that does not answer, to whoever fills in that form.
-    "adapters/check-snapshot/route.ts",
+    "routes/connection-forms.ts",
 ]);
 
 /**
@@ -146,7 +143,10 @@ describe("the answer of a route that broke", () => {
 
     it("never carries the message of an error out of src/server", () => {
         const server = path.resolve(API, "../../server");
-        const leaking = routeFiles(server).flatMap((file) => leakingAnswers(fs.readFileSync(file, "utf8")).map((line) => `${path.relative(server, file)}:${line}`));
+        const leaking = routeFiles(server)
+            .map((file) => path.relative(server, file).split(path.sep).join("/"))
+            .filter((file) => !SERVER_ANSWERS_OF_SERVER.has(file))
+            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(server, file), "utf8")).map((line) => `${file}:${line}`));
         expect(leaking, "Answer a fixed sentence, or let apiRoute answer and log the error").toEqual([]);
     });
 
@@ -180,7 +180,10 @@ describe("the answer of a route that broke", () => {
     });
 
     it("keeps the list of routes that pass the answer of a server current", () => {
-        const gone = [...SERVER_ANSWERS].filter((file) => !fs.existsSync(path.join(API, file)));
+        const gone = [
+            ...[...SERVER_ANSWERS].map((file) => path.join(API, file)),
+            ...[...SERVER_ANSWERS_OF_SERVER].map((file) => path.resolve(API, "../../server", file)),
+        ].filter((file) => !fs.existsSync(file));
         expect(gone).toEqual([]);
     });
 });

@@ -33,7 +33,9 @@ vi.mock("@/services/adapters/connection-test", () => ({ testConnection: (...args
 vi.mock("@/services/adapters/adapter-audit", () => ({ connectionName: (...args: unknown[]) => mocks.connectionName(...args) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: (...args: unknown[]) => mocks.logFor(...args) } }));
 
-const { POST } = await import("@/app/api/adapters/test-connection/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection");
 
 const test = (body: unknown) => POST(new NextRequest("http://localhost/api/adapters/test-connection", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
 

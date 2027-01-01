@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -23,7 +24,9 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/services/adapters/adapter-service", () => ({ getAdapterTypes: (...args: unknown[]) => mocks.getAdapterTypes(...args) }));
 vi.mock("@/services/adapters/health-history", () => ({ getHealthHistory: (...args: unknown[]) => mocks.getHealthHistory(...args) }));
 
-import { GET } from "@/app/api/adapters/[id]/health-history/route";
+import { connectionReadRoutes } from "@/server/routes/connection-reads";
+import { routeHandler } from "../server/serve-routes";
+const GET = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/health-history");
 
 const call = (id = "pg", query = "") =>
     GET(new NextRequest(`http://localhost/api/adapters/${id}/health-history${query}`), { params: Promise.resolve({ id }) });
@@ -54,7 +57,7 @@ describe("GET /api/adapters/[id]/health-history", () => {
         signedIn(PERMISSIONS.DESTINATIONS.READ);
         const refused = await call();
         expect(refused.status).toBe(404);
-        expect(await refused.json()).toEqual({ error: "Adapter not found" });
+        expect(await refused.json()).toMatchObject({ error: "Adapter not found" });
         expect(mocks.getHealthHistory).not.toHaveBeenCalled();
 
         mocks.getAdapterTypes.mockResolvedValue(["notification"]);

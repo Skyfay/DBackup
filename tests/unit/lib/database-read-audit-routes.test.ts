@@ -50,9 +50,13 @@ vi.mock("@/services/databases/database-read-service", () => ({
     readDatabaseStats: (...args: unknown[]) => mocks.readDatabaseStats(...args),
 }));
 
-const { POST: accessCheck } = await import("@/app/api/adapters/access-check/route");
-const { POST: databaseStats } = await import("@/app/api/adapters/database-stats/route");
-const { GET: sourceDatabases } = await import("@/app/api/adapters/[id]/databases/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { databaseBrowserRoutes } = await import("@/server/routes/database-browser");
+const { routeHandler } = await import("../server/serve-routes");
+const accessCheck = routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check");
+const databaseStats = routeHandler(databaseBrowserRoutes, "POST", "/api/adapters/database-stats");
+const sourceDatabases = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/databases");
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const EDITOR: Ctx = { userId: "lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions: ["sources:view", "sources:read", "sources:write"], authMethod: "session" };

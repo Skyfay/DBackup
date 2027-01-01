@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
@@ -18,7 +19,9 @@ vi.mock("@/services/adapters/adapter-audit", () => ({ connectionName: async () =
 vi.mock("@/services/adapters/probe-audit", () => ({ logProbe: mocks.logProbe }));
 vi.mock("@/services/restore/file-target-check", () => ({ checkFileTargets: mocks.check }));
 
-import { POST } from "@/app/api/adapters/[id]/restore-target/route";
+import { connectionReadRoutes } from "@/server/routes/connection-reads";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(connectionReadRoutes, "POST", "/api/adapters/:id/restore-target");
 
 const ask = (body: unknown) => POST(new NextRequest("http://localhost/api/adapters/src/restore-target", { method: "POST", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "src" }) });
 const rights = { anyPath: false, onThisServer: false, inContainer: false, login: null };

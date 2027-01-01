@@ -21,9 +21,6 @@ const GUARD = /\b(checkPermissionWithContext|checkAnyPermissionWithContext|check
  * reason the developer guide or src/CLAUDE.md names.
  */
 const OPEN_ROUTES: Record<string, string> = {
-    "adapters/dropbox/callback GET": "OAuth callback, bound to the person and tenant by its state",
-    "adapters/google-drive/callback GET": "OAuth callback, bound to the person and tenant by its state",
-    "adapters/onedrive/callback GET": "OAuth callback, bound to the person and tenant by its state",
     "auth/error/error GET": "redirect of a sign-in error, reads nothing",
     "auth/sso-link-callback GET": "compares the session with the token minted before the redirect",
     "settings/database/download POST": "a platform admin with a session only, stricter than any permission",

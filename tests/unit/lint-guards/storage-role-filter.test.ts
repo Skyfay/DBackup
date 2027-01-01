@@ -27,7 +27,7 @@ const SRC_DIR = path.resolve(__dirname, "../../../src");
 const ROLE_BLIND_ALLOWED: Record<string, string> = {
     "services/system/healthcheck-service.ts":
         "Health checks cover both roles on purpose - an unreachable source breaks the next backup.",
-    "app/api/adapters/route.ts":
+    "server/routes/connections.ts":
         "The listing endpoint serves both roles; callers narrow it with the optional role parameter.",
     "services/adapters/shared-place.ts":
         "A directory source reaches the folder of a shared destination as well as a second destination does, so the first share checks both roles.",

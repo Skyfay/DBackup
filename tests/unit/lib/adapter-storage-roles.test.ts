@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Storage adapter roles.
  *
@@ -69,9 +70,11 @@ vi.mock("@/lib/prisma", () => ({
     },
 }));
 
-const { GET } = await import("@/app/api/adapters/route");
-const { PUT } = await import("@/app/api/adapters/[id]/route");
-const { POST: CLONE } = await import("@/app/api/adapters/[id]/clone/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
+const PUT = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
+const CLONE = routeHandler(connectionRoutes, "POST", "/api/adapters/:id/clone");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 

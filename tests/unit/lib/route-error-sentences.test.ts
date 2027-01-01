@@ -56,9 +56,10 @@ vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialDat
 vi.mock("dropbox", () => ({ Dropbox: class { filesListFolder = mocks.listFolder; } }));
 
 const { executionRoutes } = await import("@/server/routes/executions");
+const { connectionRoutes } = await import("@/server/routes/connections");
 const { routeHandler } = await import("../server/serve-routes");
 const runStatus = routeHandler(executionRoutes, "GET", "/api/executions/:id");
-const { DELETE: deleteConnection } = await import("@/app/api/adapters/[id]/route");
+const deleteConnection = routeHandler(connectionRoutes, "DELETE", "/api/adapters/:id");
 const download = await import("@/app/api/storage/[id]/download/route");
 const restoreFiles = await import("@/app/api/storage/[id]/restore-files/route");
 const { POST: browseDropbox } = await import("@/app/api/system/filesystem/dropbox/route");

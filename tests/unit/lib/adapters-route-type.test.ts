@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The adapters route checks the permission of the kind of connection a request names. A kind it
  * does not know has no permission to check, so the request is refused before anything is read or
@@ -24,7 +25,10 @@ vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn(), logFo
 vi.mock("@/services/adapters/adapter-create", () => ({ createAdapter: mocks.create }));
 vi.mock("@/services/adapters/adapter-list", () => ({ listAdapters: mocks.list }));
 
-const { GET, POST } = await import("@/app/api/adapters/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
+const POST = routeHandler(connectionRoutes, "POST", "/api/adapters");
 
 const post = (body: Record<string, unknown>) =>
     POST(new NextRequest("http://localhost/api/adapters", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));

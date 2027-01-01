@@ -95,16 +95,18 @@ vi.mock("@/lib/auth/oauth-state", () => ({ consumeOAuthState: mocks.consumeState
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor, logForStrict: mocks.logFor, log: mocks.log } }));
 
 const { configBackupTargetRefusal } = await import("@/lib/server/config-backup-target-guard");
-const adapterRoute = await import("@/app/api/adapters/[id]/route");
-const { POST: bulkAdapters } = await import("@/app/api/adapters/bulk/route");
 const { vaultRoutes } = await import("@/server/routes/vault");
 const { credentialRoutes } = await import("@/server/routes/credentials");
+const { cloudDriveRoutes } = await import("@/server/routes/cloud-drives");
+const { connectionRoutes } = await import("@/server/routes/connections");
 const { routeHandler } = await import("../server/serve-routes");
+const adapterRoute = { DELETE: routeHandler(connectionRoutes, "DELETE", "/api/adapters/:id"), PUT: routeHandler(connectionRoutes, "PUT", "/api/adapters/:id") };
+const bulkAdapters = routeHandler(connectionRoutes, "POST", "/api/adapters/bulk");
 const credentialRoute = { GET: routeHandler(credentialRoutes, "GET", "/api/credentials/:id"), PUT: routeHandler(credentialRoutes, "PUT", "/api/credentials/:id"), DELETE: routeHandler(credentialRoutes, "DELETE", "/api/credentials/:id") };
 const revealCredential = routeHandler(credentialRoutes, "GET", "/api/credentials/:id/reveal");
 const bulkCredentials = routeHandler(credentialRoutes, "POST", "/api/credentials/bulk");
 const recoveryKit = routeHandler(vaultRoutes, "POST", "/api/vault/recovery-kit");
-const { POST: dropboxAuth } = await import("@/app/api/adapters/dropbox/auth/route");
+const dropboxAuth = routeHandler(cloudDriveRoutes, "POST", "/api/adapters/dropbox/auth");
 const { oauthCallbackCaller } = await import("@/lib/server/oauth-callback");
 const encryption = await import("@/app/actions/backup/encryption");
 

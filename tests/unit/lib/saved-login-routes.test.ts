@@ -80,12 +80,15 @@ vi.mock("@/services/adapters/location-browse-service", () => ({ browseLocation: 
 vi.mock("@/services/adapters/probe-audit", () => ({ auditedProbe: (_ctx: unknown, _action: unknown, _target: unknown, probe: () => Promise<unknown>) => probe() }));
 vi.mock("@/lib/adapters/location-browse", () => ({ locationBrowseOf: () => ({}) }));
 
-const testConnectionRoute = await import("@/app/api/adapters/test-connection/route");
-const accessCheckRoute = await import("@/app/api/adapters/access-check/route");
-const checkSnapshotRoute = await import("@/app/api/adapters/check-snapshot/route");
-const testSshRoute = await import("@/app/api/adapters/test-ssh/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { sshTestRoutes } = await import("@/server/routes/ssh-test");
+const { routeHandler } = await import("../server/serve-routes");
+const testConnectionRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection") };
+const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
+const checkSnapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
+const testSshRoute = { POST: routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh") };
 const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
-const browseLocationRoute = await import("@/app/api/adapters/browse-location/route");
+const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const someone = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "t-acme", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });

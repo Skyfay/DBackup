@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -29,7 +30,9 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-import { POST } from "@/app/api/adapters/browse-location/route";
+import { connectionFormRoutes } from "@/server/routes/connection-forms";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", tenantId: "acme", allTenants: false, permissions, isPlatformAdmin: false });
 const request = (body: unknown) => new NextRequest("http://localhost/api/adapters/browse-location", { method: "POST", body: JSON.stringify(body) });

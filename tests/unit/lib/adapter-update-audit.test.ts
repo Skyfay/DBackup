@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What editing a connection writes to the audit log: the fields that changed with their values,
  * and a changed secret only as changed, never with a value.
@@ -41,7 +42,9 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { encryptConfig } from "@/lib/crypto";
-const { PUT } = await import("@/app/api/adapters/[id]/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const PUT = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
 
 const SAVED = { host: "db.local", port: 3306, user: "backup", password: "old-database-password" };
 

@@ -46,7 +46,9 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
 const { databaseAssignmentService } = await import("@/services/tenant/database-assignments");
 const { moveDatabase } = await import("@/services/tenant/database-moves");
 const { platformGroupService } = await import("@/services/user/platform-group-service");
-const route = await import("@/app/api/adapters/[id]/database-assignments/route");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/database-assignments") };
 
 let root = "";
 let base: PrismaClient;

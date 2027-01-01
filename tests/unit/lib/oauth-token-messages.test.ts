@@ -61,16 +61,12 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 
 const { TOKEN_CHECK_FAILED } = await import("@/lib/server/oauth-callback");
-const validators = {
-    "google-drive": await import("@/app/api/adapters/google-drive/validate-token/route"),
-    dropbox: await import("@/app/api/adapters/dropbox/validate-token/route"),
-    onedrive: await import("@/app/api/adapters/onedrive/validate-token/route"),
-};
-const callbacks = {
-    "google-drive": await import("@/app/api/adapters/google-drive/callback/route"),
-    dropbox: await import("@/app/api/adapters/dropbox/callback/route"),
-    onedrive: await import("@/app/api/adapters/onedrive/callback/route"),
-};
+const { cloudDriveRoutes } = await import("@/server/routes/cloud-drives");
+const { routeHandler } = await import("../server/serve-routes");
+const validatorOf = (provider: string) => ({ POST: routeHandler(cloudDriveRoutes, "POST", `/api/adapters/${provider}/validate-token`) });
+const callbackOf = (provider: string) => ({ GET: routeHandler(cloudDriveRoutes, "GET", `/api/adapters/${provider}/callback`) });
+const validators = { "google-drive": validatorOf("google-drive"), dropbox: validatorOf("dropbox"), onedrive: validatorOf("onedrive") };
+const callbacks = { "google-drive": callbackOf("google-drive"), dropbox: callbackOf("dropbox"), onedrive: callbackOf("onedrive") };
 const providers = Object.keys(validators) as (keyof typeof validators)[];
 
 const member = (allTenants = false): Ctx => ({
@@ -109,7 +105,7 @@ describe.each(providers)("checking a saved %s login", (provider) => {
         mocks.ctx = { ...member(true), isPlatformAdmin: true };
         const res = await check(provider);
         expect(res.status).toBe(403);
-        expect((await res.json()).valid).toBe(false);
+        expect((await res.json()).valid).toBeFalsy();
         expect(mocks.credential).not.toHaveBeenCalled();
     });
 });

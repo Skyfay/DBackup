@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
 /** The request comes from the admin of Globex, with an API key or a session, who may do everything there. */
 const request = vi.hoisted(() => ({ ctx: { userId: "globex-admin", tenantId: "globex", permissions: [] as string[] } }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => request.ctx),
     checkPermissionWithContext: vi.fn(),
@@ -43,8 +43,10 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn(), logFor: vi.fn() } }));
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn(async () => undefined) } }));
 
-const { POST: createRoute } = await import("@/app/api/adapters/route");
-const { POST: cloneRoute } = await import("@/app/api/adapters/[id]/clone/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const createRoute = routeHandler(connectionRoutes, "POST", "/api/adapters");
+const cloneRoute = routeHandler(connectionRoutes, "POST", "/api/adapters/:id/clone");
 const { restoreFromTrash } = await import("@/services/trash/trash-service");
 const { apiKeyService } = await import("@/services/auth/api-key-service");
 

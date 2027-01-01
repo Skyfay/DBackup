@@ -11,7 +11,7 @@ import type { z } from "zod";
 import { checkAnyPermissionWithContext, checkPermissionWithContext, getAuthContext, type AuthContext } from "@/lib/auth/access-control";
 import type { Permission } from "@/lib/auth/permissions";
 import { logger } from "@/lib/logging/logger";
-import { AdapterError, wrapError } from "@/lib/logging/errors";
+import { AdapterError, NotFoundError, wrapError } from "@/lib/logging/errors";
 import { permissionRefusal, serviceRefusal } from "@/lib/server/permission-refusal";
 import { readQuery } from "@/lib/server/query";
 import { requestHeaders } from "@/lib/server/request-headers";
@@ -46,6 +46,8 @@ interface Shape<Method extends string, Url extends string, Query extends z.ZodOb
     invalid?: string | ((error: z.ZodError) => string | Response);
     /** Answered with 500 when the handler breaks. What broke goes to the log. */
     failure: string;
+    /** Answered with 404 when a service finds no record, instead of its own sentence. */
+    gone?: string;
     /** For a route that asks a database server or a storage: answers its words, an `AdapterError`, instead of `failure`. */
     showsAdapterErrors?: true;
 }
@@ -72,6 +74,10 @@ const answerWith = (status: number, sentence: string): Response => Response.json
 
 /** A refusal with a sentence of the route, like 404 for a record that is gone. */
 export const refuse = (status: 400 | 403 | 404 | 409 | 410 | 413 | 502, sentence: string): Response => answerWith(status, sentence);
+
+/** Who asks, as the audit entries of a service take them: the person and the API key of the request, null for a session. */
+export const apiCaller = (ctx: Pick<AuthContext, "userId" | "authMethod" | "apiKeyId">): { id: string; apiKeyId: string | null } =>
+    ({ id: ctx.userId, apiKeyId: ctx.authMethod === "apikey" ? ctx.apiKeyId ?? null : null });
 
 /** The JSON of a body, undefined for none and for text that is no JSON. */
 async function jsonOf(request: Request): Promise<unknown> {
@@ -124,6 +130,7 @@ export function apiRoute<Method extends "GET" | "POST" | "PUT" | "PATCH" | "DELE
 
                 return await handler({ ctx, params, query: query as z.output<Query>, body: read?.body as z.output<Body>, request });
             } catch (error: unknown) {
+                if (route.gone && error instanceof NotFoundError) return refuse(404, route.gone);
                 const refusal = permissionRefusal(error) ?? serviceRefusal(error);
                 if (refusal) return refusal;
                 // What the server or the adapter said is what the form shows, anything else stays in the log.

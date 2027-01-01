@@ -746,8 +746,8 @@ If the new adapter requires browser-based OAuth (e.g., Google Drive, Dropbox, On
 
 | # | File | What to do |
 | :--- | :--- | :--- |
-| 13 | `src/app/api/adapters/<name>/auth/route.ts` | OAuth authorization URL generation endpoint. Its `state` is `createOAuthState({ provider, userId, tenantId, credentialId })` from `src/lib/auth/oauth-state.ts`, a random nonce bound to the person, the tenant and the saved login, never the id of the login itself |
-| 14 | `src/app/api/adapters/<name>/callback/route.ts` | OAuth callback - exchange code for tokens, store refresh token encrypted. `oauthCallbackCaller(provider, state)` from `src/lib/server/oauth-callback.ts` takes the `state` once, within 15 minutes and only for the same person signed in to the same tenant with `credentials:write`, and returns the saved login it was made for. `saveRefreshToken` keeps the token and writes the audit entry |
+| 13 | `src/services/adapters/cloud-drive-logins.ts` | An entry in `CLOUD_DRIVE_LOGINS`: what a saved login still lacks, the address of the consent page, the exchange of the code for a refresh token, the check of a stored token and which answer says it expired. The provider also goes into `OAuthProvider` in `src/lib/auth/oauth-state.ts` and into `OAUTH_PROVIDER_NAMES` in `src/lib/core/oauth-result.ts` |
+| 14 | `src/server/routes/cloud-drives.ts` | The three routes `auth`, `callback` and `validate-token`, each written out with its address and handed to the shared function. They bind the `state` to the person, the tenant and the saved login with `createOAuthState`, a random nonce and never the id of the login itself. `oauthCallbackCaller` takes it back once, within 15 minutes and only from the same person signed in to the same tenant with `credentials:write`, and `saveRefreshToken` keeps the token and writes the audit entry |
 | 15 | `src/components/adapter/oauth-authorization.tsx` | An entry in `PROVIDERS` with the drive's name, whose sign-in page opens and the segment of its routes. An adapter whose primary credential is `OAUTH` gets the authorization box and the Location folder field on its own. |
 | 16 | `src/components/adapter/cloud-folder-field.tsx` | An entry in `DRIVES` with the provider's name and the body key of its browse route, if it has one. The field opens the shared `FolderPickerDialog` with it. |
 | 17 | `src/lib/crypto.ts` | Add OAuth secret fields to `SENSITIVE_KEYS` (e.g., `clientSecret`, `refreshToken`) |
@@ -755,7 +755,7 @@ If the new adapter requires browser-based OAuth (e.g., Google Drive, Dropbox, On
 
 **Reference implementations**: See the Google Drive, Dropbox, and OneDrive adapters for complete examples of this pattern:
 - Storage adapters: `src/lib/adapters/storage/google-drive.ts`, `src/lib/adapters/storage/dropbox.ts`, `src/lib/adapters/storage/onedrive.ts`
-- OAuth routes: `src/app/api/adapters/google-drive/`, `src/app/api/adapters/dropbox/`, and `src/app/api/adapters/onedrive/` (each with `auth/` + `callback/`)
+- OAuth: `src/services/adapters/cloud-drive-logins.ts` and the routes in `src/server/routes/cloud-drives.ts`
 - OAuth authorization: `src/components/adapter/oauth-authorization.tsx`, one component for all three providers
 - Folder browser: `src/components/adapter/cloud-folder-field.tsx`, which lists each drive through its browse API in the shared `FolderPickerDialog`
 - Folder browse APIs: `src/app/api/system/filesystem/google-drive/route.ts`, `src/app/api/system/filesystem/dropbox/route.ts`, `src/app/api/system/filesystem/onedrive/route.ts`

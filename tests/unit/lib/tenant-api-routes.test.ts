@@ -120,6 +120,7 @@ vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTarge
 
 const { tenantPeopleRoutes } = await import("@/server/routes/tenant-people");
 const { tenantRoutes } = await import("@/server/routes/tenants");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
 const { routeHandler } = await import("../server/serve-routes");
 const tenantsRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants"), POST: routeHandler(tenantRoutes, "POST", "/api/tenants") };
 const tenantRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants/:id"), PATCH: routeHandler(tenantRoutes, "PATCH", "/api/tenants/:id"), DELETE: routeHandler(tenantRoutes, "DELETE", "/api/tenants/:id") };
@@ -127,9 +128,9 @@ const membersRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenant
 const memberRoute = { PATCH: routeHandler(tenantPeopleRoutes, "PATCH", "/api/tenants/:id/members/:userId"), DELETE: routeHandler(tenantPeopleRoutes, "DELETE", "/api/tenants/:id/members/:userId") };
 const invitationsRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenants/:id/invitations"), POST: routeHandler(tenantPeopleRoutes, "POST", "/api/tenants/:id/invitations") };
 const invitationRoute = { DELETE: routeHandler(tenantPeopleRoutes, "DELETE", "/api/tenants/:id/invitations/:invitationId") };
-const shareRoute = await import("@/app/api/adapters/[id]/share/route");
-const rulesRoute = await import("@/app/api/adapters/[id]/database-assignments/rules/route");
-const ruleRoute = await import("@/app/api/adapters/[id]/database-assignments/rules/[ruleId]/route");
+const shareRoute = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/share"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/share") };
+const rulesRoute = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments/rules"), POST: routeHandler(connectionSharingRoutes, "POST", "/api/adapters/:id/database-assignments/rules") };
+const ruleRoute = { DELETE: routeHandler(connectionSharingRoutes, "DELETE", "/api/adapters/:id/database-assignments/rules/:ruleId") };
 
 // ── The callers ──────────────────────────────────────────────────────────────
 

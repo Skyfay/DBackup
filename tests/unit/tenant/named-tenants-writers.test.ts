@@ -57,7 +57,9 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
 }));
 
 const { assignDatabases } = await import("@/app/actions/tenant/database-assignments");
-const route = await import("@/app/api/adapters/[id]/database-assignments/route");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/database-assignments") };
 const { deleteSsoProvider, toggleSsoProvider } = await import("@/app/actions/auth/oidc");
 const { settleProviders } = await import("@/services/user/group-service");
 const { logViewOf, FULL_VIEW } = await import("@/services/audit/log-reach");

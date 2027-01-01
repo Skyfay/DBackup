@@ -46,11 +46,12 @@ vi.mock("@/services/storage/config-backup-access", () => ({ isConfigBackupFile: 
 vi.mock("@/services/dashboard-service", () => ({ getStorageHistory: mocks.getStorageHistory }));
 
 const { jobRoutes } = await import("@/server/routes/jobs");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
 const { routeHandler } = await import("../server/serve-routes");
 const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
 const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
 const clone = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/:id/clone") };
-const details = await import("@/app/api/adapters/[id]/details/route");
+const details = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/details") };
 const files = await import("@/app/api/storage/[id]/files/route");
 const history = await import("@/app/api/storage/[id]/history/route");
 const jobsBulk = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/bulk") };

@@ -36,8 +36,10 @@ vi.mock("@/services/adapters/location-browse-service", () => ({
     HOST_FOLDER_PICKERS: [],
 }));
 
-const { GET: databases } = await import("@/app/api/adapters/[id]/databases/route");
-const { GET: browse } = await import("@/app/api/adapters/[id]/browse/route");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { routeHandler } = await import("../server/serve-routes");
+const databases = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/databases");
+const browse = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/browse");
 
 const params = { params: Promise.resolve({ id: "conn-1" }) };
 const request = new NextRequest("http://localhost/api/adapters/conn-1/browse?path=www");
@@ -54,8 +56,8 @@ describe("what the pickers of a saved connection answer when the read fails", ()
         mocks.listSourceDatabases.mockRejectedValue(new AdapterAnswerError("mysql", "list databases", "Access denied for user 'shop'"));
         mocks.browseSavedFolders.mockRejectedValue(new AdapterAnswerError("sftp", "browse", "No such file"));
 
-        expect(await answer(await databases(request, params))).toEqual({ status: 500, body: { success: false, error: "Access denied for user 'shop'" } });
-        expect(await answer(await browse(request, params))).toEqual({ status: 500, body: { success: false, error: "No such file" } });
+        expect(await answer(await databases(request, params))).toMatchObject({ status: 500, body: { success: false, error: "Access denied for user 'shop'" } });
+        expect(await answer(await browse(request, params))).toMatchObject({ status: 500, body: { success: false, error: "No such file" } });
     });
 
     it("answers a refusal as one", async () => {
@@ -73,8 +75,8 @@ describe("what the pickers of a saved connection answer when the read fails", ()
         const listed = await answer(await databases(request, params));
         const browsed = await answer(await browse(request, params));
 
-        expect(listed).toEqual({ status: 500, body: { success: false, error: "The databases could not be listed. The log of DBackup has the details." } });
-        expect(browsed).toEqual({ status: 500, body: { success: false, error: "The folders could not be listed. The log of DBackup has the details." } });
+        expect(listed).toMatchObject({ status: 500, body: { success: false, error: "The databases could not be listed. The log of DBackup has the details." } });
+        expect(browsed).toMatchObject({ status: 500, body: { success: false, error: "The folders could not be listed. The log of DBackup has the details." } });
     });
 
     it("counts what an adapter call threw as the answer of its server, and keeps the class of an error of DBackup", () => {

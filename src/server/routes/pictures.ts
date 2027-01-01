@@ -3,7 +3,6 @@ import type { FastifyInstance } from "fastify";
 import { getViewer, type AuthContext } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
-import { NotFoundError } from "@/lib/logging/errors";
 import { IMAGE_SECURITY_HEADERS, servedImageType } from "@/lib/server/image-response";
 import { unauthorized } from "@/lib/server/unauthorized";
 import { formLimitFor, readFormWithin } from "@/lib/server/upload-size";
@@ -137,6 +136,7 @@ export function pictureRoutes(app: FastifyInstance): void {
         method: "POST",
         url: "/api/tenants/:id/logo",
         requires: PERMISSIONS.TENANT_SETTINGS.WRITE,
+        gone: TENANT_GONE,
         failure: "The logo could not be saved.",
         handler: async ({ ctx, params: { id }, request }) => {
             const refused = refuseOtherTenant(ctx, id);
@@ -146,18 +146,13 @@ export function pictureRoutes(app: FastifyInstance): void {
 
             const tenant = await tenantService.find(id);
             if (!tenant) return refuse(404, TENANT_GONE);
-            try {
-                const saved = await saveTenantLogo(id, upload.bytes);
-                await auditService.logFor(ctx, AUDIT_ACTIONS.UPDATE, AUDIT_RESOURCES.TENANT, {
-                    name: tenant.name,
-                    area: TENANT_SETTINGS_AREA,
-                    changes: [{ field: "Logo", from: saved.replaced ? "A logo" : null, to: "A new logo" }],
-                }, id);
-                return Response.json({ success: true, data: { url: saved.url } });
-            } catch (error: unknown) {
-                if (error instanceof NotFoundError) return refuse(404, TENANT_GONE);
-                throw error;
-            }
+            const saved = await saveTenantLogo(id, upload.bytes);
+            await auditService.logFor(ctx, AUDIT_ACTIONS.UPDATE, AUDIT_RESOURCES.TENANT, {
+                name: tenant.name,
+                area: TENANT_SETTINGS_AREA,
+                changes: [{ field: "Logo", from: saved.replaced ? "A logo" : null, to: "A new logo" }],
+            }, id);
+            return Response.json({ success: true, data: { url: saved.url } });
         },
     });
 

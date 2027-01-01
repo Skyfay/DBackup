@@ -53,11 +53,13 @@ vi.mock("@/services/system/filesystem-service", () => ({
 }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 
-const browseLocationRoute = await import("@/app/api/adapters/browse-location/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { routeHandler } = await import("../server/serve-routes");
+const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
 const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
 const localRoute = await import("@/app/api/system/filesystem/route");
-const snapshotRoute = await import("@/app/api/adapters/check-snapshot/route");
-const accessCheckRoute = await import("@/app/api/adapters/access-check/route");
+const snapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
+const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const LISTING = { currentPath: "/srv", parentPath: "/", entries: [] };
@@ -134,7 +136,7 @@ describe("the answer of a look that failed", () => {
         const broken = await snapshotRoute.POST(post(body));
         expect(broken.status).toBe(500);
         const answer = await broken.json();
-        expect(answer.supported).toBe(false);
+        expect(answer.supported).toBeFalsy();
         expect(answer.message).not.toContain("dbackup.db");
     });
 

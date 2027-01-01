@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The guards in front of trusting and forgetting the pinned SSH host key of a connection, in the
  * Server Actions of the connection form and in `/api/adapters/[id]/ssh-host-key`: the write right
@@ -55,7 +56,9 @@ vi.mock("@/services/adapters/ssh-host-key-accept", () => ({
 }));
 
 const actions = await import("@/app/actions/adapter/ssh-host-key");
-const route = await import("@/app/api/adapters/[id]/ssh-host-key/route");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { POST: routeHandler(connectionReadRoutes, "POST", "/api/adapters/:id/ssh-host-key"), DELETE: routeHandler(connectionReadRoutes, "DELETE", "/api/adapters/:id/ssh-host-key") };
 
 const person = (permissions: string[], extra: Partial<NonNullable<typeof mocks.viewer>> = {}) =>
     ({ id: "u-lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions, ...extra });

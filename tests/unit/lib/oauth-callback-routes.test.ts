@@ -69,11 +69,13 @@ vi.mock("googleapis", () => ({
 }));
 vi.stubGlobal("fetch", (...args: unknown[]) => mocks.fetch(...args));
 
-const routes = {
-    dropbox: { auth: await import("@/app/api/adapters/dropbox/auth/route"), callback: await import("@/app/api/adapters/dropbox/callback/route") },
-    "google-drive": { auth: await import("@/app/api/adapters/google-drive/auth/route"), callback: await import("@/app/api/adapters/google-drive/callback/route") },
-    onedrive: { auth: await import("@/app/api/adapters/onedrive/auth/route"), callback: await import("@/app/api/adapters/onedrive/callback/route") },
-};
+const { cloudDriveRoutes } = await import("@/server/routes/cloud-drives");
+const { routeHandler } = await import("../server/serve-routes");
+const routesOf = (provider: "dropbox" | "google-drive" | "onedrive") => ({
+    auth: { POST: routeHandler(cloudDriveRoutes, "POST", `/api/adapters/${provider}/auth`) },
+    callback: { GET: routeHandler(cloudDriveRoutes, "GET", `/api/adapters/${provider}/callback`) },
+});
+const routes = { dropbox: routesOf("dropbox"), "google-drive": routesOf("google-drive"), onedrive: routesOf("onedrive") };
 const { consumeOAuthState, createOAuthState } = await import("@/lib/auth/oauth-state");
 
 const ORIGIN = "https://dbackup.test";

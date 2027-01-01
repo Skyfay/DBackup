@@ -14,9 +14,9 @@ const SRC = path.resolve(__dirname, "../../../src");
 /** The 401 answers that are about something else than the login of the request. */
 const OWN_401 = new Set([
     // A download link that is spent or ran out, its token is the login.
-    "app/api/storage/public-download/route.ts",
+    "server/routes/download-links.ts",
     // OneDrive refused to refresh the token of the connection.
-    "app/api/system/filesystem/onedrive/route.ts",
+    "server/routes/folders.ts",
     // The answer itself.
     "lib/server/unauthorized.ts",
 ]);

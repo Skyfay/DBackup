@@ -51,9 +51,12 @@ vi.mock("@/services/storage/backup-audit", () => ({
     backupAuditDetails: async (destinationId: string, file: string) => ({ file, destination: destinationId === "nas" ? "NAS" : "Offsite", job: "Shop" }),
 }));
 
-const verify = await import("@/app/api/storage/[id]/verify/route");
-const verifyAsync = await import("@/app/api/storage/[id]/verify-async/route");
-const verifyCopies = await import("@/app/api/storage/verify-copies/route");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { backupRoutes } = await import("@/server/routes/backups");
+const { routeHandler } = await import("../server/serve-routes");
+const verify = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/verify") };
+const verifyAsync = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/verify-async") };
+const verifyCopies = { POST: routeHandler(backupRoutes, "POST", "/api/storage/verify-copies"), GET: routeHandler(backupRoutes, "GET", "/api/storage/verify-copies") };
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const params = { params: Promise.resolve({ id: "nas" }) };

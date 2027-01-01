@@ -9,7 +9,7 @@ import { backupPathProblem } from "@/lib/tenant/storage-view";
  * A configuration backup is a copy of the whole DBackup database with `ENCRYPTION_KEY` and
  * `BETTER_AUTH_SECRET`, so like the database download under Settings it is only for a platform
  * admin signed in with a session, never for an API key, and never served through a link without
- * a session. The configuration restore reads it through its own routes, see `config-restore-guard.ts`.
+ * a session. The configuration restore reads it through its own routes, see `src/server/routes/config-restore.ts`.
  */
 
 /** What a member of a tenant reads when a file is a configuration backup. */

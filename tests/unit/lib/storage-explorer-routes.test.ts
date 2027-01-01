@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -46,12 +47,14 @@ vi.mock("@/services/storage/explorer-plan-service", () => ({
     storageExplorerPlanService: { getPlan: (...args: unknown[]) => mocks.getPlan(...args) },
 }));
 
-import { GET as getIndex } from "@/app/api/storage/explorer/route";
-import { GET as getBackups } from "@/app/api/storage/explorer/runs/route";
-import { GET as getExecution } from "@/app/api/storage/explorer/execution/route";
-import { GET as getBackup } from "@/app/api/storage/explorer/backup/route";
-import { POST as refresh } from "@/app/api/storage/explorer/refresh/route";
-import { GET as getPlan } from "@/app/api/storage/explorer/plan/route";
+import { backupRoutes } from "@/server/routes/backups";
+import { routeHandler } from "../server/serve-routes";
+const getIndex = routeHandler(backupRoutes, "GET", "/api/storage/explorer");
+const getBackups = routeHandler(backupRoutes, "GET", "/api/storage/explorer/runs");
+const getExecution = routeHandler(backupRoutes, "GET", "/api/storage/explorer/execution");
+const getBackup = routeHandler(backupRoutes, "GET", "/api/storage/explorer/backup");
+const refresh = routeHandler(backupRoutes, "POST", "/api/storage/explorer/refresh");
+const getPlan = routeHandler(backupRoutes, "GET", "/api/storage/explorer/plan");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "default" });
 const backups = () => getBackups(new NextRequest("http://localhost/api/storage/explorer/runs"));

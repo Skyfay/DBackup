@@ -430,32 +430,7 @@ The tasks of New API key are plain data in `src/lib/auth/api-key-templates.ts`.
 
 ## Adding New API Routes
 
-When creating a new API route that should support API key authentication:
-
-```typescript
-import { getAuthContext, checkPermissionWithContext } from "@/lib/auth/access-control";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-
-export async function GET(req: Request) {
-  // 1. Get auth context (session or API key)
-  const ctx = await getAuthContext(req.headers);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  // 2. Check permission
-  checkPermissionWithContext(ctx, PERMISSIONS.YOUR_RESOURCE.READ);
-
-  // 3. Business logic
-  const data = await yourService.getData();
-
-  return NextResponse.json(data);
-}
-```
-
-::: tip
-Use `getAuthContext()` + `checkPermissionWithContext()` for all new routes. The legacy `checkPermission()` function only supports session authentication.
-:::
+A route written with `apiRoute` takes a session and an API key alike, see [The Server](/developer-guide/core/server#adding-a-route). `ctx.authMethod` is `"apikey"` for a key. A route only a person finishes, or only a platform admin may use, refuses it in the handler.
 
 ## Related Documentation
 

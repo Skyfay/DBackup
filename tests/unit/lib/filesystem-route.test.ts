@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The file browser of the server DBackup runs on serves a path field of a Local Filesystem or a
  * local SQLite connection, which a platform admin with a session adds alone. It needed only
@@ -5,12 +6,11 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { AuthenticationError, PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({ viewer: vi.fn(), list: vi.fn() }));
 
 vi.mock("@/lib/auth/access-control", () => ({
-    checkPlatformAdmin: () => mocks.viewer(),
+    getAuthContext: () => mocks.viewer(),
 }));
 vi.mock("@/services/system/filesystem-service", () => ({
     BlockedPathError: class BlockedPathError extends Error {},
@@ -20,7 +20,9 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-const { GET } = await import("@/app/api/system/filesystem/route");
+const { folderRoutes } = await import("@/server/routes/folders");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(folderRoutes, "GET", "/api/system/filesystem");
 
 const request = () => new NextRequest("http://localhost/api/system/filesystem?path=/data");
 
@@ -31,7 +33,7 @@ describe("the file browser of the server DBackup runs on", () => {
     });
 
     it("lists a folder for a platform admin in the home tenant", async () => {
-        mocks.viewer.mockResolvedValue({ isPlatformAdmin: true, tenantId: "default" });
+        mocks.viewer.mockResolvedValue({ userId: "ada", isPlatformAdmin: true, authMethod: "session", tenantId: "default" });
 
         const res = await GET(request());
 
@@ -40,13 +42,13 @@ describe("the file browser of the server DBackup runs on", () => {
     });
 
     it("lists nothing for a member of the home tenant, an API key or a session outside it", async () => {
-        mocks.viewer.mockRejectedValue(new PermissionError("platform admin"));
+        mocks.viewer.mockResolvedValue({ isPlatformAdmin: false, authMethod: "session", tenantId: "default", permissions: ["settings:read"] });
         expect((await GET(request())).status).toBe(403);
 
-        mocks.viewer.mockRejectedValue(new AuthenticationError());
+        mocks.viewer.mockResolvedValue({ isPlatformAdmin: false, authMethod: "apikey", tenantId: "default", permissions: [] });
         expect((await GET(request())).status).toBe(401);
 
-        mocks.viewer.mockResolvedValue({ isPlatformAdmin: true, tenantId: "acme" });
+        mocks.viewer.mockResolvedValue({ isPlatformAdmin: true, authMethod: "session", tenantId: "acme" });
         expect((await GET(request())).status).toBe(403);
         expect(mocks.list).not.toHaveBeenCalled();
     });

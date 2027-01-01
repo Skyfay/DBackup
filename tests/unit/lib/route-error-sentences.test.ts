@@ -57,12 +57,15 @@ vi.mock("dropbox", () => ({ Dropbox: class { filesListFolder = mocks.listFolder;
 
 const { executionRoutes } = await import("@/server/routes/executions");
 const { connectionRoutes } = await import("@/server/routes/connections");
+const { backupDownloadRoutes } = await import("@/server/routes/backup-downloads");
+const { folderRoutes } = await import("@/server/routes/folders");
+const { restoreRoutes } = await import("@/server/routes/restores");
 const { routeHandler } = await import("../server/serve-routes");
 const runStatus = routeHandler(executionRoutes, "GET", "/api/executions/:id");
 const deleteConnection = routeHandler(connectionRoutes, "DELETE", "/api/adapters/:id");
-const download = await import("@/app/api/storage/[id]/download/route");
-const restoreFiles = await import("@/app/api/storage/[id]/restore-files/route");
-const { POST: browseDropbox } = await import("@/app/api/system/filesystem/dropbox/route");
+const download = { GET: routeHandler(backupDownloadRoutes, "GET", "/api/storage/:id/download"), POST: routeHandler(backupDownloadRoutes, "POST", "/api/storage/:id/download") };
+const restoreFiles = { POST: routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore-files"), GET: routeHandler(restoreRoutes, "GET", "/api/storage/:id/restore-files") };
+const browseDropbox = routeHandler(folderRoutes, "POST", "/api/system/filesystem/dropbox");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const errorOf = async (response: Response) => ((await response.json()) as { error?: string }).error ?? "";

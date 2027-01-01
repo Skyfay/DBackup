@@ -39,13 +39,13 @@ function pictureResponse(request: Request, picture: StoredPicture | null, cache:
 }
 
 /** The `file` of an upload, or why it is refused. The form is refused before the whole body is read, which would hold it in memory. */
-async function uploadedPicture(request: Request, maxBytes: number, tooLargeSentence: string): Promise<{ bytes: Uint8Array; refused?: undefined } | { bytes?: undefined; refused: Response }> {
+export async function uploadedPicture(request: Request, maxBytes: number, tooLargeSentence: string): Promise<{ bytes: Uint8Array; name: string; refused?: undefined } | { bytes?: undefined; name?: undefined; refused: Response }> {
     const { form, tooLarge } = await readFormWithin(request, formLimitFor(maxBytes));
     if (tooLarge) return { refused: refuse(413, tooLargeSentence) };
     const file = form?.get("file");
     if (!(file instanceof File)) return { refused: refuse(400, "Pick a picture to upload.") };
     if (file.size > maxBytes) return { refused: refuse(400, tooLargeSentence) };
-    return { bytes: new Uint8Array(await file.arrayBuffer()) };
+    return { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name };
 }
 
 /** A change of a logo touches only the tenant the request acts in, whose right was checked. Another one is changed from inside it. */

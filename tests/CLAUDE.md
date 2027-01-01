@@ -32,7 +32,7 @@ Pure UI rendering and thin Server Action wrappers do not need dedicated tests.
 - `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants, there also as someone of a platform group. Every write and every connection is stopped and noted. A last test lets the writes through and checks that All tenants changes no tenant.
 - `code-rights.test.ts` - a right the code names is needed by a row or explained in `also`.
 
-A route of `src/server/routes` has its row under the name it would have in `src/app/api`, `/api/jobs/:id` as `GET /api/jobs/[id]`, so a route that moves keeps its row. The tests send its calls through the whole server, hooks included.
+A route has its row with the names of its address in brackets, `/api/jobs/:id` as `GET /api/jobs/[id]`. The tests send its calls through the whole server, hooks included.
 
 **Adding an entry point:**
 1. Write down who should get in as a row in the file of its area, from what the feature is meant to do and not from the check in the code. `types.ts` describes the kinds of rows. When the rights depend on what is asked, like the kind of a connection, give it one case for each. A call that opens a backup by its path gets a case `configBackup`.

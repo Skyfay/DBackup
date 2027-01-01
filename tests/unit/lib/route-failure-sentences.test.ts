@@ -47,13 +47,14 @@ vi.mock("@/services/dashboard-service", () => ({ getStorageHistory: mocks.getSto
 
 const { jobRoutes } = await import("@/server/routes/jobs");
 const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
 const { routeHandler } = await import("../server/serve-routes");
 const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
 const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
 const clone = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/:id/clone") };
 const details = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/details") };
-const files = await import("@/app/api/storage/[id]/files/route");
-const history = await import("@/app/api/storage/[id]/history/route");
+const files = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/files"), DELETE: routeHandler(backupFileRoutes, "DELETE", "/api/storage/:id/files") };
+const history = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/history") };
 const jobsBulk = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/bulk") };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });

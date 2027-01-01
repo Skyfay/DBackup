@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { EncryptionKeyRequiredError } from "@/lib/logging/errors";
@@ -15,12 +16,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 
 vi.mock("next/headers", () => ({
     headers: vi.fn().mockResolvedValue(new Headers()),
-}));
-
-vi.mock("@/lib/auth/permissions", () => ({
-    PERMISSIONS: {
-        STORAGE: { RESTORE: "storage:restore", DOWNLOAD: "storage:download" },
-    },
 }));
 
 const mockFindUnique = vi.fn();
@@ -71,7 +66,9 @@ vi.mock("fs", () => ({
     },
 }));
 
-const { POST } = await import("@/app/api/storage/[id]/analyze/route");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(backupFileRoutes, "POST", "/api/storage/:id/analyze");
 
 function createRequest(body: unknown) {
     return new NextRequest("http://localhost:3000/api/storage/dest-1/analyze", {

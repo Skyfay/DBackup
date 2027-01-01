@@ -57,7 +57,7 @@ A new table needs nothing here. A table that can never hold a secret may join th
 | `POST /api/settings/config-backup/restore/apply` | Platform admin session | Restores a checked backup by its token |
 | `POST /api/setup/restore`, `/api/setup/restore/apply` | Anyone while no account exists | The same on the sign-up page of a new instance |
 
-`requireConfigRestorer()` in `src/lib/server/config-restore-guard.ts` guards the routes in Settings. A 413 answers an upload over `CONFIG_UPLOAD_MAX_BYTES` before its body is read, and a missing key the usual 422 of `keyRequiredResponse()`.
+The routes are in `src/server/routes/config-restore.ts`, where `refuseRestorer()` guards the ones in Settings. A 413 answers an upload over `CONFIG_UPLOAD_MAX_BYTES` before its body is read, and a missing key the usual 422 of `keyRequiredResponse()`.
 
 ## Import of Older Files
 

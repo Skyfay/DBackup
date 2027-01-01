@@ -39,6 +39,20 @@ export function leaveBodyUnread(scope: FastifyInstance): void {
     scope.addContentTypeParser("*", (_request, _payload, done) => done(null));
 }
 
+/**
+ * Answers a HEAD with what the GET answers, without its body. Fastify registers the HEAD beside every
+ * GET, but measures the body of a `Response` as if it were text, and the request ends with 500. Here
+ * the status and the headers are taken over and the body is cancelled, so a download lets go of its file.
+ */
+export function answerHead(scope: FastifyInstance): void {
+    scope.addHook("onSend", async (request, reply, payload) => {
+        if (request.method !== "HEAD" || !(payload instanceof Response)) return payload;
+        reply.code(payload.status);
+        for (const [name, value] of payload.headers) reply.header(name, value);
+        return payload.body ?? new ReadableStream();
+    });
+}
+
 /** The standard request of a route in a scope with `leaveBodyUnread`. */
 export function webRequest(request: FastifyRequest): Request {
     const raw = request.raw;

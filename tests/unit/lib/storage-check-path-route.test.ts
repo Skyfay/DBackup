@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -14,12 +15,6 @@ vi.mock("@/lib/auth/access-control", () => ({
 
 vi.mock("next/headers", () => ({
     headers: vi.fn().mockResolvedValue(new Headers()),
-}));
-
-vi.mock("@/lib/auth/permissions", () => ({
-    PERMISSIONS: {
-        STORAGE: { RESTORE: "storage:restore" },
-    },
 }));
 
 const mockFindUnique = vi.fn();
@@ -49,7 +44,9 @@ vi.mock("@/lib/core/registry", () => ({
 const mockLogFor = vi.fn();
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: (...args: any[]) => mockLogFor(...args) } }));
 
-const { POST } = await import("@/app/api/storage/[id]/check-path/route");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(backupFileRoutes, "POST", "/api/storage/:id/check-path");
 
 function createRequest(body: unknown) {
     return new NextRequest("http://localhost:3000/api/storage/dest-1/check-path", {

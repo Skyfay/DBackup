@@ -79,10 +79,11 @@ vi.mock("@/lib/logging/logger", () => ({
 
 const { jobRoutes } = await import("@/server/routes/jobs");
 const { connectionRoutes } = await import("@/server/routes/connections");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
 const { routeHandler } = await import("../server/serve-routes");
 const bulkJobs = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
 const bulkAdapters = routeHandler(connectionRoutes, "POST", "/api/adapters/bulk");
-const { POST: bulkFiles } = await import("@/app/api/storage/[id]/files/bulk/route");
+const bulkFiles = routeHandler(backupFileRoutes, "POST", "/api/storage/:id/files/bulk");
 
 const request = (body: unknown) => new NextRequest("http://localhost/", { method: "POST", body: JSON.stringify(body) });
 

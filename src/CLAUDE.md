@@ -1,6 +1,6 @@
 # Backend and Application Logic
 
-Rules for `src/app/actions/`, `src/app/api/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file, pages under `src/app/` included, means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
+Rules for `src/app/actions/`, `src/server/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file, pages under `src/app/` included, means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
 
 How the systems work is in the developer guide, [docs/developer-guide/](../docs/developer-guide/). This file holds what a change must not break. Read the page a section links before you change that area.
 
@@ -9,9 +9,9 @@ How the systems work is in the developer guide, [docs/developer-guide/](../docs/
 | Layer | Path | Allowed to contain |
 | :--- | :--- | :--- |
 | Routes | `src/app/**/page.tsx` | Data fetching via services, prop passing. No business logic. |
-| Server | `src/server/**` | The Fastify app in front of Next.js: hooks every request passes, and its own routes with the rules of API routes. |
+| Server | `src/server/**` | The Fastify app in front of Next.js: hooks every request passes, and the routes of the API. |
 | Server Actions | `src/app/actions/**` | Auth check, Zod validation, one service call, revalidate. Nothing else. |
-| API routes | `src/app/api/**` | Auth context, permission check, service call, response shaping. |
+| API routes | `src/server/routes/**` | Who gets in, Zod validation, service call, response shaping. |
 | Services | `src/services/**`, a folder per domain | All business logic. The only layer that owns rules. |
 | Adapters | `src/lib/adapters/**` | Protocol-specific I/O behind a shared interface. |
 
@@ -22,8 +22,7 @@ Services do not perform permission checks, that is the caller's job, and never i
 Every request passes the hooks of `src/server/hooks/` before a route or Next.js answers it, see [server.md](../docs/developer-guide/core/server.md). There is no `proxy.ts` and no `instrumentation.ts`.
 
 - A check by path uses `requestPath()`, never the raw address, which has many spellings.
-- A new route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in. The ones in `src/app/api` move there area by area.
-- A route of Fastify wins over one of `src/app/api`. A wildcard that covers routes still there names them, like `NEXT_ROUTES_UNDER_AUTH`.
+- A route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in. Next.js serves none, a `route.ts` under `src/app` fails the tests.
 - Work at start goes into `startServer()`.
 
 ## Permissions
@@ -38,16 +37,21 @@ const job = await jobService.update(id, data);  // 3. Service call
 revalidatePath("/jobs");                        // 4. Revalidate
 return { success: true, data: job };
 
-// API route, for session cookies and API keys
-const ctx = await getAuthContext(await headers());
-if (!ctx) return unauthorized();                // @/lib/server/unauthorized
-await checkPermissionWithContext(ctx, PERMISSIONS.SOURCES.READ);
+// API route, for session cookies and API keys. It answers 401, 403 and 400 itself, in this order.
+apiRoute(app, {
+    method: "PUT",
+    url: "/api/jobs/:id",
+    requires: PERMISSIONS.JOBS.WRITE,
+    body: UpdateJobSchema,
+    failure: "The job could not be saved",
+    handler: async ({ params, body }) => Response.json({ success: true, data: await jobService.update(params.id, body) }),
+});
 ```
 
 - A page sends everything it passes to a Client Component to the browser, shown or not. It checks its right with `redirectWithoutRight` before it loads, and hands connections over only through `toConnectionChoices`.
 - Helpers come from `@/lib/auth/access-control`, constants from `@/lib/auth/permissions`. Mutations use `.WRITE` or `.DELETE`, reads `.READ`.
 - Every route and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
-- A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in a comment.
+- A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in `open`.
 - A route that starts what only a signed-in person finishes, like an OAuth consent (`oauthStartRefusal`), answers an API key with 403.
 - `GET /api/search` searches a kind only while the viewer may open its page. A new kind gets a flag in `SearchScope`, a finder that selects no secret, and rows with `needs` in `components/layout/search-items.ts`.
 
@@ -126,7 +130,7 @@ Every action and route that changes something, runs something, restores or hands
 
 ## State in memory
 
-A build loads a module up to four times (`src/server`, API routes, pages, Server Actions), so a Map or a `let` at the top of a module is one per copy.
+A build loads a module up to three times (`src/server`, pages, Server Actions), so a Map or a `let` at the top of a module is one per copy.
 
 - State that more than one request or run shares goes through `processState` from `src/lib/core/process-state.ts`. A lint guard finds what does not, and its list names what may stay per copy and why.
 - An error class that is caught after a shared promise carries a `kind`, like those in `src/lib/logging/errors.ts`, so `instanceof` holds across the copies.
@@ -137,7 +141,7 @@ A build loads a module up to four times (`src/server`, API routes, pages, Server
 - Actions and routes answer `{ success: boolean, message?: string, data?: any, error?: string }`. Client code and test mocks rely on it.
 - `const log = logger.child({ service: "MyService" })`, then `log.error("Operation failed", { jobId }, wrapError(error))`. Never `console.*`. Log specific fields, never a session, user or config object, since configs carry decrypted secrets.
 - A service throws `ValidationError`, `ConflictError`, `NotFoundError`, `PermissionError` or `ServiceError` for a sentence the user should read, never a plain `Error`.
-- A Server Action answers an error through `userMessage`, a route a refusal through `serviceRefusal` or `requestRefusal` and anything else with a fixed sentence and status 500. Never send `error.message` or `getErrorMessage(error)`. Two lint guards check it. `runBulk` answers each failed row the same way.
+- A Server Action answers an error through `userMessage`, a route lets `apiRoute` answer: a refusal with its sentence, anything else with `failure` and status 500. Never send `error.message` or `getErrorMessage(error)`. Two lint guards check it. `runBulk` answers each failed row the same way.
 - Store dates in UTC and handle them with `date-fns` and `date-fns-tz`. Never rely on the local time of the server.
 
 ## Runs

@@ -79,13 +79,13 @@ src/app/
 │   ├── jobs/
 │   │   └── page.tsx      # Jobs listing
 │   └── ...
-├── actions/
-│   ├── source.ts         # Server Actions
-│   ├── job.ts
-│   └── ...
-└── api/
-    └── ...               # API routes (if needed)
+└── actions/
+    ├── source.ts         # Server Actions
+    ├── job.ts
+    └── ...
 ```
+
+The routes of the API live in `src/server/routes`, see [The Server](/developer-guide/core/server).
 
 **Rules:**
 - Pages fetch data via Services

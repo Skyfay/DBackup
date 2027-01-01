@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
     ctx: null as null | { userId: string; permissions: string[]; authMethod?: string; apiKeyId?: string; tenantId?: string },
@@ -17,7 +18,7 @@ vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers(
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
-        if (!ctx.permissions.includes(permission)) throw new Error(`Missing ${permission}`);
+        if (!ctx.permissions.includes(permission)) throw new PermissionError(permission);
     },
 }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
@@ -32,9 +33,10 @@ vi.mock("@/services/system/login-image-service", async (importOriginal) => ({
 }));
 
 const { pictureRoutes } = await import("@/server/routes/pictures");
+const { settingsRoutes } = await import("@/server/routes/settings");
 const { routeHandler } = await import("../server/serve-routes");
 const publicRoute = { GET: routeHandler(pictureRoutes, "GET", "/api/login-image") };
-const settingsRoute = await import("@/app/api/settings/login-image/route");
+const settingsRoute = { GET: routeHandler(settingsRoutes, "GET", "/api/settings/login-image"), POST: routeHandler(settingsRoutes, "POST", "/api/settings/login-image"), DELETE: routeHandler(settingsRoutes, "DELETE", "/api/settings/login-image") };
 const { ValidationError } = await import("@/lib/logging/errors");
 
 const upload = (file: File) => {
@@ -88,7 +90,7 @@ describe("the routes of the login picture", () => {
         expect((await settingsRoute.POST(upload(new File(["x"], "a.png")))).status).toBe(401);
 
         mocks.ctx = { userId: "u1", permissions: ["settings:read"] };
-        await expect(settingsRoute.POST(upload(new File(["x"], "a.png")))).rejects.toThrow("settings:write");
+        expect((await settingsRoute.POST(upload(new File(["x"], "a.png")))).status).toBe(403);
         expect(mocks.save).not.toHaveBeenCalled();
     });
 
@@ -109,7 +111,7 @@ describe("the routes of the login picture", () => {
         const response = await settingsRoute.POST(upload(new File(["<svg/>"], "logo.svg")));
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ success: false, error: "Only a PNG, JPG or WebP picture works here." });
+        expect(await response.json()).toMatchObject({ success: false, error: "Only a PNG, JPG or WebP picture works here." });
         expect(mocks.audit).not.toHaveBeenCalled();
     });
 

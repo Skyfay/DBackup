@@ -33,10 +33,18 @@ interface CloudDriveLogin {
 const MICROSOFT = "https://login.microsoftonline.com/common/oauth2/v2.0";
 
 /** Sends a form to a token address and reads the answer, or throws the refusal of the provider. */
-async function askForToken(url: string, form: Record<string, string>): Promise<{ refresh_token?: string }> {
+async function askForToken(url: string, form: Record<string, string>): Promise<{ access_token?: string; refresh_token?: string }> {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) });
     if (!response.ok) throw new CloudDriveRefusal(response.status, await response.text());
     return response.json();
+}
+
+/** A token to ask Microsoft with, for the stored refresh token. Throws `CloudDriveRefusal` when it is not taken anymore. */
+export async function refreshMicrosoftToken({ clientId, clientSecret, refreshToken }: OAuthData): Promise<string> {
+    const { access_token } = await askForToken(`${MICROSOFT}/token`, {
+        client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken ?? "", grant_type: "refresh_token", scope: "Files.ReadWrite.All offline_access",
+    });
+    return access_token ?? "";
 }
 
 export const CLOUD_DRIVE_LOGINS: Record<OAuthProvider, CloudDriveLogin> = {
@@ -87,10 +95,8 @@ export const CLOUD_DRIVE_LOGINS: Record<OAuthProvider, CloudDriveLogin> = {
         exchange: async ({ clientId, clientSecret }, code, redirectUri) => (await askForToken(`${MICROSOFT}/token`, {
             code, grant_type: "authorization_code", client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, scope: "Files.ReadWrite.All offline_access User.Read",
         })).refresh_token ?? null,
-        check: async ({ clientId, clientSecret, refreshToken }) => {
-            await askForToken(`${MICROSOFT}/token`, {
-                client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken ?? "", grant_type: "refresh_token", scope: "Files.ReadWrite.All offline_access",
-            });
+        check: async (login) => {
+            await refreshMicrosoftToken(login);
         },
         isExpired: (detail) => /"error"\s*:\s*"(invalid_grant|interaction_required)"/.test(detail),
     },

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The routes that hand out, open or restore a backup by its path. A configuration backup is a copy of
  * the whole DBackup database with `ENCRYPTION_KEY` and `BETTER_AUTH_SECRET`, so like the database
@@ -96,14 +97,18 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-const download = await import("@/app/api/storage/[id]/download/route");
-const analyze = await import("@/app/api/storage/[id]/analyze/route");
-const browse = await import("@/app/api/storage/[id]/browse-archive/route");
-const restoreFiles = await import("@/app/api/storage/[id]/restore-files/route");
-const restore = await import("@/app/api/storage/[id]/restore/route");
-const files = await import("@/app/api/storage/[id]/files/route");
-const history = await import("@/app/api/storage/[id]/history/route");
-const checkPath = await import("@/app/api/storage/[id]/check-path/route");
+const { backupDownloadRoutes } = await import("@/server/routes/backup-downloads");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { restoreRoutes } = await import("@/server/routes/restores");
+const { routeHandler } = await import("../server/serve-routes");
+const download = { GET: routeHandler(backupDownloadRoutes, "GET", "/api/storage/:id/download"), POST: routeHandler(backupDownloadRoutes, "POST", "/api/storage/:id/download") };
+const analyze = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/analyze") };
+const browse = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/browse-archive") };
+const restoreFiles = { POST: routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore-files"), GET: routeHandler(restoreRoutes, "GET", "/api/storage/:id/restore-files") };
+const restore = { POST: routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore") };
+const files = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/files"), DELETE: routeHandler(backupFileRoutes, "DELETE", "/api/storage/:id/files") };
+const history = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/history") };
+const checkPath = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/check-path") };
 
 const params = { params: Promise.resolve({ id: "nas" }) };
 const get = (query: string) => new NextRequest(`http://dbackup.test/api/storage/nas/x${query}`);

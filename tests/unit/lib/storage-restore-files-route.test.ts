@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
@@ -32,7 +33,9 @@ vi.mock("@/services/restore/file-restore", () => ({ planFileRestore: mocks.planF
 vi.mock("@/services/restore/archive-download", () => ({ planArchiveDownload: mocks.planArchiveDownload, openArchiveDownload: vi.fn() }));
 vi.mock("@/lib/auth/download-tokens", () => ({ generateSelectionDownloadToken: mocks.generateSelectionDownloadToken, consumeSelectionDownloadToken: vi.fn() }));
 
-const { POST } = await import("@/app/api/storage/[id]/restore-files/route");
+const { restoreRoutes } = await import("@/server/routes/restores");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore-files");
 
 const post = (body: unknown) => POST(
     new NextRequest("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify(body) }),

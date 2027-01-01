@@ -107,7 +107,7 @@ function closeNetwork(app: ProbeApp): () => void {
 
 let server: Promise<ServerApp> | undefined;
 
-/** Sends a request through the whole server, its hooks included, as the routes of `src/server` get it. */
+/** Sends a request through the whole server, its hooks included, as the routes get it. */
 async function throughServer(request: Request): Promise<Response> {
     server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); }));
     // Every call comes from the same address, which the limits would stop after a few.
@@ -154,16 +154,13 @@ async function within<T>(work: Promise<T>): Promise<T> {
 }
 
 async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Pick<Answer, "status" | "ok" | "text">> {
-    const loaded = (entry.onServer ? {} : await import(path.join(__dirname, "../../src", entry.file))) as Record<string, (...args: unknown[]) => Promise<unknown>>;
-    const target = loaded[entry.name];
+    const actions = (entry.kind === "action" ? await import(path.join(__dirname, "../../src", entry.file)) : {}) as Record<string, (...args: unknown[]) => Promise<unknown>>;
     try {
         if (entry.kind === "action") {
-            const result = await within(target(...(input as ActionInput).args(who)));
+            const result = await within(actions[entry.name](...(input as ActionInput).args(who)));
             return { status: 200, ok: saysOk(result), text: asText(result) };
         }
-        const { params = {} } = input as RouteInput;
-        const request = requestOf(entry, input as RouteInput, login, who);
-        const response = (await within(entry.onServer ? throughServer(request) : target(request, { params: Promise.resolve(params) }))) as Response;
+        const response = await within(throughServer(requestOf(entry, input as RouteInput, login, who)));
         const text = await within(response.text());
         let json: unknown;
         try { json = JSON.parse(text); } catch { json = null; }

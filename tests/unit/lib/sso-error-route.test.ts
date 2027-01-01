@@ -6,7 +6,9 @@ vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn() } }));
 vi.mock("@/services/sso/email-domain-claims", () => ({ claimedEmailRefusal: vi.fn() }));
 
-const { GET } = await import("@/app/api/auth/error/error/route");
+const { ssoReturnRoutes } = await import("@/server/routes/sso-returns");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(ssoReturnRoutes, "GET", "/api/auth/error/error");
 const { TENANT_DOMAIN_SIGN_UP_REFUSED, TENANT_SIGN_UP_REFUSED } = await import("@/lib/auth/sso-guard");
 const { ssoProblem } = await import("@/components/auth/login-problems");
 

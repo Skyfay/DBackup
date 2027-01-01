@@ -751,14 +751,14 @@ If the new adapter requires browser-based OAuth (e.g., Google Drive, Dropbox, On
 | 15 | `src/components/adapter/oauth-authorization.tsx` | An entry in `PROVIDERS` with the drive's name, whose sign-in page opens and the segment of its routes. An adapter whose primary credential is `OAUTH` gets the authorization box and the Location folder field on its own. |
 | 16 | `src/components/adapter/cloud-folder-field.tsx` | An entry in `DRIVES` with the provider's name and the body key of its browse route, if it has one. The field opens the shared `FolderPickerDialog` with it. |
 | 17 | `src/lib/crypto.ts` | Add OAuth secret fields to `SENSITIVE_KEYS` (e.g., `clientSecret`, `refreshToken`) |
-| 18 | `src/app/api/system/filesystem/<name>/route.ts` | Folder browse API (if provider supports folder selection). It answers with `data.entries` of `{ name, path }`. A drive that keeps its folder by ID, like Google Drive, also answers `trail: true` with the folders from the top down to it. |
+| 18 | `src/services/adapters/cloud-folders.ts` | An entry in `CLOUD_FOLDERS` that lists the folders one level below another (if provider supports folder selection), and its route in `src/server/routes/folders.ts`. It answers with `data.entries` of `{ name, path }`. A drive that keeps its folder by ID, like Google Drive, also answers `trail: true` with the folders from the top down to it. |
 
 **Reference implementations**: See the Google Drive, Dropbox, and OneDrive adapters for complete examples of this pattern:
 - Storage adapters: `src/lib/adapters/storage/google-drive.ts`, `src/lib/adapters/storage/dropbox.ts`, `src/lib/adapters/storage/onedrive.ts`
 - OAuth: `src/services/adapters/cloud-drive-logins.ts` and the routes in `src/server/routes/cloud-drives.ts`
 - OAuth authorization: `src/components/adapter/oauth-authorization.tsx`, one component for all three providers
 - Folder browser: `src/components/adapter/cloud-folder-field.tsx`, which lists each drive through its browse API in the shared `FolderPickerDialog`
-- Folder browse APIs: `src/app/api/system/filesystem/google-drive/route.ts`, `src/app/api/system/filesystem/dropbox/route.ts`, `src/app/api/system/filesystem/onedrive/route.ts`
+- Folder browse APIs: `src/services/adapters/cloud-folders.ts` and the routes in `src/server/routes/folders.ts`
 
 ## Related Documentation
 

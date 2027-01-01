@@ -1,6 +1,7 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { ApiKeyError, ServiceError } from "@/lib/logging/errors";
+import { ServiceError } from "@/lib/logging/errors";
 
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
@@ -14,7 +15,8 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("next/headers", () => ({ headers: () => new Headers() }));
 
 const mockCreateSnapshot = vi.fn();
-vi.mock("@/services/config/database-copy", () => ({
+vi.mock("@/services/config/database-copy", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/services/config/database-copy")>()),
     createDownloadCopy: (...args: unknown[]) => mockCreateSnapshot(...args),
 }));
 
@@ -28,7 +30,10 @@ vi.mock("@/lib/server/temp-file-response", () => ({
     tempFileDownloadResponse: (...args: unknown[]) => mockStream(...args),
 }));
 
-const { POST, GET } = await import("@/app/api/settings/database/download/route");
+const { configRestoreRoutes } = await import("@/server/routes/config-restore");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(configRestoreRoutes, "POST", "/api/settings/database/download");
+const GET = routeHandler(configRestoreRoutes, "GET", "/api/settings/database/download");
 const { DATABASE_BUSY } = await import("@/lib/server/database-maintenance");
 
 // Working in the tenant of a customer, the entry still goes to the log of the home tenant.
@@ -58,14 +63,6 @@ describe("Database download route", () => {
 
         expect(response.status).toBe(401);
         expect(mockCreateSnapshot).not.toHaveBeenCalled();
-    });
-
-    it("rejects an invalid API key as unauthorized instead of failing", async () => {
-        mockGetAuthContext.mockRejectedValue(new ApiKeyError("disabled", "API key is disabled"));
-
-        const response = await POST();
-
-        expect(response.status).toBe(401);
     });
 
     it("refuses anyone who is no platform admin, even with every settings permission of the home tenant", async () => {

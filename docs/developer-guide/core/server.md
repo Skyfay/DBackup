@@ -1,6 +1,6 @@
 # The Server
 
-Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers its own routes and hands everything else to Next.js, which runs in the same process. Routes move from `src/app/api` to `src/server/routes` step by step.
+Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API and hands everything else, the pages and the Server Actions, to Next.js, which runs in the same process.
 
 ```
 custom-server.ts         The image and pnpm start: TLS, port, signals
@@ -18,7 +18,7 @@ src/server/
 │   ├── gate.ts          Rate limits, cross-site check, redirect to the login page, API log
 │   └── request-scope.ts The headers of the request for its handler
 ├── api-route.ts         How a route of the API is written
-└── routes/              The routes, a file per area
+└── routes/              The routes of the API, a file per area
 scripts/build-server.mjs Bundles src/server to server/app.mjs, part of pnpm build
 ```
 
@@ -55,10 +55,13 @@ apiRoute(app, {
 - A request that did not work is answered with its sentence as `error` and as `message`.
 - `readBody` reads the body inside the handler, for a route that decides who may do what to a record before it looks at the body.
 - What the handler throws is answered by `serviceRefusal` when it is a refusal written for the user. Anything else goes to the log, and the answer is 500 with the sentence in `failure`. With `showsAdapterErrors` the words of a database server or a storage are shown instead.
-- `gone` is the sentence of the 404 when a service finds no record, in place of its own.
-- Write the method and the address out. The permission matrix finds the route by them and knows it under the name it would have in Next.js, see `tests/CLAUDE.md`, so one that moves keeps its row.
-- A route in Fastify wins over one in Next.js, a wildcard included. `tests/unit/server/app.test.ts` fails when one takes a route that still lives in `src/app/api`.
-- A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`.
+- `gone` is the sentence of the 404 when a service finds no record, in place of its own. A function makes it from what is missing.
+- A backup whose key is missing answers 422 with `code: "ENCRYPTION_KEY_REQUIRED"` on every route, and the page asks for the key.
+- `BackupPathSchema` is the path of a backup in a query or a body. It refuses one that leaves the destination.
+- A GET answers a HEAD too, with its status and headers and without its body.
+- Write the method and the address out. The permission matrix finds the route by them, see `tests/CLAUDE.md`.
+- A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`, or with `listenTo` when it reads a download bit by bit.
+- Next.js serves no routes. A `route.ts` under `src/app` fails `tests/permissions/completeness.test.ts`.
 
 The lint guards for routes look at `src/server` as well: permissions, error details, the 401 answer, no Prisma client and no Next.js.
 

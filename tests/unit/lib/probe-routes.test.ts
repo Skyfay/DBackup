@@ -27,7 +27,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: () => undefined,
     hasPermissionWithContext: () => true,
     tenantOf: () => "default",
-    checkPlatformAdmin: async () => ({ id: "u1", isPlatformAdmin: true, tenantId: "default" }),
 }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor, log: vi.fn() } }));
@@ -54,10 +53,11 @@ vi.mock("@/services/system/filesystem-service", () => ({
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 
 const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { folderRoutes } = await import("@/server/routes/folders");
 const { routeHandler } = await import("../server/serve-routes");
 const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
-const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
-const localRoute = await import("@/app/api/system/filesystem/route");
+const remoteRoute = { POST: routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote") };
+const localRoute = { GET: routeHandler(folderRoutes, "GET", "/api/system/filesystem") };
 const snapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
 const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
 
@@ -104,7 +104,7 @@ describe("the audit log of a look at a server", () => {
 
         expect(mocks.logFor.mock.calls).toEqual([
             entry({ action: "folder_browse", adapter: "sqlite", host: "files.example.ch", success: true }),
-            [{ userId: "u1", authMethod: "session" }, "EXECUTE", "ADAPTER", { action: "folder_browse", local: true, success: true }],
+            entry({ action: "folder_browse", local: true, success: true }),
         ]);
     });
 

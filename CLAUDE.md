@@ -34,8 +34,8 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 ## Architecture (5 layers)
 
 ```
-src/server/       The Fastify server every request reaches first, hands the rest to Next.js
-src/app/          Route definitions and Server Actions - NO business logic
+src/server/       The Fastify server every request reaches first, with the routes of the API - NO business logic
+src/app/          Pages and Server Actions of Next.js - NO business logic
 src/services/     All business logic, organized by domain          <- core
 src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline

@@ -53,7 +53,8 @@ Working from a fork, add this repository as `upstream` and branch off `upstream/
 
 ```
 src/
-  app/         # Next.js App Router (pages, Server Actions, API routes)
+  app/         # Next.js App Router (pages, Server Actions)
+  server/      # Fastify server in front of Next.js, with the API routes
   components/  # Shared UI components (Shadcn UI)
   lib/         # Core logic: adapters, runner pipeline, auth, crypto
   services/    # Business logic layer

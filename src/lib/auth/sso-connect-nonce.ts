@@ -4,8 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
  * What binds the connect of another sign-in provider to the browser that asked for it. The token
  * in the address of the callback names an account, and anyone can pass that address on. So the
  * action that starts a connect sets a random nonce as a cookie of its browser, the token carries
- * only the hash of it, and the callback (src/app/api/auth/sso-link-callback/route.ts) signs a
- * session out only in the browser that holds the matching cookie.
+ * only the hash of it, and the callback (src/server/routes/sso-returns.ts) signs a session out only in the browser that holds the matching cookie.
  */
 
 /** How long a connect token and the cookie of its browser count. */

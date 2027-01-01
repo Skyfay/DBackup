@@ -18,8 +18,8 @@ DBackup is built with:
 src/
 ├── app/              # Next.js App Router
 │   ├── actions/      # Server Actions
-│   ├── api/          # API routes
 │   └── dashboard/    # Dashboard pages
+├── server/           # Fastify server in front of Next.js, with the API routes
 ├── components/       # React components
 ├── lib/
 │   ├── adapters/     # Database, Storage, Notification adapters

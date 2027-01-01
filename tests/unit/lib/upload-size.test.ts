@@ -82,14 +82,15 @@ describe("reading the form of an upload within a limit", () => {
 });
 
 describe("the upload routes", () => {
-    const API = path.resolve(__dirname, "../../../src/app/api");
+    const API = path.resolve(__dirname, "../../../src/server/routes");
     const routes = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? routes(full) : entry.name === "route.ts" ? [full] : [];
+        return entry.isDirectory() ? routes(full) : entry.name.endsWith(".ts") ? [full] : [];
     });
 
     it("read a form only through readFormWithin, so no body without a Content-Length is read in full", () => {
         const direct = routes(API).filter((file) => /\.formData\(\)/.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(API, file));
+        expect(routes(API).length).toBeGreaterThan(20);
         expect(direct, "Read the form with readFormWithin from @/lib/server/upload-size").toEqual([]);
     });
 

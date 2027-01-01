@@ -82,12 +82,13 @@ vi.mock("@/lib/adapters/location-browse", () => ({ locationBrowseOf: () => ({}) 
 
 const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
 const { sshTestRoutes } = await import("@/server/routes/ssh-test");
+const { folderRoutes } = await import("@/server/routes/folders");
 const { routeHandler } = await import("../server/serve-routes");
 const testConnectionRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection") };
 const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
 const checkSnapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
 const testSshRoute = { POST: routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh") };
-const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
+const remoteRoute = { POST: routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote") };
 const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
 
 const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });

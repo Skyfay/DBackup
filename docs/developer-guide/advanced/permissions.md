@@ -193,7 +193,7 @@ export async function getSources() {
 
 ### Protecting API Routes
 
-An API route checks with `checkPermissionWithContext(ctx, ...)` on the context of `getAuthContext`, which throws a `PermissionError`. `src/lib/server/permission-refusal.ts` turns it into a 403 instead of a 500: `permissionRefusal(error)` in the catch of a route, `requestRefusal(error)` where a `ValidationError` answers 400 too, and `refusedUnless(() => ...)` for the checks at the start of a route.
+An API route names its right in `requires` of `apiRoute`, which checks it before it reads the request, see [The Server](/developer-guide/core/server#adding-a-route). A right that depends on what is asked is checked in the handler with `checkPermissionWithContext(ctx, ...)`, which throws a `PermissionError`. `apiRoute` answers it with 403.
 
 ### Protecting Page Access
 

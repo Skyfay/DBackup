@@ -5,7 +5,6 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { createServerApp } from "@/server/app";
-import { NEXT_ROUTES_UNDER_AUTH } from "@/server/next-scope";
 import { INPUTS } from "./inputs";
 import { isInput } from "./inputs/types";
 import { entryPoints, hiddenForms, readSources, routePath, type Sources } from "./inventory";
@@ -55,11 +54,10 @@ describe("the permission matrix and the app", () => {
     it("finds every route the server really has", async () => {
         const { routes, close } = await createServerApp(async () => undefined);
         await close();
-        const handedOn = new Set([...NEXT_ROUTES_UNDER_AUTH, "/*"]);
         const gets = new Set(routes.filter(({ method }) => method === "GET").map(({ url }) => url));
         // Fastify answers a HEAD beside every GET, with the same handler.
-        const own = routes.filter(({ method, url }) => !handedOn.has(url) && !(method === "HEAD" && gets.has(url)));
-        const found = entryPoints(sources).filter(({ onServer }) => onServer).map(({ key }) => key);
+        const own = routes.filter(({ method, url }) => url !== "/*" && !(method === "HEAD" && gets.has(url)));
+        const found = entryPoints(sources).filter(({ kind }) => kind === "route").map(({ key }) => key);
         expect(own.map(({ method, url }) => `${method} /api/${routePath(url)}`).sort(), "register a route in src/server/routes, with its method and address written out").toEqual(found.sort());
     });
 });
@@ -67,24 +65,21 @@ describe("the permission matrix and the app", () => {
 describe("the search for entry points", () => {
     const of = (file: string, code: string): Sources => new Map([[file, code]]);
 
-    it("reads handlers and actions written as a function or a constant", () => {
-        expect(entryPoints(of("app/api/probe/[id]/route.ts", "export async function GET() {}\nexport const POST = withAuth(async () => {});\nexport const dynamic = 'force-dynamic';")).map(({ key }) => key))
-            .toEqual(["GET /api/probe/[id]", "POST /api/probe/[id]"]);
+    it("reads the exported actions of a file", () => {
         expect(entryPoints(of("app/actions/probe.ts", `"use server";\nexport async function save() {}\nasync function helper() {}`)).map(({ key }) => key)).toEqual(["probe.ts save"]);
     });
 
-    it("reads the routes of the server under the name they would have in Next.js", () => {
+    it("reads the routes of the server, a name in the address in brackets", () => {
         expect(entryPoints(of("server/routes/probe.ts", `app.get<Query>("/api/probe/:id", read);\napp.route({ method: ["PUT", "DELETE"], url: "/api/probe/*", handler });\nheaders.get("x-probe");`)).map(({ key }) => key))
             .toEqual(["DELETE /api/probe/[...all]", "GET /api/probe/[id]", "PUT /api/probe/[...all]"]);
     });
 
     it.each([
-        ["a route outside app/api", "app/dashboard/export/route.ts", "export async function GET() {}"],
-        ["a route in another kind of file", "app/api/probe/route.tsx", "export async function GET() {}"],
+        ["a route of Next.js", "app/dashboard/export/route.ts", "export async function GET() {}"],
+        ["a route of Next.js in another kind of file", "app/api/probe/route.tsx", "export async function GET() {}"],
         ["a route of the pages folder", "pages/api/probe.ts", "export default function handler() {}"],
-        ["a handler from a list of exports", "app/api/probe/route.ts", "async function GET() {}\nexport { GET };"],
-        ["a handler passed on from another file", "app/api/probe/route.ts", `export * from "./handlers";`],
-        ["handlers taken out of an object", "app/api/probe/route.ts", "export const { GET, POST } = handlers();"],
+        ["an action from a list of exports", "app/actions/probe.ts", `"use server";\nasync function save() {}\nexport { save };`],
+        ["an action passed on from another file", "app/actions/probe.ts", `"use server";\nexport * from "./others";`],
         ["an action outside app/actions", "services/probe.ts", `"use server";\nexport async function save() {}`],
         ["an action inside a component", "app/dashboard/page.tsx", `export default function Page() { async function save() { "use server"; await write(); } return null; }`],
         ["an action as the default export", "app/actions/probe.ts", `"use server";\nexport default async function save() {}`],

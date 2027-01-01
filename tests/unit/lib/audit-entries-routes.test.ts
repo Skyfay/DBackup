@@ -26,9 +26,10 @@ vi.mock("@/services/sharing/destination-access", () => ({
 }));
 
 const { jobRoutes } = await import("@/server/routes/jobs");
+const { restoreRoutes } = await import("@/server/routes/restores");
 const { routeHandler } = await import("../server/serve-routes");
 const PUT = routeHandler(jobRoutes, "PUT", "/api/jobs/:id");
-const { POST: RESTORE } = await import("@/app/api/storage/[id]/restore/route");
+const RESTORE = routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore");
 
 /** A job as the audit snapshot reads it. */
 const jobRow = (overrides: Record<string, unknown> = {}) => ({

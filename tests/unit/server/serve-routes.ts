@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance, type InjectOptions } from "fastify";
 import { addRequestScope } from "@/server/hooks/request-scope";
-import { leaveBodyUnread } from "@/server/web";
+import { answerHead, leaveBodyUnread } from "@/server/web";
 
 export interface SentRequest {
     /** Sent as JSON, a string, a buffer or a stream as it is. */
@@ -31,15 +31,26 @@ export async function inject(app: FastifyInstance, method: string, url: string, 
  */
 export function serveRoutes(...routes: ((app: FastifyInstance) => void)[]): Send {
     let ready: Promise<FastifyInstance> | undefined;
-    const open = async () => {
-        const app = Fastify();
-        addRequestScope(app);
-        leaveBodyUnread(app);
-        for (const register of routes) register(app);
-        await app.ready();
-        return app;
-    };
-    return async (method, url, request) => inject(await (ready ??= open()), method, url, request);
+    return async (method, url, request) => inject(await (ready ??= appWith(routes)), method, url, request);
+}
+
+async function appWith(routes: ((app: FastifyInstance) => void)[]): Promise<FastifyInstance> {
+    const app = Fastify({ forceCloseConnections: true });
+    addRequestScope(app);
+    leaveBodyUnread(app);
+    answerHead(app);
+    for (const register of routes) register(app);
+    await app.ready();
+    return app;
+}
+
+/**
+ * The same over a real connection, for a test that reads an answer bit by bit or breaks it off.
+ * `inject` has an answer only once its last byte is there.
+ */
+export async function listenTo(...routes: ((app: FastifyInstance) => void)[]): Promise<{ address: string; stop: () => Promise<void> }> {
+    const app = await appWith(routes);
+    return { address: await app.listen({ host: "127.0.0.1", port: 0 }), stop: () => app.close() };
 }
 
 /**

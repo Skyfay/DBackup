@@ -1,12 +1,9 @@
 // @vitest-environment node
 /** How src/server takes requests itself, hands the others to Next.js and limits their bodies. */
-import fs from "node:fs";
-import path from "node:path";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
 import { addRequestScope } from "@/server/hooks/request-scope";
-import { NEXT_ROUTES_UNDER_AUTH } from "@/server/next-scope";
 import { requestPath } from "@/server/request-path";
 import { requestHeaders } from "@/lib/server/request-headers";
 import { freshLimiters, startApp, type RunningApp } from "./server-app";
@@ -31,7 +28,7 @@ afterEach(async () => {
 
 describe("a request Next.js answers", () => {
     it("arrives with its address, method and body as sent", async () => {
-        const target = "/api/storage/x%2Fy/files?path=a%20b&x=1;2";
+        const target = "/invite/x%2Fy?path=a%20b&x=1;2";
         const answer = await app.send(target, { method: "PUT", headers: { "content-type": "multipart/form-data; boundary=x" }, body: Buffer.alloc(5 * MB) });
         expect(JSON.parse(answer.body)).toEqual({ from: "next", size: 5 * MB });
         expect(app.next[0]).toMatchObject({ method: "PUT", url: target });
@@ -48,21 +45,6 @@ describe("a request Next.js answers", () => {
         await broken.stop();
         expect(answer).toMatchObject({ status: 500, body: "Internal Server Error" });
     });
-
-    it("is every route of src/app/api, so no wildcard here takes one by accident", async () => {
-        const root = path.resolve(__dirname, "../../../src/app/api");
-        const routes = (fs.readdirSync(root, { recursive: true }) as string[]).filter((file) => path.basename(file) === "route.ts").map((file) => `/api/${path.dirname(file)}`);
-        expect(routes.length).toBeGreaterThan(0);
-        const limits = (await import("@/lib/rate-limit")).getApiLimiter();
-        for (const route of routes) {
-            await limits.delete("127.0.0.1");
-            const url = route.replace(/\[[^\]]+\]/g, "x");
-            await app.send(url);
-            expect(app.next.at(-1)?.url, `${route} never reaches Next.js`).toBe(url);
-        }
-        // The list names nothing that is gone.
-        expect(NEXT_ROUTES_UNDER_AUTH.filter((route) => !routes.includes(route))).toEqual([]);
-    });
 });
 
 describe("a body", () => {
@@ -71,7 +53,7 @@ describe("a body", () => {
     it("above the limit is cut off while it is read, in a route and in Next.js, with a length and without", async () => {
         authHandler.mockImplementation(async (request) => Response.json({ size: (await request.arrayBuffer()).byteLength }));
         const chunks = Array.from({ length: 30 }, () => Buffer.alloc(MB));
-        for (const target of ["/api/auth/sign-up/email", "/api/setup/restore"]) {
+        for (const target of ["/api/auth/sign-up/email", "/login"]) {
             expect((await app.send(target, { ...post, chunks })).status, target).toBe(413);
             expect((await app.send(target, { ...post, body: Buffer.alloc(30 * MB) })).status, target).toBe(413);
         }
@@ -85,8 +67,27 @@ describe("a body", () => {
     });
 
     it("up to the limit arrives whole", async () => {
-        const answer = await app.send("/api/setup/restore", { ...post, body: Buffer.alloc(MAX_BODY_BYTES) });
+        const answer = await app.send("/login", { ...post, body: Buffer.alloc(MAX_BODY_BYTES) });
         expect(JSON.parse(answer.body).size).toBe(MAX_BODY_BYTES);
+    });
+});
+
+describe("a HEAD request", () => {
+    it("gets the status and the headers of the GET, as a monitor asks for them", async () => {
+        const answer = await app.send("/api/auth/get-session", { method: "HEAD" });
+        expect(answer).toMatchObject({ status: 200, body: "" });
+        expect(answer.headers["content-type"]).toContain("application/json");
+
+        authHandler.mockImplementation(async () => new Response(null, { status: 404, headers: { "x-from": "route" } }));
+        expect(await app.send("/api/auth/get-session", { method: "HEAD" })).toMatchObject({ status: 404, body: "", headers: { "x-from": "route" } });
+    });
+
+    it("cancels the body, so nothing is read for nobody", async () => {
+        const cancelled = vi.fn();
+        authHandler.mockImplementation(async () => new Response(new ReadableStream({ cancel: cancelled }), { headers: { "content-length": "4096" } }));
+        const answer = await app.send("/api/auth/get-session", { method: "HEAD" });
+        expect(answer).toMatchObject({ status: 200, headers: { "content-length": "4096" } });
+        expect(cancelled).toHaveBeenCalled();
     });
 });
 

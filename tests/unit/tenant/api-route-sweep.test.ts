@@ -76,14 +76,13 @@ const NOT_OF_A_TENANT: Record<string, string> = {
 
 let db: SweepDatabase;
 
-/** Every route, those of Next.js and those of the server, as the permission matrix finds them. */
+/** Every route, as the permission matrix finds them. */
 const routes = entryPoints(readSources()).filter((entry) => entry.kind === "route");
 
-type Handler = (request: NextRequest, props: { params: Promise<object> }) => Promise<Response>;
+type Handler = (request: NextRequest) => Promise<Response>;
 
-/** What answers a route: its handler in Next.js, or the whole server. */
-async function handlerOf({ file, name, onServer }: EntryPoint): Promise<Handler> {
-    if (!onServer) return ((await import(path.join(SRC, file))) as Record<string, Handler>)[name];
+/** What answers a route: the whole server. */
+async function handlerOf({ name }: EntryPoint): Promise<Handler> {
     const { fastify } = await server();
     return async (request) => {
         freshLimiters();
@@ -154,10 +153,10 @@ function requestFor(method: string, route: string, params: Record<string, string
 }
 
 /** The answer of one call as text, with a call that throws or hangs reported as such. */
-async function call(handler: Handler, request: NextRequest, params: object) {
+async function call(handler: Handler, request: NextRequest) {
     const timeout = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("no answer within 10 s")), 10_000));
     try {
-        const response = await Promise.race([handler(request, { params: Promise.resolve(params) }), timeout]);
+        const response = await Promise.race([handler(request), timeout]);
         const text = response instanceof Response ? await Promise.race([response.text(), timeout]) : JSON.stringify(response ?? null);
         return { status: response instanceof Response ? response.status : 200, text };
     } catch (error) {
@@ -188,7 +187,7 @@ describe("every API route", () => {
             for (const params of paramsOf(route)) for (const [pass, poison] of poisonsOf(entry).entries()) {
                 db.actAs(actor);
                 const label = `${method} /api/${route} ${JSON.stringify(params)}${pass > 0 ? " (OAuth login)" : ""}`;
-                const { status, text } = await call(handler, requestFor(method, route, params, poison), params);
+                const { status, text } = await call(handler, requestFor(method, route, params, poison));
                 if (text.includes(MARK)) leaks.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
                 // A route that names a record of the other tenant in its path never hands one out.
                 if (Object.keys(params).length > 0 && status >= 200 && status < 300 && holdsRecords(text)) {

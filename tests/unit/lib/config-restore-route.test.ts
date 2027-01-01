@@ -32,11 +32,13 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-const upload = await import("@/app/api/settings/config-backup/restore/route");
-const apply = await import("@/app/api/settings/config-backup/restore/apply/route");
-const destination = await import("@/app/api/settings/config-backup/restore/destination/route");
-const setup = await import("@/app/api/setup/restore/route");
-const setupApply = await import("@/app/api/setup/restore/apply/route");
+const { configRestoreRoutes } = await import("@/server/routes/config-restore");
+const { routeHandler } = await import("../server/serve-routes");
+const upload = { POST: routeHandler(configRestoreRoutes, "POST", "/api/settings/config-backup/restore") };
+const apply = { POST: routeHandler(configRestoreRoutes, "POST", "/api/settings/config-backup/restore/apply") };
+const destination = { POST: routeHandler(configRestoreRoutes, "POST", "/api/settings/config-backup/restore/destination") };
+const setup = { POST: routeHandler(configRestoreRoutes, "POST", "/api/setup/restore") };
+const setupApply = { POST: routeHandler(configRestoreRoutes, "POST", "/api/setup/restore/apply") };
 
 const BASE = "https://dbackup.test/api";
 const PLATFORM_ADMIN = { userId: "root", permissions: [], isPlatformAdmin: true, authMethod: "session", tenantId: "default" };

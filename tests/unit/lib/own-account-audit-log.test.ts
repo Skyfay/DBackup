@@ -93,9 +93,10 @@ const { updateOwnPassword, updateUserPreferences } = await import("@/app/actions
 const { saveProfileAccountAction, saveProfileDatesAction } = await import("@/app/actions/auth/profile");
 const { unlinkMySsoAccount } = await import("@/app/actions/auth/sso-connections");
 const { pictureRoutes } = await import("@/server/routes/pictures");
+const { ssoReturnRoutes } = await import("@/server/routes/sso-returns");
 const { routeHandler } = await import("../server/serve-routes");
 const avatarRoute = { POST: routeHandler(pictureRoutes, "POST", "/api/user/avatar"), DELETE: routeHandler(pictureRoutes, "DELETE", "/api/user/avatar") };
-const linkCallback = await import("@/app/api/auth/sso-link-callback/route");
+const linkCallback = { GET: routeHandler(ssoReturnRoutes, "GET", "/api/auth/sso-link-callback") };
 const { afterSsoLink } = await import("@/lib/auth/sso-hooks");
 
 /** The context of the callback of a provider that links it to the account signed in already. */

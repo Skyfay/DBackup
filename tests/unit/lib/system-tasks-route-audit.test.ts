@@ -41,7 +41,10 @@ vi.mock("@/services/system/system-task-service", () => {
     };
 });
 
-const { POST, PUT } = await import("@/app/api/settings/system-tasks/route");
+const { settingsRoutes } = await import("@/server/routes/settings");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(settingsRoutes, "POST", "/api/settings/system-tasks");
+const PUT = routeHandler(settingsRoutes, "PUT", "/api/settings/system-tasks");
 
 /** A task belongs to the platform, so its entries go to the log of the home tenant. */
 const PLATFORM = { tenantId: "default", apiKeyId: null };

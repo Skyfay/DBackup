@@ -4,7 +4,7 @@
  * with `wrapError`. The message of an error can name a path, a host, a line of a driver or the
  * settings of a destination of another tenant. A refusal written for the user, a `ValidationError`,
  * `NotFoundError`, `ConflictError` or `PermissionError`, answers with its own sentence and its own
- * status through `requestRefusal` or `serviceRefusal` in `src/lib/server/permission-refusal.ts`.
+ * status through `serviceRefusal` in `src/lib/server/permission-refusal.ts`.
  *
  * The guard looks at every `Response.json` and `NextResponse.json` of a route whose status is 500 or
  * not written as a number below 500, and refuses one whose body holds `.message` or
@@ -17,25 +17,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const API = path.resolve(__dirname, "../../../src/app/api");
+const SERVER = path.resolve(__dirname, "../../../src/server");
 
 /**
  * The routes whose purpose is the answer of a server the caller points them at, a connection form
  * or a picker that reads it, where what the server said, like a refused login or a missing
- * database, is what the caller has to fix.
+ * database, is what the caller has to fix. Most of
+ * them say `showsAdapterErrors` instead, which shows nothing but the words of an `AdapterError`.
  */
 const SERVER_ANSWERS = new Set([
-    "system/filesystem/remote/route.ts",
-    // The restore page reads the answer of the target server to its check, like missing rights to
-    // create a database, and offers to sign in as an admin of it.
-    "storage/[id]/restore/route.ts",
-]);
-
-/** The same for the routes of `src/server`. Most of them say `showsAdapterErrors` instead, which shows nothing but the words of an `AdapterError`. */
-const SERVER_ANSWERS_OF_SERVER = new Set([
     // The snapshot check of a connection form answers what the server the form points at said, like
     // a VSS agent that does not answer, to whoever fills in that form.
     "routes/connection-forms.ts",
+    // The restore page reads the answer of the target server to its check, like missing rights to
+    // create a database, and offers to sign in as an admin of it.
+    "routes/restores.ts",
 ]);
 
 /**
@@ -134,19 +130,10 @@ function leakingAnswers(source: string): number[] {
 
 describe("the answer of a route that broke", () => {
     it("is a fixed sentence, never the message of the error", () => {
-        const leaking = routeFiles(API)
-            .map((file) => path.relative(API, file).split(path.sep).join("/"))
+        const leaking = routeFiles(SERVER)
+            .map((file) => path.relative(SERVER, file).split(path.sep).join("/"))
             .filter((file) => !SERVER_ANSWERS.has(file))
-            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(API, file), "utf8")).map((line) => `${file}:${line}`));
-        expect(leaking, "Answer a fixed sentence and log the error with wrapError, see serviceRefusal for refusals").toEqual([]);
-    });
-
-    it("never carries the message of an error out of src/server", () => {
-        const server = path.resolve(API, "../../server");
-        const leaking = routeFiles(server)
-            .map((file) => path.relative(server, file).split(path.sep).join("/"))
-            .filter((file) => !SERVER_ANSWERS_OF_SERVER.has(file))
-            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(server, file), "utf8")).map((line) => `${file}:${line}`));
+            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(SERVER, file), "utf8")).map((line) => `${file}:${line}`));
         expect(leaking, "Answer a fixed sentence, or let apiRoute answer and log the error").toEqual([]);
     });
 
@@ -180,10 +167,6 @@ describe("the answer of a route that broke", () => {
     });
 
     it("keeps the list of routes that pass the answer of a server current", () => {
-        const gone = [
-            ...[...SERVER_ANSWERS].map((file) => path.join(API, file)),
-            ...[...SERVER_ANSWERS_OF_SERVER].map((file) => path.resolve(API, "../../server", file)),
-        ].filter((file) => !fs.existsSync(file));
-        expect(gone).toEqual([]);
+        expect([...SERVER_ANSWERS].filter((file) => leakingAnswers(fs.readFileSync(path.join(SERVER, file), "utf8")).length === 0)).toEqual([]);
     });
 });

@@ -14,7 +14,9 @@ vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession, sign
 vi.stubEnv("ENCRYPTION_KEY", "c".repeat(64));
 
 const { encrypt } = await import("@/lib/crypto");
-const { GET } = await import("@/app/api/auth/sso-link-callback/route");
+const { ssoReturnRoutes } = await import("@/server/routes/sso-returns");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(ssoReturnRoutes, "GET", "/api/auth/sso-link-callback");
 const { CONNECT_NONCE_COOKIE, newConnectNonce } = await import("@/lib/auth/sso-connect-nonce");
 
 /** The browser that started the link holds the nonce, the token names its hash. */

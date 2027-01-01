@@ -62,6 +62,7 @@ export function tenantPeopleRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/tenants/:id/members",
+        readsBody: AddSchema,
         signedIn: BY_TENANT,
         failure: "The member could not be added",
         handler: async ({ ctx, params: { id }, request }) => {
@@ -81,6 +82,7 @@ export function tenantPeopleRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "PATCH",
         url: "/api/tenants/:id/members/:userId",
+        readsBody: GroupSchema,
         signedIn: BY_TENANT,
         failure: "The member could not be changed",
         handler: async ({ ctx, params: { id, userId }, request }) => {
@@ -131,6 +133,7 @@ export function tenantPeopleRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/tenants/:id/invitations",
+        readsBody: InviteSchema,
         signedIn: BY_TENANT,
         failure: "The invitation could not be created",
         handler: async ({ ctx, params: { id }, request }) => {

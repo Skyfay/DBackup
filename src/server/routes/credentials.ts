@@ -87,6 +87,7 @@ export function credentialRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "PUT",
         url: "/api/credentials/:id",
+        readsBody: UpdateSchema,
         requires: PERMISSIONS.CREDENTIALS.WRITE,
         failure: FAILURE,
         handler: async ({ ctx, params: { id }, request }) => {

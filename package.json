@@ -144,7 +144,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
     "vitest": "^4.1.12",
-    "vitest-mock-extended": "^5.1.1"
+    "vitest-mock-extended": "^5.1.1",
+    "yaml": "2.9.1"
   },
   "pnpm": {
     "overrides": {

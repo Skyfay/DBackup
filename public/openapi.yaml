@@ -202,6 +202,9 @@ paths:
                   items: { type: string }
                   minItems: 1
                   maxItems: 200
+                permanently:
+                  type: boolean
+                  description: A delete skips Recently deleted. Needs `tenant-settings:write`.
       responses:
         "200":
           description: Action applied, with per-job outcomes
@@ -346,6 +349,16 @@ paths:
         - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Name of the copy, the name of the original with `(Copy)` without one
       responses:
         "201":
           description: Cloned job
@@ -640,7 +653,7 @@ paths:
       tags: [History]
       summary: List Execution History
       description: |
-        Returns the last 100 executions, newest first, including job name.
+        One page of the executions, newest first, including job name. Without a query these are the last 100. `type`, `status` and `trigger` may repeat to match any of their values.
 
         Execution logs are **not** part of this response. Fetch them per execution from
         `GET /executions/{id}?includeLogs=true`.
@@ -649,6 +662,68 @@ paths:
       operationId: listHistory
       security:
         - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page to return
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Executions per page
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, activity, system]
+            default: all
+          description: Only backups and restores with `activity`, only the system tasks with `system`
+        - name: type
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Filter by type
+        - name: status
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Filter by status
+        - name: trigger
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Filter by what started it
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description: Finds the name of the job or the type
+        - name: facets
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Adds `facets`, the count of every value of each filter under the other filters
       responses:
         "200":
           description: Execution history
@@ -661,6 +736,16 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Execution"
+                  total:
+                    type: integer
+                    description: Executions on all pages
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  facets:
+                    type: object
+                    description: With `facets=true`, how many executions each value of `type`, `status` and `trigger` has
                   systemTimezone:
                     type: string
                     description: IANA timezone this instance formats timestamps in
@@ -850,6 +935,15 @@ paths:
             type: boolean
             default: false
           description: Adds `stats`, the numbers of the last 30 days, and `options`, the channels and events to filter by
+        - name: tenant
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Filter by tenant id, for a session in All tenants
       responses:
         "200":
           description: Notification logs
@@ -1282,6 +1376,9 @@ paths:
                   type: string
                 sshCredentialId:
                   type: string
+                configId:
+                  type: string
+                  description: Saved connection whose secrets fill the empty fields
       responses:
         "200":
           description: Probe result. Also returned when the server is unreachable - an unavailable snapshot service is an answer, not an error.
@@ -1350,6 +1447,12 @@ paths:
           description: >-
             With `type=database`, also lists the servers of other tenants whose databases the tenant
             of the caller holds now. Ignored for other adapter types.
+        - name: overview
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Adds the usage, the last backup and the health of each connection
       responses:
         "200":
           description: Adapter list
@@ -1564,6 +1667,20 @@ paths:
         - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Name of the copy, the name of the original with `(Copy)` without one
+                role:
+                  type: string
+                  enum: [DESTINATION, SOURCE]
+                  description: Storage adapters only. The copy keeps the role of the original without one.
       responses:
         "201":
           description: Cloned adapter
@@ -2414,6 +2531,10 @@ paths:
                 sshCredentialId:
                   type: string
                   description: Credential profile ID to overlay on the SSH tunnel config (SSH key or password)
+                storageRole:
+                  type: string
+                  enum: [DESTINATION, SOURCE]
+                  description: Storage adapters only. A directory source is read and never written to.
       responses:
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2469,6 +2590,15 @@ paths:
                   example: postgres
                 config:
                   type: object
+                configId:
+                  type: string
+                  description: Saved connection whose secrets fill the empty fields
+                primaryCredentialId:
+                  type: string
+                  description: Credential profile of the connection
+                sshCredentialId:
+                  type: string
+                  description: Credential profile of the SSH login
       responses:
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2590,6 +2720,15 @@ paths:
                 config:
                   type: object
                   description: MSSQL configuration with SSH settings
+                adapterId:
+                  type: string
+                  description: Adapter type identifier. Without one the config counts as one of a database source.
+                configId:
+                  type: string
+                  description: Saved connection whose secrets fill the empty fields
+                sshCredentialId:
+                  type: string
+                  description: Credential profile of the SSH login
       responses:
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2961,6 +3100,16 @@ paths:
             type: boolean
             default: true
           description: Auto-decrypt the file
+        - name: database
+          in: query
+          schema:
+            type: string
+          description: For a decrypted download of a seekable archive, the database dump to download
+        - name: profileIdOverride
+          in: query
+          schema:
+            type: string
+          description: Vault profile to open the backup with, when the one it names does not fit
       responses:
         "200":
           description: Binary file stream
@@ -3072,6 +3221,28 @@ paths:
                   type: string
                   description: For a decrypted download of a seekable archive, the database dump to download
                   example: "shop_production"
+                databases:
+                  type: array
+                  items: { type: string }
+                  minItems: 1
+                  description: Several database dumps of a seekable archive, by name, streamed as a `.tar.gz`. One without `selections` is sent on its own.
+                selections:
+                  type: array
+                  minItems: 1
+                  description: Files of a seekable archive, per directory source. An entry without paths means that whole source.
+                  items:
+                    type: object
+                    required: [src]
+                    properties:
+                      src:
+                        type: string
+                        description: Directory source id from the archive index
+                      paths:
+                        type: array
+                        items: { type: string }
+                profileIdOverride:
+                  type: string
+                  description: Vault profile to open the backup with, when the one it names does not fit
       responses:
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -3238,6 +3409,9 @@ paths:
                 type:
                   type: string
                   description: Database type hint (e.g., `mysql`)
+                profileIdOverride:
+                  type: string
+                  description: Vault profile to open the backup with, when the one it names does not fit
       responses:
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -3717,6 +3891,9 @@ paths:
                   items: { type: string }
                   minItems: 1
                   maxItems: 200
+                permanently:
+                  type: boolean
+                  description: Skips Recently deleted. Needs `tenant-settings:write`.
       responses:
         "200":
           description: Deletion applied, with per-profile outcomes
@@ -3784,6 +3961,8 @@ paths:
                     - $ref: "#/components/schemas/AccessKeyData"
                     - $ref: "#/components/schemas/TokenData"
                     - $ref: "#/components/schemas/SmtpData"
+                    - $ref: "#/components/schemas/WebhookData"
+                    - $ref: "#/components/schemas/OAuthData"
       responses:
         "200":
           description: Updated
@@ -5591,6 +5770,8 @@ components:
         - ACCESS_KEY
         - TOKEN
         - SMTP
+        - WEBHOOK
+        - OAUTH
       description: |
         Discriminator for the secret payload shape. The matching adapters are:
         - `USERNAME_PASSWORD`: MySQL, MariaDB, Postgres, MongoDB, MSSQL, Redis, FTP, SMB, WebDAV
@@ -5598,6 +5779,8 @@ components:
         - `ACCESS_KEY`: S3 (AWS, generic, R2, Hetzner)
         - `TOKEN`: Gotify, ntfy, Pushover, Telegram
         - `SMTP`: Email
+        - `WEBHOOK`: Discord, Slack, Teams, generic webhook
+        - `OAUTH`: Google Drive, Dropbox, OneDrive
 
     CredentialProfile:
       type: object
@@ -5652,6 +5835,8 @@ components:
             - $ref: "#/components/schemas/AccessKeyData"
             - $ref: "#/components/schemas/TokenData"
             - $ref: "#/components/schemas/SmtpData"
+            - $ref: "#/components/schemas/WebhookData"
+            - $ref: "#/components/schemas/OAuthData"
 
     UsernamePasswordData:
       type: object
@@ -5745,6 +5930,31 @@ components:
         password:
           type: string
           format: password
+
+    WebhookData:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+        authHeader:
+          type: string
+          format: password
+
+    OAuthData:
+      type: object
+      required: [clientId, clientSecret]
+      properties:
+        clientId:
+          type: string
+        clientSecret:
+          type: string
+          format: password
+        refreshToken:
+          type: string
+          format: password
+          description: Set by DBackup once the account is connected
 
     # ─── Jobs ────────────────────────────────────────────────────
     Job:
@@ -6580,6 +6790,12 @@ components:
         config:
           type: object
           description: Adapter-specific configuration. See adapter documentation for fields.
+        primaryCredentialId:
+          type: [string, "null"]
+          description: Credential profile with the login of the connection
+        sshCredentialId:
+          type: [string, "null"]
+          description: Credential profile with the SSH login
         storageRole:
           type: string
           enum: [DESTINATION, SOURCE]
@@ -6594,6 +6810,12 @@ components:
         config:
           type: object
           description: Updated configuration (merged with existing)
+        primaryCredentialId:
+          type: [string, "null"]
+          description: Credential profile with the login of the connection
+        sshCredentialId:
+          type: [string, "null"]
+          description: Credential profile with the SSH login
         storageRole:
           type: string
           enum: [DESTINATION, SOURCE]
@@ -6674,6 +6896,34 @@ components:
                     type: boolean
           example:
             old_db: new_db
+        directoryMapping:
+          type: array
+          description: Which directory sources to restore and where to. A source that is restored needs an entry here, without one it fails.
+          items:
+            type: object
+            required: [entryId, targetConfigId, targetPath, selected]
+            properties:
+              entryId:
+                type: string
+                description: Directory source id from the archive index
+              targetConfigId:
+                type: string
+                description: Storage connection to restore into
+              targetPath:
+                type: string
+              selected:
+                type: boolean
+              paths:
+                type: array
+                items: { type: string }
+                description: Paths to restore, relative to the source. Left out, the whole source.
+        excludePatterns:
+          type: array
+          items: { type: string }
+          description: Patterns whose matching files are skipped
+        profileIdOverride:
+          type: string
+          description: Vault profile to open the backup with, when the one it names does not fit
         privilegedAuth:
           type: object
           properties:

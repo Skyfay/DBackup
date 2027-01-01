@@ -30,6 +30,8 @@ const BY_KIND = "the kind of the connection decides the right, checked in the ha
 /** A week of checks at one a minute. */
 const MAX_HEALTH_CHECKS = 10_080;
 
+const HostKeySchema = z.object({ fingerprint: z.string().regex(FINGERPRINT_PATTERN) });
+
 const RestoreTargetSchema = z.object({
     /** Empty asks only what the caller may do with the connection. */
     databases: z.array(z.object({
@@ -193,6 +195,7 @@ export function connectionReadRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/adapters/:id/restore-target",
+        readsBody: RestoreTargetSchema,
         requires: PERMISSIONS.STORAGE.RESTORE,
         failure: "The path could not be checked. The log of DBackup has the details.",
         handler: async ({ ctx, params: { id }, request }) => {
@@ -218,12 +221,13 @@ export function connectionReadRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/adapters/:id/ssh-host-key",
+        readsBody: HostKeySchema,
         signedIn: BY_KIND,
         failure: "The key could not be trusted. The log of DBackup has the details.",
         handler: async ({ ctx, params: { id }, request }) => {
             const refusal = await refuseHostKey(ctx, id);
             if (refusal) return refusal;
-            const { body, refused } = await readBody(request, z.object({ fingerprint: z.string().regex(FINGERPRINT_PATTERN) }), "Send the fingerprint of the key to trust, like SHA256:...");
+            const { body, refused } = await readBody(request, HostKeySchema, "Send the fingerprint of the key to trust, like SHA256:...");
             if (refused) return refused;
             const { fingerprint, previous } = await acceptHostKey(id, body.fingerprint, { userId: ctx.userId, apiKeyId: apiCaller(ctx).apiKeyId });
             return Response.json({ success: true, data: { fingerprint, previous } });

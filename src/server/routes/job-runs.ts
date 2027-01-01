@@ -35,6 +35,7 @@ export function jobRunRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/jobs/:id/run",
+        readsBody: RunBody,
         // Locking the backup this run makes is part of running the job, as CI keys with only
         // jobs:execute have done since the lock came. It takes no backup away from anyone.
         requires: PERMISSIONS.JOBS.EXECUTE,

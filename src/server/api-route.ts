@@ -20,6 +20,14 @@ import { requestHeaders } from "@/lib/server/request-headers";
 import { unauthorized } from "@/lib/server/unauthorized";
 import { webRequest } from "./web";
 
+declare module "fastify" {
+    /** What a route takes, for the test that holds the API reference against it. */
+    interface FastifyContextConfig {
+        query?: z.ZodObject;
+        body?: z.ZodType;
+    }
+}
+
 /** The names after a colon in an address, like `id` in `/api/jobs/:id`. */
 type ParamsOf<Url extends string> =
     Url extends `${string}:${infer Name}/${infer Rest}` ? { [Key in Name]: string } & ParamsOf<Rest>
@@ -44,6 +52,8 @@ interface Shape<Method extends string, Url extends string, Query extends z.ZodOb
     query?: Query;
     /** The JSON body it takes. A route that reads something else takes it from `request`. */
     body?: Body;
+    /** The body the handler reads later with `readBody`, named here for the check of the API reference. */
+    readsBody?: z.ZodType;
     /** Answered with 400 when the query or the body does not fit, instead of the usual sentence. A function for the body makes it from what is wrong. */
     invalid?: string | ((error: z.ZodError) => string | Response);
     /** Answered with 500 when the handler breaks. What broke goes to the log. */
@@ -116,6 +126,7 @@ export function apiRoute<Method extends "GET" | "POST" | "PUT" | "PATCH" | "DELE
     app.route({
         method: route.method,
         url: route.url,
+        config: { query: route.query, body: route.body ?? route.readsBody },
         handler: async (sent): Promise<Response> => {
             const params = sent.params as ParamsOf<Url>;
             try {

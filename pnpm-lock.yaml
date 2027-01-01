@@ -344,6 +344,9 @@ importers:
       vitest-mock-extended:
         specifier: ^5.1.1
         version: 5.1.1(typescript@5.9.3)(vitest@4.1.12)
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
 packages:
 

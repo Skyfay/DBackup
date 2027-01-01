@@ -42,6 +42,8 @@ const SettingsSchema = z.object({
 });
 const CreateSchema = SettingsSchema.extend({ type: z.string().optional(), adapterId: z.string().optional() });
 
+const CloneSchema = z.object({ name: z.string().optional(), role: z.unknown().optional() }).optional();
+
 /** The settings actions, and what each one switches. */
 const FLAG_ACTIONS = {
     "disable-health-alerts": { healthNotificationsDisabled: true },
@@ -138,6 +140,7 @@ export function connectionRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "PUT",
         url: "/api/adapters/:id",
+        readsBody: SettingsSchema,
         signedIn: BY_KIND,
         failure: "The connection could not be saved. The log of DBackup has the details.",
         handler: async ({ ctx, params: { id }, request }) => {
@@ -198,6 +201,7 @@ export function connectionRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "POST",
         url: "/api/adapters/:id/clone",
+        readsBody: CloneSchema,
         signedIn: BY_KIND,
         failure: "The connection could not be copied.",
         handler: async ({ ctx, params: { id }, request }) => {
@@ -205,7 +209,7 @@ export function connectionRoutes(app: FastifyInstance): void {
             // its guard does not know, which its owner then points at another host.
             const refusal = await refuseChange(ctx, id) ?? await storedSecretsRefusal(ctx, id);
             if (refusal) return refusal;
-            const { body, refused } = await readBody(request, z.object({ name: z.string().optional(), role: z.unknown().optional() }).optional());
+            const { body, refused } = await readBody(request, CloneSchema);
             if (refused) return refused;
 
             const result = await cloneAdapter(id, { name: body?.name, role: body?.role });

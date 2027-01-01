@@ -120,6 +120,7 @@ Every action and route that changes something, runs something, restores or hands
 - Zod on every boundary, `z.coerce` for anything from a form or query string. Adapter schemas live in `src/lib/adapters/definitions/`.
 - A connection config is checked with `assertConfigFitsSchema` before it is stored. A config of a form that nothing stores goes through `assertConfigOffHost` or `overlayCredentialsOnConfig`, never to an adapter as sent.
 - A body that names other records by id is parsed with a schema whose ids are strings, like `parseJobBody`. Prisma takes an object like `{ set: "<id>" }` on a foreign key as a write of its own. `assertOwnRecords` is the second line.
+- The API reference in `api-docs/openapi.yaml`, copied to `public/openapi.yaml`, describes the public routes, and `tests/unit/server/api-reference.test.ts` holds it against their schemas. A new route gets an entry there or a line in the list of routes only the app calls. A handler that reads its body itself with `readBody` names the schema in `readsBody`.
 
 ## Database access
 

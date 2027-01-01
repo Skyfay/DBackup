@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { SettingsClient } from "@/components/dashboard/settings/settings-client";
 import { getViewer, hasPermissionWithContext } from "@/lib/auth/access-control";
 import { PERMISSIONS, TRASH_ADMIN_PERMISSION } from "@/lib/auth/permissions";
+import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { getSettingsModel } from "@/services/system/settings-model";
 
 /**
@@ -16,10 +17,16 @@ export async function PlatformSettingsView({ tenantCount }: { tenantCount: numbe
     if (!hasPermissionWithContext(viewer, PERMISSIONS.SETTINGS.READ)) redirect("/dashboard");
 
     const withTrash = tenantCount <= 1 && hasPermissionWithContext(viewer, PERMISSIONS.TENANT_SETTINGS.READ);
+    // The fields pick connections of the home tenant, so a right to read them in another tenant says nothing.
+    const atHome = viewer.isPlatformAdmin || viewer.tenantId === HOME_TENANT_ID;
     const model = await getSettingsModel({
         canManage: hasPermissionWithContext(viewer, PERMISSIONS.SETTINGS.WRITE),
         isPlatformAdmin: viewer.isPlatformAdmin,
         allTenants: viewer.allTenants,
+        reads: {
+            destinations: atHome && hasPermissionWithContext(viewer, PERMISSIONS.DESTINATIONS.READ),
+            channels: atHome && hasPermissionWithContext(viewer, PERMISSIONS.NOTIFICATIONS.READ),
+        },
         trash: withTrash
             ? { permissions: viewer.permissions, isPlatformAdmin: viewer.isPlatformAdmin, canManage: hasPermissionWithContext(viewer, TRASH_ADMIN_PERMISSION) }
             : null,

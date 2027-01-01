@@ -9,7 +9,7 @@ import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, DialogItemList, dialogNoteCl
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { BulkDialogProps } from "@/components/ui/data-table-types";
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ import { AREAS } from "./notification-words";
 const log = logger.child({ component: "notification-bulk" });
 
 interface SendToDialogProps extends BulkDialogProps<NotificationEventRow> {
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     defaultChannels: string[];
 }
 
@@ -91,7 +91,7 @@ export function SendToDialog({ rows, onClose, onDone, channels, defaultChannels 
 
 interface DefaultChannelsDialogProps {
     open: boolean;
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     value: string[];
     onOpenChange: (open: boolean) => void;
     onSaved: () => void;

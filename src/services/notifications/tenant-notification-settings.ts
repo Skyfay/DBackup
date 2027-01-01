@@ -15,6 +15,7 @@ import { ValidationError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { TENANT_EVENT_DEFINITIONS, getTenantEventDefinition, type TenantEventDefinition } from "@/lib/notifications/tenant-events";
 import type { NotificationEventRow, NotificationsModel } from "./notification-settings-service";
+import { toConnectionChoices } from "@/services/adapters/connection-choices";
 
 const log = logger.child({ service: "TenantNotificationSettings" });
 
@@ -104,13 +105,18 @@ function rowOf(definition: TenantEventDefinition, config: TenantNotificationConf
     };
 }
 
-/** The Notifications part of the tenant settings: its channels, its default ones and every event of its own data. */
-export async function getTenantNotificationsModel(tenantId: string): Promise<NotificationsModel> {
-    const [config, channels] = await Promise.all([
+/**
+ * The Notifications part of the tenant settings: its channels, its default ones and every event of
+ * its own data. `withAddress` says whether the viewer may read the notification channels, which the
+ * page checks.
+ */
+export async function getTenantNotificationsModel(tenantId: string, withAddress: boolean): Promise<NotificationsModel> {
+    const [config, items] = await Promise.all([
         getTenantNotificationConfig(tenantId),
         // Its own channels, and those other tenants share with it.
         runAsTenant(tenantId, () => connectionOptions("notification")),
     ]);
+    const channels = toConnectionChoices(items, withAddress);
     return {
         channels,
         defaultChannels: config.globalChannels.filter((id) => channels.some((channel) => channel.id === id)),

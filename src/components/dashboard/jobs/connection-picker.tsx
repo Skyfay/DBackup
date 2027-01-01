@@ -60,7 +60,7 @@ function entryOf(option: AdapterOption): PickEntry {
     const type = getAdapterDefinition(option.adapterId)?.name ?? option.adapterId;
     // Where a connection another tenant shares points stays with that tenant.
     const shared = Boolean(providerOf(option));
-    const address = option.config && !shared ? connectionAddress(option.adapterId, option.config) : null;
+    const address = shared ? null : option.address ?? (option.config ? connectionAddress(option.adapterId, option.config) : null);
     const away = Boolean(option.lastStatus && option.lastStatus !== "ONLINE") && isAirGapped(option);
     return {
         id: option.id,

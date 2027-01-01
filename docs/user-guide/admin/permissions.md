@@ -96,6 +96,8 @@ Not every area has every level. A group whose permissions match no level of an a
 
 `vault:read` opens the Vault page, so its **Credentials** tab and the saved logins in the search of the header need `credentials:read` as well. The saved login a connection form offers needs `credentials:read` alone.
 
+Whoever holds `jobs:write` picks the connections of a job by their name. Where a connection points, like its host or folder, shows in the form only with the right to read connections of its type: `sources:view`, `destinations:read` or `notifications:read`. The notification and backup fields of the settings follow the same rule.
+
 A saved login that connections already use goes on a form or a new connection only for someone who may change every kind of connection that signs in with it, or who holds `credentials:reveal`. Someone with `destinations:write` alone cannot pick the login of a database source for an FTP destination, and someone with `sources:write` alone cannot pick the SSH login of a destination. A connection that has the login already keeps it while it stays at its address.
 
 `tenant-settings:write` also restores from [Recently deleted](/user-guide/admin/recently-deleted), deletes for good there and offers **Delete it permanently now** in every delete, each together with the right to change the record. Without it a delete always goes to Recently deleted.

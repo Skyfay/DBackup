@@ -89,9 +89,10 @@ export function holdsRecords(text: string): boolean {
 export const asText = (value: unknown) => JSON.stringify(value, (_key, inner) => (typeof inner === "bigint" ? Number(inner) : inner)) ?? "undefined";
 
 /** One row of the tenant models for a tenant. Every name and setting of Globex carries the mark. */
-async function seedTenant(base: PrismaClient, tenantId: "acme" | "globex", encrypt: (text: string) => string) {
+async function seedTenant(base: PrismaClient, tenantId: "acme" | "globex", encrypt: (text: string) => string, ownMark: string) {
     const id = (name: string) => `${tenantId}-${name}`;
-    const label = (name: string) => (tenantId === "globex" ? `${name} ${MARK}` : name);
+    const mark = tenantId === "globex" ? MARK : ownMark;
+    const label = (name: string) => (mark ? `${name} ${mark}` : name);
     const config = JSON.stringify(tenantId === "globex" ? { host: `${MARK}.invalid`, user: MARK, password: MARK, path: `/srv/${MARK}` } : { host: "acme.invalid" });
     await base.tenant.create({ data: { id: tenantId, name: label(tenantId) } });
     await base.group.create({ data: { tenantId, id: id("admins"), name: label("Admin"), permissions: "[]", fullAccess: true } });
@@ -154,9 +155,10 @@ export interface SweepDatabase {
  * and process of the code from leaving the machine. The three actors work in Acme: its admin with
  * a session, its admin with an API key holding every permission, and Nina of the MSP, whose
  * platform group reaches Acme alone and gives every right a group can give but the settings of
- * the instance, which act on no tenant and restore whole configurations.
+ * the instance, which act on no tenant and restore whole configurations. `ownMark` goes into every
+ * name of Acme, for a test that looks for its data in an answer.
  */
-export async function openSweepDatabase(app: SweepApp, name: string): Promise<SweepDatabase> {
+export async function openSweepDatabase(app: SweepApp, name: string, ownMark = ""): Promise<SweepDatabase> {
     const { tenantScopeExtension } = await import("@/lib/tenant/prisma-scope");
     const { runAsTenant } = await import("@/lib/tenant/context");
     const { apiKeyService } = await import("@/services/auth/api-key-service");
@@ -172,7 +174,7 @@ export async function openSweepDatabase(app: SweepApp, name: string): Promise<Sw
     });
     const base = new PrismaClient({ datasources: { db: { url: `file:${file}` } } });
     app.client = base.$extends(tenantScopeExtension(async () => (await import("@/lib/tenant/current")).requestScope()));
-    for (const tenant of ["acme", "globex"] as const) await seedTenant(base, tenant, encrypt);
+    for (const tenant of ["acme", "globex"] as const) await seedTenant(base, tenant, encrypt, ownMark);
     // Anna, the admin of Acme. Not an admin of the platform, so every check of a tenant applies.
     await base.user.create({ data: { id: "acme-admin", name: "Anna", email: "anna@acme.example", emailVerified: true, createdAt: NOW, updatedAt: NOW, memberships: { create: { tenantId: "acme", groupId: "acme-admins" } } } });
     await base.platformGroup.create({

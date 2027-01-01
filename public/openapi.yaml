@@ -5193,7 +5193,7 @@ paths:
       description: |
         The Groups tab: every group of the tenant of the request with its permissions and members,
         and the people outside the groups for a caller with `users:read`. In All tenants, a session
-        only, the groups of every tenant, read only.
+        only, the groups of every tenant, read only, which also takes `platform-accounts:read`.
 
         `viewerPlatformAdmin` replaced `viewerSuperAdmin` of earlier versions. `superAdmin` of a group
         marks the group with every permission of its tenant.

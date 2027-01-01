@@ -16,8 +16,10 @@ const ACTIVITY_LIMIT = 8;
  * `viewerSessionId` marks the session of whoever looks, which the panel never signs out. `view` is
  * how they read the log, so the activity holds no entry the Audit log tab would hide from them,
  * like one about a tenant beyond the reach of their platform group, see `auditVisibleWhere`.
+ * Without `withTenantRecords` the API keys and the activity stay empty, for a viewer who sees the
+ * account but not the people of the tenant they work in.
  */
-export async function getUserDetails(userId: string, viewerSessionId: string | null, now = Date.now(), view: LogView = FULL_VIEW): Promise<UserDetails | null> {
+export async function getUserDetails(userId: string, viewerSessionId: string | null, now = Date.now(), view: LogView = FULL_VIEW, withTenantRecords = true): Promise<UserDetails | null> {
     const user = await prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -36,7 +38,7 @@ export async function getUserDetails(userId: string, viewerSessionId: string | n
     const [keys, providers, activity, retention] = await Promise.all([
         // Read on their own, not through the user: a relation of a row skips the tenant filter, and
         // an admin of one tenant sees the keys the account holds there only.
-        prisma.apiKey.findMany({
+        !withTenantRecords ? Promise.resolve([]) : prisma.apiKey.findMany({
             where: { userId },
             select: { id: true, name: true, prefix: true, enabled: true, expiresAt: true, lastUsedAt: true },
             orderBy: { createdAt: "desc" },
@@ -44,7 +46,7 @@ export async function getUserDetails(userId: string, viewerSessionId: string | n
         ssoIds.length === 0
             ? Promise.resolve([])
             : prisma.ssoProvider.findMany({ where: { providerId: { in: ssoIds } }, select: { providerId: true, name: true, adapterId: true } }),
-        prisma.auditLog.findMany({
+        !withTenantRecords ? Promise.resolve([]) : prisma.auditLog.findMany({
             where: visible ? { AND: [{ userId }, visible] } : { userId },
             orderBy: { createdAt: "desc" },
             take: ACTIVITY_LIMIT,

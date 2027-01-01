@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({
-    checkPermission: vi.fn(async (permission: string) => {
-        if (!mocks.granted.has(permission)) throw new PermissionError(permission);
+    checkPermission: vi.fn(async (permission: string | readonly string[]) => {
+        if (![permission].flat().some((wanted) => mocks.granted.has(wanted))) throw new PermissionError([permission].flat().join(" or "));
         return mocks.viewer;
     }),
     // The refusal of the real module, which names All tenants and an account of no tenant apart.
@@ -73,6 +73,11 @@ describe("what is shared with customers", () => {
     it("is not read without See what is shared", async () => {
         await expect(actions.getConnectionShare("acme-nas")).rejects.toBeInstanceOf(PermissionError);
         expect(mocks.service.view).not.toHaveBeenCalled();
+    });
+
+    it("is read by whoever may change it, like through the API", async () => {
+        mocks.granted.add(SHARE_PERMISSION);
+        await expect(actions.getConnectionShare("acme-nas")).resolves.toMatchObject({ success: true });
     });
 
     it("is not changed with See what is shared alone", async () => {

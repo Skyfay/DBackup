@@ -46,9 +46,9 @@ const messageOf = (error: unknown, fallback: string) =>
 const outsideTenant = (viewer: { tenantId: string | null; allTenants?: boolean }) =>
     ({ success: false as const, error: tenantRefusal(viewer) ?? "Open the tenant of the connection first." });
 
-/** Who gets a connection of the open tenant, and how each uses it. */
+/** Who gets a connection of the open tenant, and how each uses it, for whoever sees or changes it, like `GET /api/adapters/[id]/share`. */
 export async function getConnectionShare(configId: string) {
-    const viewer = await checkPermission(SEE_SHARING_PERMISSION);
+    const viewer = await checkPermission([SEE_SHARING_PERMISSION, SHARE_PERMISSION]);
     const id = IdSchema.safeParse(configId);
     if (!id.success) return { success: false as const, error: "Invalid request" };
     if (!viewer.tenantId) return outsideTenant(viewer);

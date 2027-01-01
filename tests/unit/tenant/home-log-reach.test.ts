@@ -241,6 +241,11 @@ describe("the entries of the home log about a tenant beyond the reach", () => {
         const full = await asHome(() => getUserDetails("nina", null, NOW.getTime()));
         expect(full?.activity.map((entry) => entry.id)).toEqual(expect.arrayContaining(["about-globex", "names-globex"]));
     });
+
+    it("leaves the activity of the open tenant out for a viewer who sees the account only through the platform", async () => {
+        const details = await asHome(() => getUserDetails("nina", null, NOW.getTime(), undefined, false));
+        expect(details).toMatchObject({ id: "nina", activity: [], apiKeys: [] });
+    });
 });
 
 describe("the entries of the home log about an account beyond the reach", () => {

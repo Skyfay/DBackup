@@ -45,6 +45,7 @@ await checkPermissionWithContext(ctx, PERMISSIONS.SOURCES.READ);
 
 - A page sends everything it passes to a Client Component to the browser, shown or not. It checks its right with `redirectWithoutRight` before it loads, and hands connections over only through `toConnectionChoices`.
 - Helpers come from `@/lib/auth/access-control`, constants from `@/lib/auth/permissions`. Mutations use `.WRITE` or `.DELETE`, reads `.READ`.
+- Every route and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
 - A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in a comment.
 - A route that starts what only a signed-in person finishes, like an OAuth consent (`oauthStartRefusal`), answers an API key with 403.
 - `GET /api/search` searches a kind only while the viewer may open its page. A new kind gets a flag in `SearchScope`, a finder that selects no secret, and rows with `needs` in `components/layout/search-items.ts`.

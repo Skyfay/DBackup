@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Archive, Clock, KeyRound, MousePointerClick, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { ExecutionStatusBadge } from "@/components/dashboard/widgets/execution-status";

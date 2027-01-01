@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 // The key dialog as a stub: what it says, and a key to pick of each kind.
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({
     EncryptionKeyResolutionDialog: ({ open, error, onConfirm }: { open: boolean; error?: string; onConfirm: (result: KeyResolutionResult) => void }) =>

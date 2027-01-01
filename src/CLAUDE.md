@@ -1,6 +1,6 @@
 # Backend and Application Logic
 
-Rules for `src/server/`, `src/client/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file, pages under `src/app/` included, means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
+Rules for `src/server/`, `src/client/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
 
 How the systems work is in the developer guide, [docs/developer-guide/](../docs/developer-guide/). This file holds what a change must not break. Read the page a section links before you change that area.
 
@@ -8,25 +8,24 @@ How the systems work is in the developer guide, [docs/developer-guide/](../docs/
 
 | Layer | Path | Allowed to contain |
 | :--- | :--- | :--- |
-| Addresses | `src/app/**/page.tsx` | The title and the component of a page from `src/components/pages`. Nothing is loaded here. |
 | Page data | `src/server/pages/**` | What a page shows, from services and by the rights of the viewer. No business logic. |
-| Server | `src/server/**` | The Fastify app in front of Next.js: hooks every request passes, and the routes of the API. |
+| Server | `src/server/**` | The Fastify app: the hooks every request passes, the documents and the files of the pages. |
 | Actions | `src/server/actions/**` | What the pages call: auth check, Zod validation, one service call. Nothing else. |
-| Browser side | `src/client/**` | How a page reads its data and a component calls an action. Only types from `src/server`. |
+| Browser side | `src/client/**` | The router, how a page reads its data and a component calls an action. Only types from `src/server`. |
 | API routes | `src/server/routes/**` | Who gets in, Zod validation, service call, response shaping. |
 | Services | `src/services/**`, a folder per domain | All business logic. The only layer that owns rules. |
 | Adapters | `src/lib/adapters/**` | Protocol-specific I/O behind a shared interface. |
 
-Services do not perform permission checks, that is the caller's job, and never import from `src/app/`. A page with many parts reads one page model from its service, like `settings-model.ts` or `users-model.ts`.
+Services do not perform permission checks, that is the caller's job, and never import from `src/server/` or `src/client/`. A page with many parts reads one page model from its service, like `settings-model.ts` or `users-model.ts`.
 
 ## The server
 
-Every request passes the hooks of `src/server/hooks/` before a route or Next.js answers it, see [server.md](../docs/developer-guide/core/server.md). There is no `proxy.ts` and no `instrumentation.ts`.
+Every request passes the hooks of `src/server/hooks/` before a route answers it, see [server.md](../docs/developer-guide/core/server.md). What no route takes is a file of the pages or a document, in `routes/documents.ts`.
 
 - A check by path uses `requestPath()`, never the raw address, which has many spellings.
-- A route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in. Next.js serves none, a `route.ts` under `src/app` fails the tests.
-- An action is an exported async function in `src/server/actions`, served at `/api/app/<file>/<name>`, with its counterpart in `src/client/actions`. There is no `"use server"`. Every function such a file exports is reachable, so a helper stays unexported.
-- A page gets its data from a function in `src/server/pages` with its route in `src/server/routes/pages.ts`, see [Pages](../docs/developer-guide/core/server.md#pages).
+- A route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in.
+- An action is an exported async function in `src/server/actions`, served at `/api/app/<file>/<name>`, with its counterpart in `src/client/actions`. Every function such a file exports is reachable, so a helper stays unexported.
+- A page gets its data from a function in `src/server/pages` with its route in `src/server/routes/pages.ts`. Its address and title stand in `src/lib/core/pages.ts`, its component in `src/client/router.tsx`, see [Pages](../docs/developer-guide/core/server.md#pages).
 - Work at start goes into `startServer()`.
 
 ## Permissions
@@ -134,11 +133,11 @@ Every action and route that changes something, runs something, restores or hands
 
 ## State in memory
 
-A build loads a module twice (`src/server` and the pages), so a Map or a `let` at the top of a module is one per copy.
+`pnpm dev` loads a module anew after a change, while the runs that still go on keep the copy they started with. So a Map or a `let` at the top of a module is one per copy.
 
 - State that more than one request or run shares goes through `processState` from `src/lib/core/process-state.ts`. A lint guard finds what does not, and its list names what may stay per copy and why.
 - An error class that is caught after a shared promise carries a `kind`, like those in `src/lib/logging/errors.ts`, so `instanceof` holds across the copies.
-- The Prisma client stays one per copy on purpose, see `src/lib/prisma.ts`.
+- The whole server shares one Prisma client with one connection. A statement that takes long, like a VACUUM, runs in `withOwnConnection` of `src/lib/prisma.ts`, or every page waits behind it.
 
 ## Responses, errors and logging
 

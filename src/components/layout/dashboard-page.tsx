@@ -1,6 +1,4 @@
-"use client";
-
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/client/navigation";
 import { usePage, type PageProps } from "@/client/pages";
 import { PickTenantPage } from "@/components/tenant/tenant-pick";
 

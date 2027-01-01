@@ -5,7 +5,6 @@
  * created, whatever the caller may do.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
     checked: [] as string[],
@@ -19,7 +18,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: vi.fn((_ctx: unknown, permission: string) => mocks.checked.push(permission)),
     hasPermissionWithContext: vi.fn().mockReturnValue(false),
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue({}), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn(), logFor: vi.fn() } }));
 vi.mock("@/services/adapters/adapter-create", () => ({ createAdapter: mocks.create }));
@@ -31,7 +30,7 @@ const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
 const POST = routeHandler(connectionRoutes, "POST", "/api/adapters");
 
 const post = (body: Record<string, unknown>) =>
-    POST(new NextRequest("http://localhost/api/adapters", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));
+    POST(new Request("http://localhost/api/adapters", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -49,7 +48,7 @@ describe("a connection of a kind the route does not know", () => {
     });
 
     it("is never listed", async () => {
-        const response = await GET(new NextRequest("http://localhost/api/adapters?type=everything"));
+        const response = await GET(new Request("http://localhost/api/adapters?type=everything"));
         expect(response.status).toBe(400);
         expect(mocks.list).not.toHaveBeenCalled();
     });

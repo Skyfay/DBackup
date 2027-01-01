@@ -20,7 +20,7 @@ describe("joining a tenant through an invitation", () => {
     });
 
     it("tells the other tabs of the browser about the tenant the session works in now, before it opens the dashboard", async () => {
-        vi.doMock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
+        vi.doMock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
         vi.doMock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
         vi.doMock("@/lib/auth/client", () => ({ signOut: vi.fn() }));
         vi.doMock("@/client/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));
@@ -48,7 +48,7 @@ describe("joining a tenant through an invitation", () => {
     });
 
     it("warns an account whose provider of a customer's tenant stops signing it in once it joins", async () => {
-        vi.doMock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
+        vi.doMock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
         vi.doMock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
         vi.doMock("@/lib/auth/client", () => ({ signOut: vi.fn() }));
         vi.doMock("@/client/actions/tenant/invitation", () => ({ acceptInvitation: (...args: unknown[]) => mocks.accept(...args) }));

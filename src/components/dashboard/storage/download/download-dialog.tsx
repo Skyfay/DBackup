@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Database, Download, FileLock2, FolderOpen, RotateCw } from "lucide-react";
 import type { KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";

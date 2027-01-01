@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowRightLeft, Download, Info, Loader2, Lock, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { kindNames } from "@/components/adapter/connection-columns";

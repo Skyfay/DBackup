@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { Check, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";

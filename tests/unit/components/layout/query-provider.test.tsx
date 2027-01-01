@@ -3,12 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const refresh = vi.fn();
-vi.mock("next/navigation", () => {
-    const router = { refresh: () => refresh() };
-    return { useRouter: () => router };
-});
-
 import { pagesChanged } from "@/client/page-changes";
 import { PAGE_KEY } from "@/client/pages";
 import { QueryProvider } from "@/client/query-provider";
@@ -32,6 +26,5 @@ describe("a change of what the pages show", () => {
         });
         expect(await screen.findByText("Read 2")).toBeInTheDocument();
         expect(read).toHaveBeenCalledTimes(2);
-        expect(refresh).toHaveBeenCalledTimes(1);
     });
 });

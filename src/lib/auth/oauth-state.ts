@@ -26,7 +26,7 @@ interface StoredState extends OAuthBinding {
 /** Long enough to sign in at the provider and give consent, short enough not to linger. */
 const STATE_TTL_MS = 15 * 60 * 1000;
 
-/** One store for the whole process, since Next.js builds several module graphs. */
+/** One store for the whole process, also after `pnpm dev` loaded this module anew. */
 const STORE_KEY = Symbol.for("dbackup.oauthStates");
 type StateGlobal = typeof globalThis & { [STORE_KEY]?: Map<string, StoredState> };
 

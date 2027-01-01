@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronRight, DatabaseBackup, Eye, Handshake, Play, Plus, ScrollText, SlidersHorizontal, UserCog, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

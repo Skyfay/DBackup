@@ -1,5 +1,3 @@
-"use client";
-
 import { saveGeneralSettingsAction } from "@/client/actions/settings/settings";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Input } from "@/components/ui/input";

@@ -17,11 +17,7 @@ export const authService = {
           email: data.email,
           password: data.password,
         },
-        // We do not pass headers, to avoid setting cookies on the current response (hopefully)
-        // Or we can explicitly tell it not to sign in if supported, but signUpEmail usually signs in.
-        // Since we are in an action, unless we manually forward Set-Cookie headers,
-        // the implicit session creation (DB side) won't affect the browser's cookie jar
-        // unless better-auth magic hooks into Next.js headers() automatically.
+        // Without headers, so the sign-in that comes with a sign-up sets no cookie on the answer.
       });
       return result;
     } catch (error: unknown) {

@@ -6,7 +6,6 @@
  * writes nothing.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 type Ctx = { userId: string; tenantId: string | null; allTenants: boolean; isPlatformAdmin: boolean; permissions: string[]; authMethod: "session" };
@@ -20,7 +19,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => ctx.isPlatformAdmin || ctx.permissions.includes(permission);
     return {
@@ -58,7 +57,7 @@ const accessCheck = routeHandler(connectionFormRoutes, "POST", "/api/adapters/ac
 const databaseStats = routeHandler(databaseBrowserRoutes, "POST", "/api/adapters/database-stats");
 const sourceDatabases = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/databases");
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const EDITOR: Ctx = { userId: "lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions: ["sources:view", "sources:read", "sources:write"], authMethod: "session" };
 const FORM = { adapterId: "mysql", config: { host: "db.example" } };
 
@@ -96,7 +95,7 @@ describe("the access check of a connection form", () => {
 
 describe("the databases of a saved source", () => {
     it("notes the read with the source once it ran", async () => {
-        const response = await sourceDatabases(new NextRequest("http://localhost/api"), { params: Promise.resolve({ id: "src-1" }) });
+        const response = await sourceDatabases(new Request("http://localhost/api"), { params: Promise.resolve({ id: "src-1" }) });
 
         expect(response.status).toBe(200);
         expect(mocks.logFor).toHaveBeenCalledWith(EDITOR, "EXECUTE", "SOURCE", { action: "databases_read", name: "Shop MySQL", adapter: "mysql", success: true }, "src-1", { tenantId: "acme" });
@@ -105,7 +104,7 @@ describe("the databases of a saved source", () => {
     it("notes a read the server refused too", async () => {
         mocks.listSourceDatabases.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
 
-        await sourceDatabases(new NextRequest("http://localhost/api"), { params: Promise.resolve({ id: "src-1" }) });
+        await sourceDatabases(new Request("http://localhost/api"), { params: Promise.resolve({ id: "src-1" }) });
 
         expect(mocks.logFor).toHaveBeenCalledWith(EDITOR, "EXECUTE", "SOURCE", expect.objectContaining({ action: "databases_read", success: false }), "src-1", { tenantId: "acme" });
     });

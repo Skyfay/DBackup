@@ -1,7 +1,5 @@
-"use client"
-
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { Link } from "@/client/link"
+import { useRouter } from "@/client/navigation"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { ArrowUpRight, BookOpen, FileCode2, Globe, LogOut, Monitor, Moon, MoreHorizontal, Palette, ShieldCheck, Sparkles, Sun, SunMoon, User, type LucideIcon } from "lucide-react"
 import { useTheme } from "next-themes"

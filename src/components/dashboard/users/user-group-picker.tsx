@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { User, Users } from "lucide-react";
 import type { Button } from "@/components/ui/button";

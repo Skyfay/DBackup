@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Check, X } from "lucide-react";
 import { ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator } from "@/components/ui/context-menu";

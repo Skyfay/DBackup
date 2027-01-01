@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";

@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { OutcomeChips } from "@/components/dashboard/jobs/notification-overview";

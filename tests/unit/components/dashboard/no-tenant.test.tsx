@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
     getDashboardOverview: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
+vi.mock("@/client/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: async () => ({ user: { id: "u-anna" }, session: { id: "s-1" } }) } } }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/auth/access-control")>()),

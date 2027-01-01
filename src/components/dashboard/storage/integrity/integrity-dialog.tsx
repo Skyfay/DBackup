@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ChevronDown, Copy, History, KeyRound, ShieldCheck } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowDownToLine, ChevronDown, ChevronUp, Database, ListFilter, ScrollText, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

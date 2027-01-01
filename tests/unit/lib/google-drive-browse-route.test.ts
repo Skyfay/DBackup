@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -32,7 +31,7 @@ import { folderRoutes } from "@/server/routes/folders";
 import { routeHandler } from "../server/serve-routes";
 const POST = routeHandler(folderRoutes, "POST", "/api/system/filesystem/google-drive");
 
-const request = (body: unknown) => new NextRequest("http://localhost/api/system/filesystem/google-drive", { method: "POST", body: JSON.stringify(body) });
+const request = (body: unknown) => new Request("http://localhost/api/system/filesystem/google-drive", { method: "POST", body: JSON.stringify(body) });
 
 /** A member with the right to change destinations, which is what browsing a drive takes. */
 const MEMBER = { userId: "ada", isPlatformAdmin: false, authMethod: "session", tenantId: "default", permissions: [PERMISSIONS.DESTINATIONS.WRITE] as string[] };

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -10,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     listDatabasePage: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: (...args: unknown[]) => mocks.getAuthContext(...args),
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
@@ -34,8 +33,8 @@ const getDatabases = routeHandler(databaseRoutes, "GET", "/api/databases/list");
 
 const signedIn = (permissions: string[], extra: Record<string, unknown> = {}) =>
     mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "acme", allTenants: false, ...extra });
-const jobs = (query = "") => getJobs(new NextRequest(`http://localhost/api/jobs/list${query}`));
-const databases = (query = "") => getDatabases(new NextRequest(`http://localhost/api/databases/list${query}`));
+const jobs = (query = "") => getJobs(new Request(`http://localhost/api/jobs/list${query}`));
+const databases = (query = "") => getDatabases(new Request(`http://localhost/api/databases/list${query}`));
 
 describe("the paged list of the Jobs page", () => {
     beforeEach(() => {

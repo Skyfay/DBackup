@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, Globe, Share2, ShieldCheck, UserCheck } from "lucide-react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { listed } from "@/components/dashboard/users/user-strip";

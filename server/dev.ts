@@ -1,18 +1,17 @@
 /**
- * The server of `pnpm dev`: the same path a request takes in the image, with Next.js in dev mode
- * behind src/server. Plain HTTP on PORT, 3000 by default, and the next free port when that one is
- * taken, so several checkouts can run side by side.
+ * The server of `pnpm dev`: the same path a request takes in the image, with Vite beside it, which
+ * hands out the pages from source and reloads them after a change. Plain HTTP on PORT, 3000 by
+ * default, and the next free port when that one is taken, so several checkouts can run side by side.
  *
  *   pnpm dev -p 3001      on another port, and only on that one
  *   pnpm dev -H 127.0.0.1 on one address
  */
 
 import { createServer, type RequestListener, type Server } from "node:http";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import next from "next";
+import { loadEnv } from "vite";
 
 import { createAddressStep } from "./address-step";
 import { loadDevApp } from "./dev-loader";
@@ -20,9 +19,6 @@ import { stopOnSignal } from "./stop-on-signal";
 
 const root = path.resolve(__dirname, "..");
 const PORTS_TO_TRY = 20;
-
-/** Reads the `.env` files the way Next.js does, with the package Next.js brings along. */
-const { loadEnvConfig } = createRequire(require.resolve("next/package.json"))("@next/env") as { loadEnvConfig: (dir: string, dev: boolean) => unknown };
 
 /** Listens on the port, or on the next free one unless it was asked for by name. */
 async function listen(server: Server, port: number, hostname: string | undefined, fixed: boolean): Promise<number> {
@@ -46,12 +42,13 @@ async function listen(server: Server, port: number, hostname: string | undefined
 async function main(): Promise<void> {
     (process.env as Record<string, string | undefined>).NODE_ENV = "development";
     process.chdir(root);
-    loadEnvConfig(root, true);
+    // From .env and .env.development, each also with .local. What is set already counts.
+    Object.assign(process.env, loadEnv("development", root, ""));
 
     const { values } = parseArgs({ options: { port: { type: "string", short: "p" }, hostname: { type: "string", short: "H" } } });
     const setAddress = createAddressStep();
 
-    // The port is taken first, since Next.js wants to know it. Nobody is answered before the app is ready.
+    // The port is taken first. Nobody is answered before the app is ready.
     const ready: { handle?: RequestListener } = {};
     const server = createServer((req, res) => {
         if (ready.handle) return ready.handle(req, res);
@@ -59,11 +56,7 @@ async function main(): Promise<void> {
     });
     const port = await listen(server, Number(values.port ?? process.env.PORT ?? 3000), values.hostname, values.port !== undefined);
 
-    const app = next({ dev: true, dir: root, hostname: values.hostname ?? "localhost", port, httpServer: server });
-    await app.prepare();
-    server.on("upgrade", app.getUpgradeHandler());
-
-    const dev = await loadDevApp(root, app.getRequestHandler());
+    const dev = await loadDevApp(root, server);
     await dev.start();
     ready.handle = (req, res) => {
         setAddress(req);

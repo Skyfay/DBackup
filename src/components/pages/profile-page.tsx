@@ -1,5 +1,3 @@
-"use client";
-
 import { ProfileClient } from "@/components/dashboard/profile/profile-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";
 import type { profilePage } from "@/server/pages/profile";

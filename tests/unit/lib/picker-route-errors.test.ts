@@ -6,7 +6,6 @@
  * stays in the log behind a fixed sentence instead of naming a path of the server.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
 import { AdapterAnswerError, asAdapterAnswer } from "@/lib/adapters/adapter-answer";
 
@@ -17,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 const CTX = { userId: "lena", tenantId: "default", allTenants: false, isPlatformAdmin: false, permissions: ["sources:view", "destinations:read", "jobs:write"], authMethod: "session" };
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => CTX,
     checkPermissionWithContext: (ctx: typeof CTX, permission: string) => {
@@ -42,7 +41,7 @@ const databases = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/d
 const browse = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/browse");
 
 const params = { params: Promise.resolve({ id: "conn-1" }) };
-const request = new NextRequest("http://localhost/api/adapters/conn-1/browse?path=www");
+const request = new Request("http://localhost/api/adapters/conn-1/browse?path=www");
 const INTERNAL = new Error("SQLITE_BUSY: database is locked at /app/data/dbackup.db");
 
 async function answer(response: Response) {

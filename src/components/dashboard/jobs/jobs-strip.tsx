@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarClock, CircleCheck, Clock, LoaderCircle, TriangleAlert } from "lucide-react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

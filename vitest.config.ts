@@ -19,7 +19,7 @@ export default defineConfig({
     testTimeout: 15_000,
     include: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     // The end-to-end tests run on their own, `pnpm test:e2e`.
-    exclude: ['e2e/**', '**/node_modules/**', '**/dist/**', '**/cypress/**', '**/.{idea,git,cache,output,temp}/**', '**/.next/**', '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*'],
+    exclude: ['e2e/**', '**/node_modules/**', '**/dist/**', '**/cypress/**', '**/.{idea,git,cache,output,temp}/**', '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*'],
     coverage: {
       provider: 'v8',
       reporter: ['lcov', 'text'],

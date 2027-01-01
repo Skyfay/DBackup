@@ -6,7 +6,8 @@ Welcome to the DBackup Developer Guide. This section covers architecture, contri
 
 DBackup is built with:
 
-- **Frontend**: Next.js 16 (App Router), React, TypeScript
+- **Server**: [Fastify](https://fastify.dev) on Node.js, TypeScript
+- **Frontend**: React with [Vite](https://vite.dev) and [TanStack Router](https://tanstack.com/router)
 - **UI Components**: [Shadcn UI](https://ui.shadcn.com)
 - **Styling**: Tailwind CSS
 - **Database**: SQLite via Prisma ORM
@@ -16,11 +17,9 @@ DBackup is built with:
 
 ```
 src/
-├── app/              # Next.js App Router
-│   └── dashboard/    # Dashboard pages
-├── server/           # Fastify server in front of Next.js, with the API routes and the actions
-├── client/           # How components call the actions
-├── components/       # React components
+├── client/           # Browser side: router, how the pages read their data and call the actions
+├── server/           # Fastify server: documents, API routes, data and actions of the pages
+├── components/       # React components, the pages in components/pages
 ├── lib/
 │   ├── adapters/     # Database, Storage, Notification adapters
 │   ├── core/         # Interfaces and types
@@ -73,7 +72,7 @@ pnpm lab:up && pnpm lab:seed
 
 ### Four-Layer Architecture
 
-1. **App Router** (`src/app`) - Route definitions only
+1. **Server** (`src/server`) - Who gets in, validation and the call of a service
 2. **Service Layer** (`src/services`) - Business logic
 3. **Adapter System** (`src/lib/adapters`) - External integrations
 4. **Runner Pipeline** (`src/lib/runner`) - Backup execution

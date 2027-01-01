@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowLeft, ArrowRight, Check, Database, FolderOpen, KeyRound, Loader2, RotateCcw, X, XCircle } from "lucide-react";
 import { DIALOG_FOOTER, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";

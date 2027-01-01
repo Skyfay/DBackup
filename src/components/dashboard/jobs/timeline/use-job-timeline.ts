@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import { wrapError } from "@/lib/logging/errors";

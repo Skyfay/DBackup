@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { saveTableLayout } from "@/client/actions/auth/table-preferences";

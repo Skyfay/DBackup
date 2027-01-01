@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

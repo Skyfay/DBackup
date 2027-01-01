@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { VaultClient } from "@/components/dashboard/vault/vault-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";

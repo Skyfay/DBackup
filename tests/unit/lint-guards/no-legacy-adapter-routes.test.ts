@@ -4,7 +4,7 @@
  * Databases, storage and notification channels are configured on one page,
  * `/dashboard/connections`, with a `?tab=` selecting the section. The old
  * `/dashboard/sources`, `/dashboard/destinations` and `/dashboard/notifications` addresses
- * still work, but only as redirects in next.config.ts for bookmarks - nothing in the app
+ * still work, but only as redirects of src/lib/core/pages.ts for bookmarks, nothing in the app
  * should link there.
  *
  * The guard exists because these paths were easy to miss: the OAuth callbacks alone
@@ -17,9 +17,10 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
+import { DASHBOARD_PATHS, movedPage } from "@/lib/core/pages";
 
 const SRC_DIR = path.resolve(__dirname, "../../../src");
-const NEXT_CONFIG = path.resolve(__dirname, "../../../next.config.ts");
+const REDIRECTS = "lib/core/pages.ts";
 
 /** Each old address with the tab of the Connections page it leads to. */
 const LEGACY_ROUTES: Record<string, string> = {
@@ -43,6 +44,7 @@ describe("Lint Guard: retired adapter routes", () => {
 
         for (const file of collectFiles(SRC_DIR)) {
             const relative = path.relative(SRC_DIR, file).replace(/\\/g, "/");
+            if (relative === REDIRECTS) continue;
 
             fs.readFileSync(file, "utf-8").split("\n").forEach((line, index) => {
                 for (const route of Object.keys(LEGACY_ROUTES)) {
@@ -58,16 +60,11 @@ describe("Lint Guard: retired adapter routes", () => {
         expect(violations, violations.join("\n")).toEqual([]);
     });
 
-    it("bookmarks of the old pages still lead to their tab, written out rather than read from a client module", () => {
-        const config = fs.readFileSync(NEXT_CONFIG, "utf-8");
+    it("bookmarks of the old pages still lead to their tab, with what they asked for", () => {
         for (const [route, tab] of Object.entries(LEGACY_ROUTES)) {
-            expect(config, `${route} should redirect to its tab`).toContain(`{ source: "${route}", destination: "/dashboard/connections?tab=${tab}"`);
-        }
-    });
-
-    it("no page stands in for an old address any more, a page there would win over the redirect", () => {
-        for (const route of Object.keys(LEGACY_ROUTES)) {
-            expect(fs.existsSync(path.join(SRC_DIR, "app", route, "page.tsx")), `${route}/page.tsx`).toBe(false);
+            expect(movedPage(route, "")).toEqual({ to: `/dashboard/connections?tab=${tab}`, permanent: true });
+            expect(movedPage(route, "open=c1&tab=x")?.to).toBe(`/dashboard/connections?open=c1&tab=${tab}`);
+            expect(DASHBOARD_PATHS).not.toContain(route);
         }
     });
 });

@@ -20,7 +20,7 @@ The gate in `src/server/hooks/gate.ts` runs before every request, see [The Serve
 └───────────────────────────────────────────────────────┘
 ```
 
-The server in front of Next.js holds its own copy of every module it imports. The limiters therefore live on `globalThis` under `Symbol.for("dbackup.rateLimiters")`, not in the module, so the start, the action that saves the limits and the gate share one set of limiters and counters.
+`pnpm dev` loads a module anew after a change of it. The limiters therefore live on `globalThis` under `Symbol.for("dbackup.rateLimiters")`, not in the module, so the start, the action that saves the limits and the gate share one set of limiters and counters.
 
 ## Key Files
 
@@ -70,7 +70,7 @@ Every limiter counts per client address, the key `rateLimitKey(clientAddress(hea
 3. The result goes into the header `x-dbackup-client-address`, replacing a value the client sent.
 4. The gate, the audit log, the sign-in records and better-auth (`advanced.ipAddress.ipAddressHeaders`) read that header only.
 
-Only that step replaces the header, so the app trusts it only while `DBACKUP_CUSTOM_SERVER` is `1`, which the step sets before the app loads. Without it `clientAddress()` answers `null`, every request shares one bucket, and the gate drops a header the client sent before the app and better-auth read it. `next start` and `next dev` run neither the step nor the gate and are not supported, use `pnpm start` and `pnpm dev`. `tests/unit/lint-guards/client-address.test.ts` fails when code under `src/` reads `X-Forwarded-For` or `X-Real-IP` itself.
+Only that step replaces the header, so the app trusts it only while `DBACKUP_CUSTOM_SERVER` is `1`, which the step sets before the app loads. Without it `clientAddress()` answers `null`, every request shares one bucket, and the gate drops a header the client sent before the app and better-auth read it. Only `pnpm start` and `pnpm dev` take that step. `tests/unit/lint-guards/client-address.test.ts` fails when code under `src/` reads `X-Forwarded-For` or `X-Real-IP` itself.
 
 ## Database Storage
 

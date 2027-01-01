@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import type { SortingState } from "@tanstack/react-table";
 import { Database, Layers, RefreshCw, Server, ShieldCheck, ShieldOff, Table2 } from "lucide-react";
 import { toast } from "sonner";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { backUpSharedDatabase, getSharedBackupRun } from "@/client/actions/tenant/shared-databases";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { endOfDay, startOfDay } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";

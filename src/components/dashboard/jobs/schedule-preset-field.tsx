@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { CalendarClock, Plus } from "lucide-react";
 import type { SchedulePreset } from "@/client/types";

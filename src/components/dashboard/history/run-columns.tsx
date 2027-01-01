@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import type { RunRow } from "@/services/history/run-types";
 import { RunName, RunStatusCell, SizeCell, StartedCell, StarterCell, TookCell } from "./run-cells";

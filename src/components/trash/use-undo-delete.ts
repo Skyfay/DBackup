@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { undoDeleteAction } from "@/client/actions/settings/trash";

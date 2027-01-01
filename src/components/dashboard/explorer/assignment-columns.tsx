@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRightLeft, Asterisk, Database, EyeOff, History, Lock, Tag, Undo2, Zap } from "lucide-react";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

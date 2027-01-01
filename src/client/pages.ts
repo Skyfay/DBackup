@@ -1,11 +1,13 @@
-"use client";
-
 import { useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useTenantView } from "@/components/tenant/tenant-view";
+import { loginHref } from "@/lib/auth/sign-in-target";
+import { DOCUMENT_ANSWER_ID, type DocumentAnswer } from "@/lib/core/document-answer";
 import { ALL_TENANTS } from "@/lib/tenant/home";
+import { useRouter } from "./navigation";
 import { RemoteActionError, type Sent } from "./remote-actions";
+
+export type { Sent };
 
 /** The queries of the frame and of the open page, which a change reads again. */
 export const SHELL_KEY = ["shell"];
@@ -24,14 +26,30 @@ interface PageData<Props> {
     pickTenant?: true;
 }
 
-/** Asks for a page. A login that ended leads to the login page, a missing right to the Overview. */
+/**
+ * Asks for a page. A login that ended leads to the login page, which leads back to the open one, a
+ * missing right to the Overview.
+ */
 export async function readPage<Props>(name: string, query = ""): Promise<PageData<Props>> {
     const response = await fetch(`/api/app/pages/${name}${query && `?${query}`}`);
-    if (response.status === 401) return { goTo: "/" };
+    if (response.status === 401) return { goTo: loginHref(`${window.location.pathname}${window.location.search}`) };
     if (response.status === 403) return { goTo: "/dashboard" };
     const answer = await response.json().catch(() => null) as { data?: PageData<Props>; error?: string } | null;
     if (!response.ok || !answer?.data) throw new RemoteActionError(answer?.error ?? "The page could not be loaded", response.status);
     return answer.data;
+}
+
+let documentRead = false;
+
+/**
+ * What the page a document opens with shows, or its frame. The server wrote it into the document,
+ * so nothing is asked for the first time. Every later read asks.
+ */
+export async function readFirst<Props>(name: string, query: string): Promise<PageData<Props>> {
+    const text = documentRead ? null : document.getElementById(DOCUMENT_ANSWER_ID)?.textContent;
+    documentRead = true;
+    const sent = text ? (JSON.parse(text) as DocumentAnswer) : null;
+    return sent?.name === name ? (sent.answer as PageData<Props>) : readPage<Props>(name, query);
 }
 
 /**

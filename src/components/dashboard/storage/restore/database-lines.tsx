@@ -1,5 +1,3 @@
-"use client";
-
 import { Database } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
 import { customerNote, lineGroups, type DbFilter, type DbRow, type LineGroup } from "./restore-model";

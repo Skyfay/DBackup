@@ -227,8 +227,8 @@ If your data is mostly large binaries with small internal changes, a chunk-based
 
 DBackup is built with modern technologies:
 
-- **Frontend**: Next.js 16 (App Router), React, Shadcn UI
-- **Backend**: Next.js Server Actions, Prisma ORM
+- **Frontend**: React, Vite, Shadcn UI
+- **Backend**: Node.js, Fastify, Prisma ORM
 - **Database**: SQLite for application state
 - **Streaming**: Native Node.js streams for efficient encryption/compression
 

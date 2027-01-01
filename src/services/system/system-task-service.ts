@@ -39,7 +39,7 @@ const CONFIG_BACKUP_ENABLED = "config.backup.enabled";
 const CONFIG_BACKUP_SCHEDULE = "config.backup.schedule";
 const CHECK_FOR_UPDATES = "general.checkForUpdates";
 
-/** The tasks running right now. On globalThis, since every bundle of Next.js loads this module anew. */
+/** The tasks running right now. On globalThis, since `pnpm dev` loads this module anew after a change. */
 const globalForTasks = globalThis as unknown as { runningSystemTasks?: Set<string> };
 const running = (globalForTasks.runningSystemTasks ??= new Set<string>());
 

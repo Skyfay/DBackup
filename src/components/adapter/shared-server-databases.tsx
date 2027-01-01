@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Database, Loader2, MoreHorizontal, Play, Search } from "lucide-react";
 import { sharedKey } from "@/components/dashboard/shared/shared-model";

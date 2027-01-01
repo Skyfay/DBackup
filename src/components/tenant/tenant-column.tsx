@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Building2 } from "lucide-react";

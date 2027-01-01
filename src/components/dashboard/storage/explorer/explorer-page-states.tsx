@@ -1,5 +1,3 @@
-"use client";
-
 import { HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { JOIN_END, JOIN_MIDDLE } from "@/components/ui/page-head";

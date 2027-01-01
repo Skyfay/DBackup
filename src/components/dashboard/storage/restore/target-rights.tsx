@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, Info, Lock } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";

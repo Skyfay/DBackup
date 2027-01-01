@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     updateExclude: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: async () => ({ id: "ada", isPlatformAdmin: true, tenantId: "default" }),

@@ -5,7 +5,6 @@
  * passes what the server said, never the words of a failure of DBackup itself.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { AdapterAnswerError } from "@/lib/adapters/adapter-answer";
 import { ValidationError } from "@/lib/logging/errors";
 
@@ -21,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 const CTX = { userId: "u1", authMethod: "session", tenantId: "default", allTenants: false, isPlatformAdmin: true, permissions: [] as string[] };
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => CTX,
     checkPermissionWithContext: () => undefined,
@@ -61,7 +60,7 @@ const localRoute = { GET: routeHandler(folderRoutes, "GET", "/api/system/filesys
 const snapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
 const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const LISTING = { currentPath: "/srv", parentPath: "/", entries: [] };
 const entry = (details: Record<string, unknown>) => [CTX, "EXECUTE", "ADAPTER", details];
 
@@ -100,7 +99,7 @@ describe("the audit log of a look at a server", () => {
 
     it("keeps a browse over SFTP of a path field and one of the server DBackup runs on", async () => {
         await remoteRoute.POST(post({ adapterId: "sqlite", config: { host: "files.example.ch" }, path: "/srv" }));
-        await localRoute.GET(new NextRequest("http://localhost/api/system/filesystem?path=/backups"));
+        await localRoute.GET(new Request("http://localhost/api/system/filesystem?path=/backups"));
 
         expect(mocks.logFor.mock.calls).toEqual([
             entry({ action: "folder_browse", adapter: "sqlite", host: "files.example.ch", success: true }),

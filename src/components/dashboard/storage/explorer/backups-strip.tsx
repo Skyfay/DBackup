@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { Archive, Clock, Copy, Layers, ShieldCheck } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Database, Download, FileText, WandSparkles } from "lucide-react";
 import { toast } from "sonner";

@@ -1,5 +1,3 @@
-"use client";
-
 import { LogIn, Pencil, ScrollText, ShieldAlert, ShieldX } from "lucide-react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";

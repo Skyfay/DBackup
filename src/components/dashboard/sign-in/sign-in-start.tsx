@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronRight, Plus } from "lucide-react";
 import { ProviderTile } from "@/components/oidc/provider-logo";
 import { Button } from "@/components/ui/button";

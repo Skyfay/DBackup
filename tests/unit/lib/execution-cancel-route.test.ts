@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { NotFoundError, PermissionError } from "@/lib/logging/errors";
 import type { CancelResult } from "@/services/history/run-cancel";
 
@@ -13,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: () => mocks.ctx(),
     checkAnyPermissionWithContext: (...args: unknown[]) => mocks.check(...args),
@@ -36,7 +35,7 @@ const PROVIDER = { userId: "u2", authMethod: "session", tenantId: "default", isP
 /** May run backups, not restore them. */
 const OPERATOR = { ...PROVIDER, userId: "u3", permissions: ["jobs:execute"] };
 
-const cancel = (id: string) => POST(new NextRequest(`http://localhost/api/executions/${id}/cancel`, { method: "POST" }), { params: Promise.resolve({ id }) });
+const cancel = (id: string) => POST(new Request(`http://localhost/api/executions/${id}/cancel`, { method: "POST" }), { params: Promise.resolve({ id }) });
 
 describe("POST /api/executions/[id]/cancel", () => {
     beforeEach(() => {

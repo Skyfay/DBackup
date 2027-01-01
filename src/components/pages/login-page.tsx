@@ -1,6 +1,5 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/client/navigation";
+import { usePageTitle } from "@/client/page-title";
 import { useOpenPage, type PageProps } from "@/client/pages";
 import { FirstStart } from "@/components/auth/first-start";
 import { LoginForm } from "@/components/auth/login-form";
@@ -12,6 +11,7 @@ export function LoginPage({ initial }: { initial: PageProps<typeof loginPage> })
     const params = useSearchParams();
     const asked = params.get("next");
     const { model, next } = useOpenPage<typeof loginPage>("login", asked ? `next=${encodeURIComponent(asked)}` : "", initial);
+    usePageTitle(model.instanceName);
     return (
         <LoginLayout instanceName={model.instanceName} picture={model.picture} adapters={model.adapters}>
             {model.firstStart ? (

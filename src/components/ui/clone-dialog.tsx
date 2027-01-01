@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useRef, useState } from "react";
 import { Copy, Loader2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";

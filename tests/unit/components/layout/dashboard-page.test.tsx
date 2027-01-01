@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     search: "",
     view: { activeTenantId: "acme" as string | null, allTenants: false },
 }));
-vi.mock("next/navigation", () => {
+vi.mock("@/client/navigation", () => {
     const router = { replace: mocks.replace };
     return { useRouter: () => router, usePathname: () => "/dashboard/vault", useSearchParams: () => new URLSearchParams(mocks.search) };
 });

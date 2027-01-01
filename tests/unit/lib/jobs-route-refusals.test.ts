@@ -4,12 +4,11 @@
  * ValidationError, answers 400 over the API like the other routes, never 500 as if DBackup broke.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ValidationError, ConflictError, NotFoundError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({ createJob: vi.fn(), updateJob: vi.fn(), deleteJob: vi.fn(), logFor: vi.fn() }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "u-1", tenantId: "acme", permissions: ["jobs:write"], isPlatformAdmin: false, authMethod: "apikey" }),
     checkPermissionWithContext: vi.fn(),
@@ -25,7 +24,7 @@ const { routeHandler } = await import("../server/serve-routes");
 const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
 const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
 
-const request = (method: string, body: unknown) => new NextRequest("http://dbackup.test/api/jobs", { method, body: JSON.stringify(body) });
+const request = (method: string, body: unknown) => new Request("http://dbackup.test/api/jobs", { method, body: JSON.stringify(body) });
 const JOB = { name: "Nightly", schedule: "0 2 * * *", destinations: [{ configId: "globex-nas" }] };
 const FOREIGN = new ValidationError("A storage connection the job names is not one of this tenant.");
 
@@ -59,7 +58,7 @@ describe("a job that names a record of another tenant over the API", () => {
 });
 
 describe("deleting a job over the API", () => {
-    const remove = () => job.DELETE(new NextRequest("http://dbackup.test/api/jobs/job-1", { method: "DELETE" }), { params: Promise.resolve({ id: "job-1" }) });
+    const remove = () => job.DELETE(new Request("http://dbackup.test/api/jobs/job-1", { method: "DELETE" }), { params: Promise.resolve({ id: "job-1" }) });
 
     beforeEach(() => vi.clearAllMocks());
 

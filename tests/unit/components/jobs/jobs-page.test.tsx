@@ -7,9 +7,10 @@ import type { JobPage } from "@/services/jobs/job-page-types";
 let search = new URLSearchParams();
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace, refresh: vi.fn() }),
     useSearchParams: () => search,
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({

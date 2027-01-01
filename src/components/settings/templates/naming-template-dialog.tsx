@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useRef, useState } from "react";
 import { FileText, Loader2, Pencil, TriangleAlert } from "lucide-react";
 import type { NamingTemplate } from "@/client/types";

@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     }),
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { unlinkAccount: vi.fn(), signInEmail: vi.fn(), setPassword: vi.fn() } } }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()) }));
 vi.mock("@/lib/prisma", () => ({
     default: {
         account: { count: vi.fn(async () => 2), findFirst: vi.fn(async () => mocks.credential) },

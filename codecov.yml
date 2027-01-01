@@ -24,7 +24,7 @@ ignore:
   - "prisma/**"
   - "docs/**"
   - "src/components/**"
-  - "src/app/**"
+  - "src/client/**"
   - "src/hooks/**"
   - "src/types/**"
   - "src/lib/testing/**"

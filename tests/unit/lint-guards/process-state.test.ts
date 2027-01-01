@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * A build loads a module once per bundle, so a `let` or a Map at the top of a module is one per
- * copy, and a run of the scheduler does not see what an API route noted. State of the process goes
+ * `pnpm dev` loads a module anew after a change, so a `let` or a Map at the top of a module is one
+ * per copy, and a run that still goes on does not see what an API route noted. State of the process goes
  * through `processState` or `globalThis`. What may stay per copy is listed here with its reason.
  *
  * It sees a top-level `let`, a container a module changes, and a Map or Set in a class the module
@@ -111,9 +111,8 @@ function isSharedInstance(name: string, variables: Map<string, string>): boolean
 
 describe("state at the top of a module", () => {
     it("is shared by the process or listed with the reason it may be one per copy", () => {
-        const found = ["lib", "services", "app", "server"].flatMap((dir) => sourceFiles(path.join(SRC, dir))).flatMap((file) => {
+        const found = ["lib", "services", "server"].flatMap((dir) => sourceFiles(path.join(SRC, dir))).flatMap((file) => {
             const text = fs.readFileSync(file, "utf8");
-            if (/^\s*["']use client["']/m.test(text.slice(0, 400))) return [];
             return stateOf(file, text).map((name) => `${path.relative(SRC, file)} ${name}`);
         });
         expect(found.filter((entry) => !(entry in PER_COPY)), "Keep it in processState (src/lib/core/process-state.ts)").toEqual([]);
@@ -121,7 +120,7 @@ describe("state at the top of a module", () => {
     });
 
     it("gives every state a name of its own", () => {
-        const names = ["lib", "services", "app", "server"]
+        const names = ["lib", "services", "server"]
             .flatMap((dir) => sourceFiles(path.join(SRC, dir)))
             .flatMap((file) => [...fs.readFileSync(file, "utf8").matchAll(/processState(?:<[^(]*>)?\("([^"]+)"/g)].map((match) => match[1]));
         expect(names.length).toBeGreaterThan(5);

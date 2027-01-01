@@ -1,7 +1,5 @@
-"use client";
-
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";
 import { switchTenant } from "@/client/actions/tenant/tenant";

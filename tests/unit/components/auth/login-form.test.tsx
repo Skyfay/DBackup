@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     backup: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/auth/client", () => ({
     signIn: { email: mocks.email, sso: mocks.sso, passkey: mocks.passkey },
     authClient: { twoFactor: { verifyTotp: mocks.totp, verifyBackupCode: mocks.backup } },

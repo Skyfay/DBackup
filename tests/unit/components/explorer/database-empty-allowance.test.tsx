@@ -8,7 +8,7 @@ import { TenantViewProvider } from "@/components/tenant/tenant-view";
 import { ALL_ALLOWED } from "@/lib/tenant/allowances";
 import { overview, serve } from "./database-fixtures";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

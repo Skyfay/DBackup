@@ -12,8 +12,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/client/page-changes", () => ({ pagesChanged: () => mocks.refresh() }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useSearchParams: () => mocks.params,
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
     useRouter: () => ({ push: mocks.push }),
     usePathname: () => "/dashboard/jobs",
 }));

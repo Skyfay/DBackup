@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { replaceAddress, useSearchParams } from "@/client/navigation";
 import { useTenantView } from "@/components/tenant/tenant-view";
 
 /** The address parameter that opens the form of a new record, like `/dashboard/jobs?new=1`. */
@@ -35,10 +33,10 @@ export function useNewFromLink(ready: boolean, open: () => void) {
         if (!ready || allTenants || handled.current) return;
         handled.current = true;
         openRef.current();
-        // The history of the browser, so the page stays as it is. Next.js follows it in useSearchParams.
+        // The history of the browser, so the page stays as it is. useSearchParams follows it.
         const rest = new URLSearchParams(window.location.search);
         rest.delete(NEW_PARAM);
         const query = rest.toString();
-        window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+        replaceAddress(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
     }, [wanted, ready, allTenants]);
 }

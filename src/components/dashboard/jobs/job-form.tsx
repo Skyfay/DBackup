@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useFieldArray } from "react-hook-form";
 import { Bell, CalendarClock, Database, HardDrive, Layers, Loader2, Lock, Pencil, Plus, Shrink, SlidersHorizontal, type LucideIcon } from "lucide-react";

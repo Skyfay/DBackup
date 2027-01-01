@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
 import { ServiceError } from "@/lib/logging/errors";
 
 vi.mock("@/lib/logging/logger", () => ({
@@ -12,7 +11,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: (...args: unknown[]) => mockGetAuthContext(...args),
 }));
 
-vi.mock("next/headers", () => ({ headers: () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 const mockCreateSnapshot = vi.fn();
 vi.mock("@/services/config/database-copy", async (importOriginal) => ({
@@ -42,7 +41,7 @@ const platformAdmin = { userId: "admin-1", permissions: [], isPlatformAdmin: tru
 function getRequest(token?: string) {
     const url = new URL("http://localhost:3000/api/settings/database/download");
     if (token) url.searchParams.set("token", token);
-    return new NextRequest(url, { method: "GET" });
+    return new Request(url, { method: "GET" });
 }
 
 describe("Database download route", () => {

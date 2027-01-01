@@ -4,7 +4,6 @@
  * route, or into a catch that only knew other errors, and the caller got a 500 as if DBackup broke.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     has: (_permission: string): boolean => false,
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: Headers, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "max", permissions: [], isPlatformAdmin: false, authMethod: "session", tenantId: "default", allTenants: false }),
@@ -108,35 +107,35 @@ const { ALL_TENANTS_REFUSAL } = await vi.importActual<typeof import("@/lib/auth/
 
 const url = "http://localhost/api/x";
 const params = { params: Promise.resolve({ id: "job-1" }) };
-const json = (method: string, body: unknown = {}) => new NextRequest(url, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const json = (method: string, body: unknown = {}) => new Request(url, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 
 const calls: [string, () => Promise<Response>][] = [
-    ["DELETE /api/jobs/[id]", () => job.DELETE(new NextRequest(url, { method: "DELETE" }), params)],
+    ["DELETE /api/jobs/[id]", () => job.DELETE(new Request(url, { method: "DELETE" }), params)],
     ["PUT /api/jobs/[id]", () => job.PUT(json("PUT", { name: "Shop" }), params)],
     ["POST /api/jobs/[id]/clone", () => clone.POST(json("POST"), params)],
-    ["GET /api/settings/system-tasks", () => tasks.GET(new NextRequest(url))],
+    ["GET /api/settings/system-tasks", () => tasks.GET(new Request(url))],
     ["POST /api/settings/system-tasks", () => tasks.POST(json("POST", { taskId: "HEALTH_CHECK", enabled: false }))],
     ["PUT /api/settings/system-tasks", () => tasks.PUT(json("PUT", { taskId: "HEALTH_CHECK" }))],
     ["GET /api/settings/login-image", () => loginImage.GET()],
-    ["POST /api/settings/login-image", () => loginImage.POST(new NextRequest(url, { method: "POST", body: new FormData() }))],
+    ["POST /api/settings/login-image", () => loginImage.POST(new Request(url, { method: "POST", body: new FormData() }))],
     ["DELETE /api/settings/login-image", () => loginImage.DELETE()],
-    ["GET /api/adapters/[id]/browse", () => browse.GET(new NextRequest(`${url}?path=`), params)],
-    ["GET /api/adapters/[id]/databases", () => databases.GET(new NextRequest(url), params)],
+    ["GET /api/adapters/[id]/browse", () => browse.GET(new Request(`${url}?path=`), params)],
+    ["GET /api/adapters/[id]/databases", () => databases.GET(new Request(url), params)],
     ["POST /api/settings/config-backup/restore/apply", () => restoreApply.POST(json("POST", { token: "t-1" }))],
-    ["GET /api/adapters", () => adapters.GET(new NextRequest(`${url}?type=database`))],
+    ["GET /api/adapters", () => adapters.GET(new Request(`${url}?type=database`))],
     ["POST /api/adapters", () => adapters.POST(json("POST", { name: "Shop", type: "database", adapterId: "mysql", config: {} }))],
-    ["GET /api/credentials", () => credentials.GET(new NextRequest(url))],
+    ["GET /api/credentials", () => credentials.GET(new Request(url))],
     ["POST /api/credentials", () => credentials.POST(json("POST", { name: "Login", type: "USERNAME_PASSWORD", data: {} }))],
-    ["GET /api/credentials/[id]", () => credential.GET(new NextRequest(url), params)],
+    ["GET /api/credentials/[id]", () => credential.GET(new Request(url), params)],
     ["PUT /api/credentials/[id]", () => credential.PUT(json("PUT", { name: "Login" }), params)],
-    ["DELETE /api/credentials/[id]", () => credential.DELETE(new NextRequest(url, { method: "DELETE" }), params)],
-    ["GET /api/credentials/[id]/reveal", () => reveal.GET(new NextRequest(url), params)],
-    ["GET /api/credentials/[id]/usage", () => usage.GET(new NextRequest(url), params)],
+    ["DELETE /api/credentials/[id]", () => credential.DELETE(new Request(url, { method: "DELETE" }), params)],
+    ["GET /api/credentials/[id]/reveal", () => reveal.GET(new Request(url), params)],
+    ["GET /api/credentials/[id]/usage", () => usage.GET(new Request(url), params)],
     ["POST /api/jobs", () => jobs.POST(json("POST", { name: "Nightly", schedule: "0 2 * * *", destinations: [{ configId: "d-1" }] }))],
     ["POST /api/jobs/[id]/run", () => run.POST(json("POST"), params)],
-    ["GET /api/history", () => history.GET(new NextRequest(url))],
-    ["GET /api/history/[id]", () => historyRun.GET(new NextRequest(url), params)],
-    ["GET /api/dashboard/calendar", () => calendar.GET(new NextRequest(url))],
+    ["GET /api/history", () => history.GET(new Request(url))],
+    ["GET /api/history/[id]", () => historyRun.GET(new Request(url), params)],
+    ["GET /api/dashboard/calendar", () => calendar.GET(new Request(url))],
 ];
 
 describe.each(calls)("%s", (_name, call) => {
@@ -168,7 +167,7 @@ describe.each(calls)("%s", (_name, call) => {
 // A connection is first checked against the read permission of its kind, and a caller without it
 // gets the answer of a missing id, so a 403 never names the kind of a connection they cannot see.
 const connectionCalls: [string, () => Promise<Response>][] = [
-    ["DELETE /api/adapters/[id]", () => adapter.DELETE(new NextRequest(url, { method: "DELETE" }), params)],
+    ["DELETE /api/adapters/[id]", () => adapter.DELETE(new Request(url, { method: "DELETE" }), params)],
     ["PUT /api/adapters/[id]", () => adapter.PUT(json("PUT", { name: "Shop" }), params)],
     ["POST /api/adapters/[id]/clone", () => adapterClone.POST(json("POST"), params)],
 ];

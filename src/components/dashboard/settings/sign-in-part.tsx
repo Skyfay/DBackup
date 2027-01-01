@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, KeyRound, ShieldCheck } from "lucide-react";
 import { saveSignInSettingsAction } from "@/client/actions/settings/settings";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";

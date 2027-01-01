@@ -1,5 +1,3 @@
-"use client";
-
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { TenantLine } from "@/components/tenant/tenant-column";
 import { isPlainClick } from "@/components/ui/row-click";

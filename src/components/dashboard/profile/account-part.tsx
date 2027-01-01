@@ -1,7 +1,5 @@
-"use client";
-
 import { useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Camera, Check, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";

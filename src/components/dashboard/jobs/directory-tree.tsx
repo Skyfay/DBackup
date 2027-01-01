@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, ChevronDown, Folder, HardDrive } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";

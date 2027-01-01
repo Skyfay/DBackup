@@ -1,5 +1,3 @@
-"use client";
-
 import { LogIn, MonitorSmartphone, ShieldCheck, UserX, Users } from "lucide-react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { listWords } from "@/lib/auth/access-summary";

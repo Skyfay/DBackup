@@ -1,5 +1,3 @@
-"use client";
-
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { cn } from "@/lib/utils";
 import type { LoginAdapters } from "@/services/auth/login-page-service";

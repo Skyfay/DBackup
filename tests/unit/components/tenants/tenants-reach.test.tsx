@@ -11,7 +11,7 @@ import { TenantsClient } from "@/components/dashboard/tenants/tenants-client";
 import { managesTenant, type TenantListRow } from "@/components/dashboard/tenants/tenant-words";
 import { ALL_ALLOWED } from "@/lib/tenant/allowances";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
     usePathname: () => "/dashboard/platform/tenants",
     useSearchParams: () => new URLSearchParams(),

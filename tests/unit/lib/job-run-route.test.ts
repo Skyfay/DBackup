@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError, ApiKeyError, NotFoundError } from "@/lib/logging/errors";
 import { recordKeyRefusal } from "@/lib/auth/api-key-refusal";
 
@@ -25,10 +24,10 @@ vi.mock("@/lib/auth/access-control", () => ({
   AuthContext: {},
 }));
 
-// Mock next/headers
 const mockHeaders = vi.fn();
-vi.mock("next/headers", () => ({
-  headers: () => mockHeaders(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mockHeaders(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 // Mock backupService
@@ -84,7 +83,7 @@ describe("POST /api/jobs/[id]/run", () => {
   });
 
   function createRequest() {
-    return new NextRequest("http://localhost:3000/api/jobs/job-1/run", {
+    return new Request("http://localhost:3000/api/jobs/job-1/run", {
       method: "POST",
     });
   }
@@ -279,7 +278,7 @@ describe("POST /api/jobs/[id]/run", () => {
 
   describe("locking the backup of the run", () => {
     const ctx = { userId: "user-1", permissions: ["jobs:execute"], isPlatformAdmin: false, authMethod: "apikey", apiKeyId: "key-1" };
-    const withBody = (body: unknown) => new NextRequest("http://localhost:3000/api/jobs/job-1/run", {
+    const withBody = (body: unknown) => new Request("http://localhost:3000/api/jobs/job-1/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),

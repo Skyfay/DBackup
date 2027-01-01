@@ -31,10 +31,10 @@ vi.mock("@/lib/logging/logger", () => ({
         }),
     },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({
-    headers: async () => app.headers,
-    cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: async () => app.headers,
+    runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 // The session of the caller. Every other use of the sign-in library is noted as leaving, the work
 // of a change of a password or of a two-factor method is done by it.

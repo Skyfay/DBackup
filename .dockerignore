@@ -2,11 +2,10 @@
 node_modules
 .pnpm-store
 
-# Next.js build output
-.next
+# The build of the pages
+dist
 # The incremental build state of tsc, which would make the image skip compiling the custom server
 *.tsbuildinfo
-out
 
 # Production folders (should be volume mounted, not baked into image)
 backups
@@ -69,6 +68,7 @@ scripts
 !scripts/check-encryption-key.sh
 !scripts/copy-prisma-cli.js
 !scripts/build-server.mjs
+!scripts/compress-client.mjs
 !scripts/copy-api-reference.mjs
 coverage
 wiki

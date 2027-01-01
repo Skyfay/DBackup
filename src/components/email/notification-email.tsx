@@ -73,7 +73,6 @@ export function NotificationEmail({ payload, brand }: { payload: NotificationPay
                                             <tbody>
                                                 <tr>
                                                     <td valign="middle" style={{ fontSize: 14, lineHeight: "22px" }}>
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
                                                         <img src={EMAIL_LOGO} width={22} height={22} alt="" style={{ border: 0, verticalAlign: "middle", borderRadius: 4 }} />
                                                         <span className="m-fg" style={{ paddingLeft: 9, fontWeight: 600, color: c.fg, verticalAlign: "middle" }}>DBackup</span>
                                                         {brand.instanceName && <span className="m-muted" style={{ color: c.muted, verticalAlign: "middle" }}>&nbsp;· {brand.instanceName}</span>}

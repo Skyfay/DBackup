@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";

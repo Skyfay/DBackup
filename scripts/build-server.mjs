@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Bundles the server under src/server, which every request reaches first, to server/app.mjs.
- * custom-server.ts loads it beside the build of Next.js. Run by `pnpm build`, after `next build`.
+ * custom-server.ts loads it. Run by `pnpm build`.
  */
 import { build } from "esbuild";
 import path from "node:path";
@@ -22,7 +22,6 @@ await build({
     keepNames: true,
     jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
-    alias: { "next/headers": path.join(root, "src/server/no-next-headers.ts") },
     // The generated Prisma client finds its engine beside itself, and a native module is optional
     // wherever one is asked for.
     external: ["@prisma/client", "*.node"],

@@ -1,6 +1,4 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/client/navigation";
 import type { PageProps } from "@/client/pages";
 import { NoTenantNote } from "@/components/dashboard/no-tenant-note";
 import { ActivityPanel } from "@/components/dashboard/widgets/activity-panel";

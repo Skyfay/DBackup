@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { ArrowUpRight, Building2, Eye, ScrollText } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

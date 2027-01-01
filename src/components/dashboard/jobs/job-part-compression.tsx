@@ -1,5 +1,3 @@
-"use client";
-
 import { useFormContext } from "react-hook-form";
 import { Info } from "lucide-react";
 import { ChoiceCards, type ModeOption } from "@/components/adapter/connection-mode-choice";

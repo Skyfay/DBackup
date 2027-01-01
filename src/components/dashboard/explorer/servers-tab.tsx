@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import type { SortingState } from "@tanstack/react-table";
 import { Activity, Boxes, CircleArrowUp, Database, Server, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

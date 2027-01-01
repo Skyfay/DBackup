@@ -1,5 +1,3 @@
-"use client";
-
 import { Loader2, ShieldCheck, UserMinus } from "lucide-react";
 import type { TenantMembersData } from "@/client/actions/tenant/members";
 import { PlatformAdminConfirmDialog, platformAdminAction } from "@/components/dashboard/platform/platform-admin-role";

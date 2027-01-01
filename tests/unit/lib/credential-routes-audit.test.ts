@@ -4,7 +4,6 @@
  * a profile is only ever marked as changed, never written with a value.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 vi.stubEnv("ENCRYPTION_KEY", "d".repeat(64));
 
@@ -25,7 +24,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     checkPermissionWithContext: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // The configuration backup goes through nothing here.
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: null, profileId: null, credentialIds: [] }) }));
 vi.mock("@/services/audit-service", () => ({ auditService: {
@@ -62,7 +61,7 @@ describe("the audit entries of credential profiles", () => {
         mocks.updateCredentialProfile.mockResolvedValue({ id: "c-1", name: "Shop login", type: "USERNAME_PASSWORD" });
 
         const response = await PUT(
-            new NextRequest("http://localhost/api/credentials/c-1", { method: "PUT", body: JSON.stringify({ name: "Shop login", data: { username: "dbackup", password: "new-login-password" } }) }),
+            new Request("http://localhost/api/credentials/c-1", { method: "PUT", body: JSON.stringify({ name: "Shop login", data: { username: "dbackup", password: "new-login-password" } }) }),
             params
         );
 
@@ -86,7 +85,7 @@ describe("the audit entries of credential profiles", () => {
         mocks.updateCredentialProfile.mockResolvedValue({ id: "c-1", name: "Shop DB login", type: "USERNAME_PASSWORD" });
 
         await PUT(
-            new NextRequest("http://localhost/api/credentials/c-1", { method: "PUT", body: JSON.stringify({ name: "Shop DB login", description: "For the shop" }) }),
+            new Request("http://localhost/api/credentials/c-1", { method: "PUT", body: JSON.stringify({ name: "Shop DB login", description: "For the shop" }) }),
             params
         );
 
@@ -100,7 +99,7 @@ describe("the audit entries of credential profiles", () => {
     it("names a deleted profile, read before it is gone", async () => {
         mocks.findUnique.mockResolvedValue({ name: "Shop login" });
 
-        const response = await DELETE(new NextRequest("http://localhost/api/credentials/c-1", { method: "DELETE" }), params);
+        const response = await DELETE(new Request("http://localhost/api/credentials/c-1", { method: "DELETE" }), params);
 
         expect(response.status).toBe(200);
         expect(mocks.logFor).toHaveBeenCalledWith(mocks.ctx, "DELETE", "CREDENTIAL", { name: "Shop login" }, "c-1");
@@ -112,7 +111,7 @@ describe("the audit entries of credential profiles", () => {
         mocks.logFor.mockImplementation(async () => { order.push("audit"); });
         mocks.getDecryptedCredentialData.mockImplementation(async () => { order.push("secret"); return { username: "backup", password: "pw" }; });
 
-        const response = await reveal(new NextRequest("http://localhost/api/credentials/c-1/reveal"), params);
+        const response = await reveal(new Request("http://localhost/api/credentials/c-1/reveal"), params);
 
         expect(response.status).toBe(200);
         expect(mocks.logFor).toHaveBeenCalledWith(mocks.ctx, "EXPORT", "CREDENTIAL", { action: "reveal", name: "Shop login" }, "c-1");
@@ -123,7 +122,7 @@ describe("the audit entries of credential profiles", () => {
         mocks.getCredentialProfile.mockResolvedValue({ id: "c-1", name: "Shop login", type: "USERNAME_PASSWORD" });
         mocks.logFor.mockRejectedValue(new Error("database is locked"));
 
-        const response = await reveal(new NextRequest("http://localhost/api/credentials/c-1/reveal"), params);
+        const response = await reveal(new Request("http://localhost/api/credentials/c-1/reveal"), params);
 
         expect(response.status).toBe(500);
         expect(mocks.getDecryptedCredentialData).not.toHaveBeenCalled();

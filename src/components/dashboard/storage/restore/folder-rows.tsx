@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronDown, FolderOpen, HardDrive, ListTree, RotateCcw } from "lucide-react";
 import { ConnectionPicker } from "@/components/dashboard/jobs/connection-picker";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";

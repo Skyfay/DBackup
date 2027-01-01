@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ColumnFiltersState, OnChangeFn, PaginationState } from "@tanstack/react-table";
 import { useTableDefaults } from "@/components/ui/table-defaults";

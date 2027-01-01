@@ -41,7 +41,7 @@ export const updateService = {
   /**
    * What the dashboard shows about a new version, without ever waiting for GitHub: the last answer,
    * and a check in the background once it is old. On an instance without internet every page would
-   * otherwise wait for the timeout of the request, since a failed answer is never cached by fetch.
+   * otherwise wait for the timeout of the request.
    */
   async getUpdateInfo(): Promise<UpdateInfo> {
     const currentVersion = packageJson.version;
@@ -94,7 +94,6 @@ async function fetchUpdateInfo(): Promise<UpdateInfo> {
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/tags?per_page=100`,
         {
           headers: { "Accept": "application/vnd.github+json" },
-          next: { revalidate: 3600 },
           signal: controller.signal,
         }
       );

@@ -41,7 +41,7 @@ Every `POST`, `PUT` and `DELETE` to `/api`, like triggering a job through its AP
 
 ## How It Works
 
-Rate limits are enforced in the Next.js proxy, which runs on every request. The proxy uses in-memory counters (via `rate-limiter-flexible`) per client address, an IPv6 address by its `/64` network. Behind a reverse proxy the address comes from its `X-Forwarded-For`, as long as the proxy is trusted, see [The Address of a Client](/user-guide/installation#the-address-of-a-client). A header a client sends itself does not count.
+Rate limits are checked before a request is answered. The server uses in-memory counters (via `rate-limiter-flexible`) per client address, an IPv6 address by its `/64` network. Behind a reverse proxy the address comes from its `X-Forwarded-For`, as long as the proxy is trusted, see [The Address of a Client](/user-guide/installation#the-address-of-a-client). A header a client sends itself does not count.
 
 ::: info
 A saved change counts from the next request on, without a restart. A limit that did not change keeps its counters, so a window always counts its full length.

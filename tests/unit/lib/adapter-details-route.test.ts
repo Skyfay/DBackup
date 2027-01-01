@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -10,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     getConnectionDetails: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", () => ({
@@ -28,7 +27,7 @@ import { connectionReadRoutes } from "@/server/routes/connection-reads";
 import { routeHandler } from "../server/serve-routes";
 const GET = routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/details");
 
-const call = (id = "pg") => GET(new NextRequest(`http://localhost/api/adapters/${id}/details`), { params: Promise.resolve({ id }) });
+const call = (id = "pg") => GET(new Request(`http://localhost/api/adapters/${id}/details`), { params: Promise.resolve({ id }) });
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
 
 describe("GET /api/adapters/[id]/details", () => {

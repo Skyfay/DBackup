@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -13,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     getRunDetail: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: (...args: unknown[]) => mocks.getAuthContext(...args),
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
@@ -37,8 +36,8 @@ const getRuns = routeHandler(historyRoutes, "GET", "/api/history/runs");
 const getRun = routeHandler(historyRoutes, "GET", "/api/history/runs/:id");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
-const runs = (query = "") => getRuns(new NextRequest(`http://localhost/api/history/runs${query}`));
-const run = (id: string) => getRun(new NextRequest(`http://localhost/api/history/runs/${id}`), { params: Promise.resolve({ id }) });
+const runs = (query = "") => getRuns(new Request(`http://localhost/api/history/runs${query}`));
+const run = (id: string) => getRun(new Request(`http://localhost/api/history/runs/${id}`), { params: Promise.resolve({ id }) });
 
 describe("History runs API", () => {
     beforeEach(() => {

@@ -8,7 +8,7 @@ const replace = vi.fn((url: string) => {
     search = new URLSearchParams(url.split("?")[1] ?? "");
 });
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace }),
     useSearchParams: () => search,
     usePathname: () => "/dashboard/explorer/database",

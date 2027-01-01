@@ -1,6 +1,3 @@
-"use client";
-
-import Image from "next/image";
 import { Icon } from "@iconify/react";
 import githubIcon from "@iconify-icons/simple-icons/github";
 import { BookOpen } from "lucide-react";
@@ -24,8 +21,8 @@ function BrandLogo({ small = false }: { small?: boolean }) {
     const size = small ? 26 : 32;
     return (
         <span className={cn("relative inline-flex shrink-0", small ? "size-6.5" : "size-8")}>
-            <Image src="/logo.svg" alt="" width={size} height={size} priority className="absolute inset-0 opacity-15" aria-hidden="true" />
-            <Image src="/logo.svg" alt="DBackup" width={size} height={size} priority className="relative motion-safe:animate-[login-fill_0.9s_ease-out_both]" />
+            <img src="/logo.svg" alt="" width={size} height={size} className="absolute inset-0 opacity-15" aria-hidden="true" />
+            <img src="/logo.svg" alt="DBackup" width={size} height={size} className="relative motion-safe:animate-[login-fill_0.9s_ease-out_both]" />
         </span>
     );
 }
@@ -51,7 +48,6 @@ function Picture({ src }: { src: string }) {
     return (
         <>
             {/* The picture comes from the database through its own route, not from a static file. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,transparent_30%,transparent_45%,rgba(0,0,0,0.72)_100%)]" aria-hidden="true" />
         </>

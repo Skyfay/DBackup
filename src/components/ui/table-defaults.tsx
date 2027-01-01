@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext } from "react";
 import { TABLE_DEFAULTS, type TableDefaults } from "@/lib/core/table-preferences";
 

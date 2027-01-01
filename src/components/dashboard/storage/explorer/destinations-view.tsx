@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SortingState } from "@tanstack/react-table";
 import { Archive, ArrowRight, Bell, Building2, HardDrive, Layers, PanelBottomClose, PanelBottomOpen, RefreshCw, TrendingUp } from "lucide-react";

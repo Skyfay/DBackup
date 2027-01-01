@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";

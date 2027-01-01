@@ -1,5 +1,3 @@
-"use client";
-
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { isPlainClick } from "@/components/ui/row-click";
 import type { GroupRow } from "@/services/user/groups-types";

@@ -5,7 +5,6 @@
  * `settings:read` in the home tenant before, so a member listed the folders of the server.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({ viewer: vi.fn(), list: vi.fn() }));
 
@@ -24,7 +23,7 @@ const { folderRoutes } = await import("@/server/routes/folders");
 const { routeHandler } = await import("../server/serve-routes");
 const GET = routeHandler(folderRoutes, "GET", "/api/system/filesystem");
 
-const request = () => new NextRequest("http://localhost/api/system/filesystem?path=/data");
+const request = () => new Request("http://localhost/api/system/filesystem?path=/data");
 
 describe("the file browser of the server DBackup runs on", () => {
     beforeEach(() => {

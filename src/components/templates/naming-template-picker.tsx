@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import type { NamingTemplate } from "@/client/types";

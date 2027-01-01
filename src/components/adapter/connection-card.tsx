@@ -1,5 +1,3 @@
-"use client";
-
 import { flexRender, type Row } from "@tanstack/react-table";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { isPlainClick } from "@/components/ui/row-click";

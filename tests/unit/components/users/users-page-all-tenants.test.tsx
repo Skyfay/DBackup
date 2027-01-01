@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ search: "", several: true, rights: [] as string[], replace: vi.fn() }));
-vi.mock("next/navigation", () => {
+vi.mock("@/client/navigation", () => {
     const router = { replace: mocks.replace };
     return { useRouter: () => router, usePathname: () => "/dashboard/users", useSearchParams: () => new URLSearchParams(mocks.search) };
 });

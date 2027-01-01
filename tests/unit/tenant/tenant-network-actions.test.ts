@@ -28,7 +28,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     forgetAuthContext: vi.fn(),
     getViewer: vi.fn(async () => mocks.viewer),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: {} }));

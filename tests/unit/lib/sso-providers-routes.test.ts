@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     seenReach: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list of the context, which a platform admin passes.
 vi.mock("@/lib/auth/access-control", () => ({

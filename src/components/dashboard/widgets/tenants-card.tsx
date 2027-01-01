@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { countLine, healthNote } from "@/components/layout/tenant-switch";

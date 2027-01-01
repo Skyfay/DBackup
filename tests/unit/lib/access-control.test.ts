@@ -29,8 +29,8 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 // Every call hands out new headers, as every request does, so no context is kept between tests.
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers()),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: vi.fn(async () => new Headers()),
 }));
 
 // Mock prisma

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useTenantName, useTenantView } from "@/components/tenant/tenant-view";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";

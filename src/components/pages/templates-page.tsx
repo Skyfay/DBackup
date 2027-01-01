@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { TemplatesClient } from "@/components/dashboard/templates/templates-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";

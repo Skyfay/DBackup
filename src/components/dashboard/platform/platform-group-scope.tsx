@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { Info, Lock, Search } from "lucide-react";
 import { countLine } from "@/components/layout/tenant-switch";

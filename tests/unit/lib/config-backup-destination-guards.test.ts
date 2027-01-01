@@ -7,7 +7,6 @@
  * the platform keeps. Only a platform admin with a session does any of that.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { CONFIG_BACKUP_DESTINATION_LOCKED, CONFIG_BACKUP_LOGIN_APPLY_LOCKED } from "@/lib/core/config-backup-locks";
 import { CONFIG_BACKUP_ADMIN_ONLY } from "@/lib/server/config-backup-guard";
 
@@ -37,7 +36,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -118,7 +117,7 @@ const { lockBackup } = await import("@/server/actions/storage/lock");
 const { saveConnectionShare } = await import("@/server/actions/tenant/connection-share");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const json = (url: string, method: string, body: unknown) => new NextRequest(url, { method, body: JSON.stringify(body) });
+const json = (url: string, method: string, body: unknown) => new Request(url, { method, body: JSON.stringify(body) });
 const bodyOf = async (response: Response) => (await response.json()) as { error?: string; data?: { succeeded: string[]; failed: { id: string; error: string }[] } };
 
 /** A config of the form with a host of the caller's, beside the id of the saved destination. */

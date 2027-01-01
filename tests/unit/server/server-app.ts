@@ -1,15 +1,13 @@
 /**
- * Starts src/server on a port of its own, with a stand-in for Next.js that answers what it was
- * asked, for the tests that send real requests through it.
+ * Starts src/server on a port of its own, with a few files in place of the build of the pages, for
+ * the tests that send real requests through it.
  */
-import { createServer, request as httpRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from "node:http";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
-
-export interface Seen {
-    method?: string;
-    url?: string;
-    headers: IncomingHttpHeaders;
-}
+import os from "node:os";
+import path from "node:path";
+import type { ClientFiles } from "@/server/client-files";
 
 export interface Answer {
     status: number;
@@ -19,35 +17,34 @@ export interface Answer {
 
 export interface RunningApp {
     port: number;
-    /** The requests the stand-in for Next.js got. */
-    next: Seen[];
     /** Sends the target as written, which fetch would clean up first. */
     send: (target: string, options?: { method?: string; headers?: Record<string, string>; body?: string | Buffer; chunks?: Buffer[] }) => Promise<Answer>;
     stop: () => Promise<void>;
 }
 
-/** Reads the whole body, as the routes of Next.js do, and answers 200 with its size. */
-async function standIn(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    let size = 0;
-    for await (const chunk of req) size += (chunk as Buffer).length;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ from: "next", size }));
+/** For a test that asks for no page and no file. */
+export const NO_CLIENT: ClientFiles = { dir: path.join(process.cwd(), "public"), head: () => "" };
+
+/** The files of a build in a folder of their own, by their path. */
+export function clientFiles(files: Record<string, string>): { client: ClientFiles; remove: () => void } {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "dbackup-client-"));
+    for (const [name, content] of Object.entries(files)) {
+        mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+        writeFileSync(path.join(dir, name), content);
+    }
+    return { client: { dir, head: (page) => `<!-- the tags of ${page} -->` }, remove: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
-export async function startApp(answer: typeof standIn = standIn): Promise<RunningApp> {
+export async function startApp(files: Record<string, string> = { "assets/a.js": "start()" }): Promise<RunningApp> {
     const { createServerApp } = await import("@/server/app");
-    const next: Seen[] = [];
-    const app = await createServerApp(async (req, res) => {
-        next.push({ method: req.method, url: req.url, headers: { ...req.headers } });
-        await answer(req, res);
-    });
+    const { client, remove } = clientFiles(files);
+    const app = await createServerApp(client);
     const server = createServer(app.handle);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const port = (server.address() as AddressInfo).port;
 
     return {
         port,
-        next,
         send: (target, { method = "GET", headers = {}, body, chunks } = {}) => new Promise((resolve, reject) => {
             const length = body === undefined ? {} : { "content-length": String(Buffer.byteLength(body)) };
             const req = httpRequest({ host: "127.0.0.1", port, path: target, method, headers: { ...length, ...headers }, agent: false }, (res) => {
@@ -65,6 +62,7 @@ export async function startApp(answer: typeof standIn = standIn): Promise<Runnin
             server.closeAllConnections();
             await new Promise<void>((resolve) => server.close(() => resolve()));
             await app.close();
+            remove();
         },
     };
 }

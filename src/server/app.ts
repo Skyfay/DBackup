@@ -1,25 +1,28 @@
 /**
- * The server every request reaches first, built with Fastify. It answers the routes under
- * `routes/` itself and hands everything else to Next.js, until nothing is left there. The sockets,
- * TLS and the address of the client belong to `custom-server.ts` and `server/dev.ts`, which call
- * `handle` for each request.
+ * The server every request reaches first, built with Fastify: the API, the documents of the pages
+ * and their files. The sockets, TLS and the address of the client belong to `custom-server.ts` and
+ * `server/dev.ts`, which call `handle` for each request.
  */
 
 import { Server, type IncomingMessage, type ServerResponse } from "node:http";
+import fastifyCompress from "@fastify/compress";
 import Fastify, { type FastifyInstance } from "fastify";
 
 import { logger } from "@/lib/logging/logger";
 import { wrapError } from "@/lib/logging/errors";
 import { runAsSystem } from "@/lib/tenant/context";
+import type { ClientFiles } from "./client-files";
 import { bodyLimit } from "./hooks/body-limit";
 import { gate } from "./hooks/gate";
 import { securityHeaders } from "./hooks/security-headers";
-import { registerNext, type NextHandler } from "./next-scope";
 import { serverRoutes } from "./routes";
+import { documentRoutes } from "./routes/documents";
+
+export { builtClient } from "./client-files";
 
 const log = logger.child({ module: "Server" });
 
-/** More than the headers of a request may hold, so no address is too long for the wildcard of Next.js. */
+/** More than the headers of a request may hold, so no address is too long for the wildcard of the documents. */
 const LONGEST_ADDRESS = 64 * 1024;
 
 export interface ServerApp {
@@ -30,7 +33,7 @@ export interface ServerApp {
     routes: { method: string; url: string }[];
 }
 
-export async function createServerApp(next: NextHandler): Promise<ServerApp> {
+export async function createServerApp(client: ClientFiles): Promise<ServerApp> {
     let handle: ServerApp["handle"] | undefined;
     const app = Fastify({
         logger: false,
@@ -43,12 +46,16 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
     });
 
     const routes: ServerApp["routes"] = [];
-    app.addHook("onRoute", ({ method, url }) => {
-        for (const one of [method].flat()) routes.push({ method: one, url });
+    app.addHook("onRoute", (route) => {
+        for (const one of [route.method].flat()) routes.push({ method: one, url: route.url });
+        // A HEAD answers with the headers of the whole body and reads nothing of it.
+        if (route.method === "HEAD") (route as { compress?: false }).compress = false;
     });
     app.addHook("onRequest", securityHeaders);
     app.addHook("onRequest", bodyLimit);
     app.addHook("onRequest", gate);
+    // Data and documents only. A backup is compressed already, and the built files have compressed copies.
+    app.register(fastifyCompress, { globalDecompression: false, encodings: ["gzip"], customTypes: /^(application\/json|text\/html)\b/ });
 
     // What went wrong goes to the log. The answer never carries it, since it may name a path or a host.
     app.setErrorHandler((error, _request, reply) => {
@@ -59,7 +66,7 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
     });
 
     serverRoutes(app);
-    registerNext(app, next);
+    documentRoutes(app, client);
 
     await app.ready();
     return { handle: handle!, close: () => app.close(), fastify: app, routes };

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { CircleCheck, Loader2, Pencil, RefreshCw } from "lucide-react";
 import { checkSsoConnection } from "@/client/actions/auth/oidc";

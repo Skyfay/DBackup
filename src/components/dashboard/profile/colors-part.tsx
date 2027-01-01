@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { useTheme } from "next-themes";
 import { Check, CircleCheck, Funnel, MousePointerClick, Pencil, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";

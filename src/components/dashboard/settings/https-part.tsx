@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import { AlertTriangle, Loader2, Lock, LockOpen, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";

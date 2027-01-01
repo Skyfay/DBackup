@@ -8,7 +8,6 @@
  */
 import { Readable } from "stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 import { explicitScope } from "@/lib/tenant/context";
 
@@ -31,7 +30,7 @@ const mocks = vi.hoisted(() => ({
     checkRestorePath: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
@@ -111,9 +110,9 @@ const history = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/h
 const checkPath = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/check-path") };
 
 const params = { params: Promise.resolve({ id: "nas" }) };
-const get = (query: string) => new NextRequest(`http://dbackup.test/api/storage/nas/x${query}`);
-const post = (body: unknown) => new NextRequest("http://dbackup.test/api/storage/nas/x", { method: "POST", body: JSON.stringify(body) });
-const del = (body: unknown) => new NextRequest("http://dbackup.test/api/storage/nas/x", { method: "DELETE", body: JSON.stringify(body) });
+const get = (query: string) => new Request(`http://dbackup.test/api/storage/nas/x${query}`);
+const post = (body: unknown) => new Request("http://dbackup.test/api/storage/nas/x", { method: "POST", body: JSON.stringify(body) });
+const del = (body: unknown) => new Request("http://dbackup.test/api/storage/nas/x", { method: "DELETE", body: JSON.stringify(body) });
 
 const STORAGE_RIGHTS = ["storage:read", "storage:download", "storage:restore", "storage:delete"];
 const member = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "default", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +25,7 @@ vi.mock("@/services/tenant/tenant-network", () => ({
     tenantReach: async () => ({ blocks: false, policy: null }),
 }));
 
-vi.mock("next/headers", () => ({ headers: () => mocks.headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: () => mocks.headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: (...args: unknown[]) => mocks.getAuthContext(...args),
@@ -77,7 +76,7 @@ import { routeHandler } from "../server/serve-routes";
 const POST = routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh");
 
 function request(body: unknown) {
-    return new NextRequest("http://localhost/api/adapters/test-ssh", { method: "POST", body: JSON.stringify(body) });
+    return new Request("http://localhost/api/adapters/test-ssh", { method: "POST", body: JSON.stringify(body) });
 }
 
 const sshConfig = {

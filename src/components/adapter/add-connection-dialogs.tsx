@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { DIALOG_SURFACE } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";

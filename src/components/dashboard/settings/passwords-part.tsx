@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import { KeyRound, RefreshCw } from "lucide-react";
 import { savePasswordSettingsAction } from "@/client/actions/settings/settings";

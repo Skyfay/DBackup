@@ -5,7 +5,6 @@
  * everywhere else.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
 type Ctx = { userId: string; tenantId: string | null; allTenants: boolean; isPlatformAdmin: boolean; permissions: string[]; authMethod: "session" };
@@ -16,7 +15,7 @@ const mocks = vi.hoisted(() => ({
     credential: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/auth/access-control")>()),
@@ -38,14 +37,14 @@ const dropbox = { POST: routeHandler(cloudDriveRoutes, "POST", "/api/adapters/dr
 const onedrive = { POST: routeHandler(cloudDriveRoutes, "POST", "/api/adapters/onedrive/validate-token") };
 const googleDrive = { POST: routeHandler(cloudDriveRoutes, "POST", "/api/adapters/google-drive/validate-token") };
 
-const validate = (post: (req: NextRequest) => Promise<Response>) => post(new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify({ credentialId: "login-1" }) }));
+const validate = (post: (req: Request) => Promise<Response>) => post(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ credentialId: "login-1" }) }));
 
 const cases = [
     {
         name: "version-history",
         permission: PERMISSIONS.SOURCES.VIEW,
         readsAllTenants: true,
-        send: () => versionHistory.GET(new NextRequest("http://localhost/api/adapters/db-1/version-history"), { params: Promise.resolve({ id: "db-1" }) }),
+        send: () => versionHistory.GET(new Request("http://localhost/api/adapters/db-1/version-history"), { params: Promise.resolve({ id: "db-1" }) }),
     },
     { name: "dropbox/validate-token", permission: PERMISSIONS.CREDENTIALS.READ, readsAllTenants: false, send: () => validate(dropbox.POST) },
     { name: "onedrive/validate-token", permission: PERMISSIONS.CREDENTIALS.READ, readsAllTenants: false, send: () => validate(onedrive.POST) },

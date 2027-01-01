@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 import { ValidationError, ConflictError } from "@/lib/logging/errors";
 
@@ -12,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 const ctx = { userId: "u1", permissions: [], isPlatformAdmin: true, authMethod: "apikey", apiKeyId: "key-1" };
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ctx,
     checkPermissionWithContext: () => undefined,
@@ -56,12 +55,12 @@ const jobRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const saveJob = (body: unknown) => PUT(
-    new NextRequest("http://localhost/api/jobs/job-1", { method: "PUT", body: JSON.stringify(body) }),
+    new Request("http://localhost/api/jobs/job-1", { method: "PUT", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "job-1" }) }
 );
 
 const startRestore = (body: unknown) => RESTORE(
-    new NextRequest("http://localhost/api/storage/nas/restore", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://localhost/api/storage/nas/restore", { method: "POST", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "nas" }) }
 );
 

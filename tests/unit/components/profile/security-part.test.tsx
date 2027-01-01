@@ -5,7 +5,7 @@ import type { ProfileModel } from "@/services/user/profile-model";
 
 const mocks = vi.hoisted(() => ({ session: null as null | { user: { twoFactorEnabled: boolean; passkeyTwoFactor: boolean } } }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/client/actions/auth/user", () => ({ togglePasskeyTwoFactor: vi.fn() }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { useSession: () => ({ data: mocks.session, refetch: vi.fn() }) } }));

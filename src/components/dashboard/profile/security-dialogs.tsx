@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { Check, Copy, KeyRound, Loader2, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";

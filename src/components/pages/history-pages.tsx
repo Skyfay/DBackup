@@ -1,7 +1,5 @@
-"use client";
-
 import { Suspense, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { HistoryClient } from "@/components/dashboard/history/history-client";
 import { runHref } from "@/components/dashboard/history/run-links";
 import { RunPage } from "@/components/dashboard/history/run-page";

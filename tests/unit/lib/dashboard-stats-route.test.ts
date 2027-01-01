@@ -23,8 +23,9 @@ vi.mock("@/lib/auth/access-control", () => ({
 }));
 
 const mockHeaders = vi.fn();
-vi.mock("next/headers", () => ({
-  headers: () => mockHeaders(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mockHeaders(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 const mockGetDashboardStats = vi.fn();

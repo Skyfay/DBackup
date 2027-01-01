@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { TENANT_COLUMN_ID } from "@/components/tenant/tenant-rows";

@@ -1,5 +1,3 @@
-"use client";
-
 import { JobsClient } from "@/components/dashboard/jobs/jobs-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";
 import type { jobsPage } from "@/server/pages/jobs";

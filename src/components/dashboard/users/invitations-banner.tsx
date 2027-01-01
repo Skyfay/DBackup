@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useId, useState } from "react";
 import { ChevronDown, Link2, Undo2 } from "lucide-react";
 import { toast } from "sonner";

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -23,8 +22,9 @@ const mocks = vi.hoisted(() => ({
     setBackupsLocked: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({
-    headers: () => mocks.headers(),
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: () => mocks.headers(),
+    runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({
@@ -85,7 +85,7 @@ const bulkJobs = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
 const bulkAdapters = routeHandler(connectionRoutes, "POST", "/api/adapters/bulk");
 const bulkFiles = routeHandler(backupFileRoutes, "POST", "/api/storage/:id/files/bulk");
 
-const request = (body: unknown) => new NextRequest("http://localhost/", { method: "POST", body: JSON.stringify(body) });
+const request = (body: unknown) => new Request("http://localhost/", { method: "POST", body: JSON.stringify(body) });
 
 const storageParams = { params: Promise.resolve({ id: "dest-1" }) };
 

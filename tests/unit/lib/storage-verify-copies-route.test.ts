@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -10,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     configBackups: new Set<string>(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/prisma", () => ({ default: { user: { findUnique: vi.fn(async () => ({ name: "Manu" })) } } }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "u1", permissions: mocks.permissions, isPlatformAdmin: false, tenantId: "default" }),
@@ -33,8 +32,8 @@ const { routeHandler } = await import("../server/serve-routes");
 const POST = routeHandler(backupRoutes, "POST", "/api/storage/verify-copies");
 const GET = routeHandler(backupRoutes, "GET", "/api/storage/verify-copies");
 
-const start = (body: unknown) => POST(new NextRequest("http://dbackup.test/api/storage/verify-copies", { method: "POST", body: JSON.stringify(body) }));
-const read = (id: string) => GET(new NextRequest(`http://dbackup.test/api/storage/verify-copies?executionId=${id}`));
+const start = (body: unknown) => POST(new Request("http://dbackup.test/api/storage/verify-copies", { method: "POST", body: JSON.stringify(body) }));
+const read = (id: string) => GET(new Request(`http://dbackup.test/api/storage/verify-copies?executionId=${id}`));
 const COPIES = [{ destinationId: "nas", file: "UI Test/UI_Test.tar" }, { destinationId: "sftp", file: "UI Test/UI_Test.tar" }];
 
 describe("checking the copies of a backup over the API", () => {

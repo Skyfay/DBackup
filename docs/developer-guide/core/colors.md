@@ -21,7 +21,7 @@ Status colors are a separate layer: green for completed, amber for partial, red 
 
 ## How It Works
 
-A tone is a CSS custom property that a `data-tone` attribute sets for an element and everything inside it. The rules live in `src/app/globals.css`:
+A tone is a CSS custom property that a `data-tone` attribute sets for an element and everything inside it. The rules live in `src/client/globals.css`:
 
 ```css
 [data-tone="edit"] {
@@ -80,7 +80,7 @@ A component that needs the color itself reads it through the `tone` utilities, l
 
 ## Changing a Color
 
-The task colors are CSS variables in `src/app/globals.css`, one per theme, each with a `-foreground` for text on top of it:
+The task colors are CSS variables in `src/client/globals.css`, one per theme, each with a `-foreground` for text on top of it:
 
 ```css
 :root {

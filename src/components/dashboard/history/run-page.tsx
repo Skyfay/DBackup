@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/client/link";
+import { useSearchParams } from "@/client/navigation";
 import { ArrowLeft, ScrollText } from "lucide-react";
 import { AllTenantsNotice } from "@/components/tenant/all-tenants-notice";
 import { useSwitchFromLink } from "@/components/tenant/tenant-from-link";

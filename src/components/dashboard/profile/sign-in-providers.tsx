@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/client/navigation";
 import { Link2, Loader2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { getMySsoConnections, initiateSsoConnect, unlinkMySsoAccount, type ConnectableProvider } from "@/client/actions/auth/sso-connections";

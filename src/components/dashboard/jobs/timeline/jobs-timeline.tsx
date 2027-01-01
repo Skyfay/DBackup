@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { CirclePause, Layers } from "lucide-react";
 import { runHref } from "@/components/dashboard/history/run-links";
 import { Button } from "@/components/ui/button";

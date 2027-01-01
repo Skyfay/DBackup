@@ -9,7 +9,7 @@ export function withoutHost(url: string): string {
 /**
  * The path of a request for the checks that go by it, like the rate limits. Decoded, with repeated
  * slashes and dot segments resolved, so no other spelling of an address gets past a check the
- * address itself would meet. The router and Next.js still see the address as it was sent.
+ * address itself would meet. The router still sees the address as it was sent.
  */
 export function requestPath(url: string): string {
     let sent = withoutHost(url).split(/[?#]/, 1)[0];

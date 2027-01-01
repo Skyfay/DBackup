@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import type { DataTableFilterableColumn } from "@/components/ui/data-table-types";
 import type { SsoProviderRow, SsoTenant } from "@/services/sso/sso-providers-types";

@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { OAUTH_RESULT_PARAMS, oauthResultToast } from "@/lib/core/oauth-result";
 

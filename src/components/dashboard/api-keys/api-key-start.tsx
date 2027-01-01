@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity, ChevronRight, Download, Eye, LayoutDashboard, Lock, Play, Plus, RotateCcw, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { LevelStrip, TOTAL_PERMISSIONS } from "@/components/dashboard/groups/group-cells";
 import { Button } from "@/components/ui/button";

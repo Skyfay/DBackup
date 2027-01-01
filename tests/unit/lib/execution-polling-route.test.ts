@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 // Mock logger
@@ -23,10 +22,10 @@ vi.mock("@/lib/auth/access-control", () => ({
   checkPermissionWithContext: (...args: any[]) => mockCheckPermissionWithContext(...args),
 }));
 
-// Mock next/headers
 const mockHeaders = vi.fn();
-vi.mock("next/headers", () => ({
-  headers: () => mockHeaders(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mockHeaders(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 // Mock prisma
@@ -53,7 +52,7 @@ describe("GET /api/executions/[id]", () => {
   });
 
   function createRequest(url = "http://localhost:3000/api/executions/exec-1") {
-    return new NextRequest(url, { method: "GET" });
+    return new Request(url, { method: "GET" });
   }
 
   function createProps(id = "exec-1") {

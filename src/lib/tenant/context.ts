@@ -13,8 +13,8 @@ export type TenantScope =
     | { kind: "all" };
 
 /**
- * One store for the whole process. Next.js builds several module graphs, and a store of each
- * graph would not see the scope another one set.
+ * One store for the whole process. `pnpm dev` loads this module anew after a change, and a store of
+ * each copy would not see the scope another one set.
  */
 const STORE_KEY = Symbol.for("dbackup.tenantScope");
 type ScopeGlobal = typeof globalThis & { [STORE_KEY]?: AsyncLocalStorage<TenantScope> };

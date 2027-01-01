@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Check, ClockAlert, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

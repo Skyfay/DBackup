@@ -1,7 +1,5 @@
-"use client";
-
 import { Suspense, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { UsersClient } from "@/components/dashboard/users/users-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";
 import { useCan } from "@/components/permissions/permissions-context";

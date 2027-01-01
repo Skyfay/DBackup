@@ -11,14 +11,13 @@ import net from "net";
 import os from "os";
 import path from "path";
 import { vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ALL_TENANTS, HOME_TENANT_ID } from "@/lib/tenant/home";
 import { EVERY_PERMISSION, PLATFORM_PERMISSIONS, isPlatformOnly } from "@/lib/auth/owner-permissions";
 import { CHILD_MODELS, TENANT_MODELS } from "@/lib/tenant/prisma-scope";
 import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } from "../unit/tenant/tenant-sweep";
 import { inject } from "../unit/server/serve-routes";
 import { answerProblems } from "../unit/server/described-answer";
-import { freshLimiters } from "../unit/server/server-app";
+import { freshLimiters, NO_CLIENT } from "../unit/server/server-app";
 import { seedExtras } from "./extras";
 import { takeResponseCookies } from "@/lib/server/response-cookies";
 import type { ServerApp } from "@/server/app";
@@ -113,7 +112,7 @@ let server: Promise<ServerApp> | undefined;
 
 /** Sends a request through the whole server, its hooks included, as the routes get it. */
 async function throughServer(request: Request): Promise<Response> {
-    server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); }));
+    server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(NO_CLIENT));
     // Every call comes from the same address, which the limits would stop after a few.
     freshLimiters();
     const { pathname, search } = new URL(request.url);
@@ -122,14 +121,14 @@ async function throughServer(request: Request): Promise<Response> {
 }
 
 /** The request a route gets, with the login of the caller. */
-function requestOf(entry: EntryPoint, input: RouteInput, login: Headers, who: Who): NextRequest {
+function requestOf(entry: EntryPoint, input: RouteInput, login: Headers, who: Who): Request {
     const params = input.params ?? {};
     const pathname = entry.route.replace(/\[(?:\.\.\.)?(\w+)\]/g, (_match, name: string) => [params[name]].flat().map((part) => encodeURIComponent(part)).join("/"));
     const headers = new Headers(login);
     const hasBody = input.body !== undefined && !["GET", "HEAD"].includes(entry.name);
     const isForm = input.body instanceof FormData;
     if (hasBody && !isForm) headers.set("content-type", "application/json");
-    return new NextRequest(`http://localhost/api/${pathname}?${new URLSearchParams(typeof input.query === "function" ? input.query(who) : input.query)}`, {
+    return new Request(`http://localhost/api/${pathname}?${new URLSearchParams(typeof input.query === "function" ? input.query(who) : input.query)}`, {
         method: entry.name,
         headers,
         ...(hasBody ? { body: isForm ? (input.body as FormData) : JSON.stringify(input.body) } : {}),

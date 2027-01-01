@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Globe, Trash } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";

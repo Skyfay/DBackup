@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";

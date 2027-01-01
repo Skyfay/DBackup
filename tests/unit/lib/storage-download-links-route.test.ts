@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PassThrough, Readable } from "stream";
-import { NextRequest } from "next/server";
 import { existsSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "fs";
 import os from "os";
 import path from "path";
@@ -25,7 +24,7 @@ const mocks = vi.hoisted(() => ({
     tempDir: "",
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({
@@ -67,11 +66,11 @@ const GET = routeHandler(downloadLinkRoutes, "GET", "/api/storage/:id/download-u
 const FETCH = routeHandler(downloadLinkRoutes, "GET", "/api/storage/public-download");
 
 const makeLink = (body: unknown) => POST(
-    new NextRequest("http://dbackup.test/api/storage/nas/download-url", { method: "POST", body: JSON.stringify(body), headers: { origin: "http://dbackup.test" } }),
+    new Request("http://dbackup.test/api/storage/nas/download-url", { method: "POST", body: JSON.stringify(body), headers: { origin: "http://dbackup.test" } }),
     { params: Promise.resolve({ id: "nas" }) }
 );
-const statusOf = (token: string) => GET(new NextRequest(`http://dbackup.test/api/storage/nas/download-url?token=${token}`), { params: Promise.resolve({ id: "nas" }) });
-const fetchLink = (url: string) => FETCH(new NextRequest(url, { headers: { "x-dbackup-client-address": "10.0.0.5", "user-agent": "curl/8.7.1" } }));
+const statusOf = (token: string) => GET(new Request(`http://dbackup.test/api/storage/nas/download-url?token=${token}`), { params: Promise.resolve({ id: "nas" }) });
+const fetchLink = (url: string) => FETCH(new Request(url, { headers: { "x-dbackup-client-address": "10.0.0.5", "user-agent": "curl/8.7.1" } }));
 
 let server: { address: string; stop: () => Promise<void> };
 beforeAll(async () => { server = await listenTo(downloadLinkRoutes); });

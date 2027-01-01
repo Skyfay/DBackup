@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Plus } from "lucide-react";
 import { pagesChanged } from "@/client/page-changes";

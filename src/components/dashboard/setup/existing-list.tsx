@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

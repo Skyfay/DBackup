@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/client/link";
+import { useRouter } from "@/client/navigation";
 import { Activity, Archive, ArrowLeft, ArrowRight, ArrowUpRight, Database, Hash, Layers, Server, Tag } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { kindNames } from "@/components/adapter/connection-columns";

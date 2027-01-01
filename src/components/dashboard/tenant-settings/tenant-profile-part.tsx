@@ -1,7 +1,4 @@
-"use client";
-
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";
@@ -104,7 +101,7 @@ function LogoField({ model }: { model: TenantSettingsModel }) {
 
 /** The logo tile of a preview: the logo, else the DBackup tile like the head of the sidebar. */
 function HeadTile({ name, logo }: { name: string; logo: string | null }) {
-    if (!logo) return <Image src="/logo.svg" alt="" width={30} height={30} className="size-7.5 shrink-0" />;
+    if (!logo) return <img src="/logo.svg" alt="" width={30} height={30} className="size-7.5 shrink-0" />;
     return (
         <Avatar className="size-7.5 shrink-0 rounded-md">
             <AvatarImage src={logo} alt="" className="object-contain" />

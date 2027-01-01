@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Globe } from "lucide-react";
 import { saveTenantDefaultChannelsAction, saveTenantNotificationEventsAction, sendTenantTestNotificationAction } from "@/client/actions/tenant/tenant-settings";
 import { NotificationsApiProvider, type NotificationsApi } from "@/components/dashboard/settings/notification-api";

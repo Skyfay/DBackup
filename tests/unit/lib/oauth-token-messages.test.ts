@@ -5,7 +5,6 @@
  * check of a saved login runs in the tenant it belongs to, never in All tenants.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
 type Ctx = { userId: string; tenantId: string | null; allTenants: boolean; isPlatformAdmin: boolean; permissions: string[]; authMethod: "session" };
@@ -21,7 +20,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/auth/access-control")>()),
@@ -79,7 +78,7 @@ const member = (allTenants = false): Ctx => ({
 });
 
 const check = (provider: keyof typeof validators) =>
-    validators[provider].POST(new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify({ credentialId: "login-1" }) }));
+    validators[provider].POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ credentialId: "login-1" }) }));
 
 beforeEach(() => {
     vi.unstubAllGlobals();
@@ -149,7 +148,7 @@ describe("checking a saved OneDrive login Microsoft refuses", () => {
 });
 
 describe.each(providers)("the %s callback", (provider) => {
-    const callback = (query: string) => callbacks[provider].GET(new NextRequest(`http://localhost/api/adapters/${provider}/callback?${query}`));
+    const callback = (query: string) => callbacks[provider].GET(new Request(`http://localhost/api/adapters/${provider}/callback?${query}`));
     const shown = (res: Response) => new URL(res.headers.get("location") ?? "").searchParams;
 
     it("redirects with a fixed code when the exchange broke, and no sentence of its own", async () => {

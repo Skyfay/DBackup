@@ -16,7 +16,7 @@ import { destination, file, ok } from "./explorer-fixtures";
 
 let search = new URLSearchParams();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
     useSearchParams: () => search,
     usePathname: () => "/dashboard/backups/restore",

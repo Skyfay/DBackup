@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronsUpDown, CircleCheck, CircleX, Copy, Funnel, Lock, Pencil, Play, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

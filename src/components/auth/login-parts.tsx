@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Fingerprint, Loader2 } from "lucide-react";
 import { ProviderLogo } from "@/components/oidc/provider-logo";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Globe, Lock } from "lucide-react";
 import { countLine } from "@/components/layout/tenant-switch";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import type { NamingTemplate } from "@/client/types";
 import { toast } from "sonner";

@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Building2, Download, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { downloadSharedBackup, restoreSharedDatabase } from "@/client/actions/tenant/shared-databases";

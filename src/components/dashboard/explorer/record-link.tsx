@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useOpenRecord } from "@/components/tenant/tenant-actions";
 import { useTenantView } from "@/components/tenant/tenant-view";
 

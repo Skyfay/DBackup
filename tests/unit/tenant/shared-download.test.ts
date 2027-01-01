@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => mocks.ctx,
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
@@ -52,7 +51,7 @@ function parked(content = "-- dump of shop_acme", apiKeyId?: string) {
     return { token, tempFile };
 }
 
-const fetchDump = (token: string) => GET(new NextRequest(`http://dbackup.test/api/shared/download?token=${token}`));
+const fetchDump = (token: string) => GET(new Request(`http://dbackup.test/api/shared/download?token=${token}`));
 
 beforeEach(() => {
     vi.clearAllMocks();

@@ -1,5 +1,3 @@
-"use client";
-
 import { usePageModel } from "@/hooks/use-page-model";
 
 /**

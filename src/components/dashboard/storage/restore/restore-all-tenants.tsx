@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Building2, HardDrive } from "lucide-react";
 import { useExplorerData } from "@/components/dashboard/storage/explorer/explorer-data";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";

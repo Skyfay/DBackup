@@ -1,5 +1,3 @@
-"use client";
-
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { JobListItem } from "@/services/jobs/job-list-service";
 import { JobDetailsContent, type JobDetailsProps } from "./job-details-content";

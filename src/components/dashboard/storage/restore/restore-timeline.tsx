@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { madeAt, startedBy } from "@/components/dashboard/storage/explorer/explorer-format";
 import { useExplorerData } from "@/components/dashboard/storage/explorer/explorer-data";

@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** How src/server takes requests itself, hands the others to Next.js and limits their bodies. */
+/** How src/server takes requests, limits their bodies and hands them to the routes. */
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
@@ -10,7 +10,6 @@ import { freshLimiters, startApp, type RunningApp } from "./server-app";
 
 const authHandler = vi.hoisted(() => vi.fn(async (_request: Request) => Response.json({ from: "auth" })));
 vi.mock("@/lib/auth", () => ({ auth: { handler: authHandler } }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("outside a request"); } }));
 
 const MB = 1024 * 1024;
 let app: RunningApp;
@@ -26,37 +25,22 @@ afterEach(async () => {
     await app.stop();
 });
 
-describe("a request Next.js answers", () => {
-    it("arrives with its address, method and body as sent", async () => {
-        const target = "/invite/x%2Fy?path=a%20b&x=1;2";
-        const answer = await app.send(target, { method: "PUT", headers: { "content-type": "multipart/form-data; boundary=x" }, body: Buffer.alloc(5 * MB) });
-        expect(JSON.parse(answer.body)).toEqual({ from: "next", size: 5 * MB });
-        expect(app.next[0]).toMatchObject({ method: "PUT", url: target });
-    });
-
-    it("arrives however long its address is, and without a content type", async () => {
-        expect((await app.send(`/dashboard/${"a".repeat(8000)}`, { headers: { cookie: "better-auth.session_token=a" } })).status).toBe(200);
-        expect(JSON.parse((await app.send("/login", { method: "POST", body: "{broken" })).body).size).toBe(7);
-    });
-
-    it("ends with 500 and a fixed sentence when Next.js fails", async () => {
-        const broken = await startApp(async () => { throw new Error("secret path /data"); });
-        const answer = await broken.send("/");
-        await broken.stop();
-        expect(answer).toMatchObject({ status: 500, body: "Internal Server Error" });
+describe("a request no route takes", () => {
+    it("is answered however long its address is, and its body is left unread", async () => {
+        expect((await app.send(`/api/${"a".repeat(8000)}`)).status).toBe(404);
+        expect((await app.send("/login", { method: "POST", headers: { "content-type": "application/json" }, body: "{broken" })).status).toBe(404);
+        expect((await app.send("/login", { method: "POST", body: Buffer.alloc(30 * MB) })).status).toBe(404);
     });
 });
 
 describe("a body", () => {
     const post = { method: "POST", headers: { "content-type": "application/json" } };
 
-    it("above the limit is cut off while it is read, in a route and in Next.js, with a length and without", async () => {
+    it("above the limit is cut off while it is read, with a length and without", async () => {
         authHandler.mockImplementation(async (request) => Response.json({ size: (await request.arrayBuffer()).byteLength }));
         const chunks = Array.from({ length: 30 }, () => Buffer.alloc(MB));
-        for (const target of ["/api/auth/sign-up/email", "/login"]) {
-            expect((await app.send(target, { ...post, chunks })).status, target).toBe(413);
-            expect((await app.send(target, { ...post, body: Buffer.alloc(30 * MB) })).status, target).toBe(413);
-        }
+        expect((await app.send("/api/auth/sign-up/email", { ...post, chunks })).status).toBe(413);
+        expect((await app.send("/api/auth/sign-up/email", { ...post, body: Buffer.alloc(30 * MB) })).status).toBe(413);
         expect((await app.send("/api/health")).status).toBe(200);
     });
 
@@ -67,7 +51,8 @@ describe("a body", () => {
     });
 
     it("up to the limit arrives whole", async () => {
-        const answer = await app.send("/login", { ...post, body: Buffer.alloc(MAX_BODY_BYTES) });
+        authHandler.mockImplementation(async (request) => Response.json({ size: (await request.arrayBuffer()).byteLength }));
+        const answer = await app.send("/api/auth/sign-up/email", { ...post, body: Buffer.alloc(MAX_BODY_BYTES) });
         expect(JSON.parse(answer.body).size).toBe(MAX_BODY_BYTES);
     });
 });

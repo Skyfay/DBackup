@@ -1,5 +1,3 @@
-"use client";
-
 import type { UseFormReturn } from "react-hook-form";
 import { createPlatformUser } from "@/client/actions/auth/platform-group";
 import { createUser } from "@/client/actions/auth/user";

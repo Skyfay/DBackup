@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { Input } from "@/components/ui/input";

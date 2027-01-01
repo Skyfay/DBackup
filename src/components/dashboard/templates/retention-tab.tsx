@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { ListChecks, Trash } from "lucide-react";
 import { createRetentionPolicy } from "@/client/actions/templates";

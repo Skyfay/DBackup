@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { CalendarClock, CircleAlert, FolderInput, Loader2, Pencil, Play, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { stageLabel } from "@/lib/core/logs";

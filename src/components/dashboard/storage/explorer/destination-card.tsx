@@ -1,5 +1,3 @@
-"use client";
-
 import { kindNames } from "@/components/adapter/connection-columns";
 import { signedBytes } from "@/components/dashboard/widgets/storage-history-data";
 import { TenantLine } from "@/components/tenant/tenant-column";

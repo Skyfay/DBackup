@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Command as CommandPrimitive } from "cmdk";
 import { ArrowDown, ArrowUp, CornerDownLeft, Loader2, Search } from "lucide-react";
 import { useTheme } from "next-themes";

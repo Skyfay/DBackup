@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, type ReactNode } from "react";
 import { ShieldMinus, ShieldPlus } from "lucide-react";
 import { toast } from "sonner";

@@ -19,7 +19,7 @@
  */
 export class DBackupError extends Error {
   /**
-   * Names the class in the whole process. A build loads this module several times, each copy with
+   * Names the class in the whole process. `pnpm dev` loads this module anew after a change, each copy with
    * classes of its own, and an error can be thrown in one copy and caught in another, like by a
    * promise of `processState` two requests wait for. `instanceof` compares this name, so it holds
    * across the copies. A class without a `kind` of its own is compared as usual.

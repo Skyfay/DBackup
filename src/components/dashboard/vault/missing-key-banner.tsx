@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { ChevronDown, Import, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

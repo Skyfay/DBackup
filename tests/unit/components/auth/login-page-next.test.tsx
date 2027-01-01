@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ session: vi.fn() }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: () => mocks.session() } } }));
 vi.mock("@/services/auth/login-page-service", () => ({ getLoginPageModel: async () => ({ firstStart: false }) }));
 

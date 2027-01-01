@@ -15,7 +15,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: (...args: unknown[]) => mockCheckPermissionWithContext(...args),
 }));
 
-vi.mock("next/headers", () => ({ headers: () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 const mockGetScheduleLoad = vi.fn();
 vi.mock("@/services/jobs/schedule-load-service", () => ({

@@ -5,7 +5,7 @@ import { encodeUrlPayload } from "@/lib/url-payload";
 
 let search = new URLSearchParams();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn() }),
     useSearchParams: () => search,
 }));

@@ -1,9 +1,6 @@
-"use client"
-
 import { useCallback, useState } from "react"
-import Image from "next/image"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { Link } from "@/client/link"
+import { usePathname, useRouter } from "@/client/navigation"
 import { ChevronsUpDown, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { pagesChanged } from "@/client/page-changes"
@@ -35,11 +32,11 @@ function HeadFace({ lines, switching }: { lines: HeadLines; switching: boolean }
                 <Avatar className="size-7.5 shrink-0 rounded-md">
                     <AvatarImage src={lines.logo} alt="" className="object-contain" />
                     <AvatarFallback className="rounded-md bg-transparent">
-                        <Image src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5" />
+                        <img src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5" />
                     </AvatarFallback>
                 </Avatar>
             ) : (
-                <Image src="/logo.svg" alt="DBackup Logo" width={30} height={30} priority className="size-7.5 shrink-0" />
+                <img src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5 shrink-0" />
             )}
             <span className="grid min-w-0 flex-1 text-left leading-tight">
                 <span className="truncate text-sm font-semibold text-sidebar-foreground">{lines.title}</span>

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { Layers, Scissors } from "lucide-react";
 import { signedBytes } from "@/components/dashboard/widgets/storage-history-data";

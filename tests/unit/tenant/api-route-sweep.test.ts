@@ -9,12 +9,11 @@
 import { readFileSync } from "fs";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import type { ServerApp } from "@/server/app";
 import { entryPoints, readSources, type EntryPoint } from "../../permissions/inventory";
 import { answerProblems } from "../server/described-answer";
 import { inject } from "../server/serve-routes";
-import { freshLimiters } from "../server/server-app";
+import { freshLimiters, NO_CLIENT } from "../server/server-app";
 import { ACTORS, ALL_IDS, G, MARK, POISON, expectBoundaryKept, holdsRecords, openSweepDatabase, rowsOf, type SweepApp, type SweepDatabase } from "./tenant-sweep";
 
 const app: SweepApp = vi.hoisted(() => ({
@@ -28,10 +27,10 @@ const app: SweepApp = vi.hoisted(() => ({
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({
-    headers: async () => app.headers,
-    cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: async () => app.headers,
+    runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 // The session of the actor, or none when the request carries an API key. Every other call of the
 // sign-in library fails, no route of a tenant's data needs one.
@@ -82,7 +81,7 @@ const routes = entryPoints(readSources()).filter((entry) => entry.kind === "rout
 /** What the API reference says otherwise about the answers of the sweep. */
 const undescribed = new Set<string>();
 
-type Handler = (request: NextRequest) => Promise<Response>;
+type Handler = (request: Request) => Promise<Response>;
 
 /** What answers a route: the whole server. */
 async function handlerOf({ name }: EntryPoint): Promise<Handler> {
@@ -97,7 +96,7 @@ async function handlerOf({ name }: EntryPoint): Promise<Handler> {
     };
 }
 let opened: Promise<ServerApp> | undefined;
-const server = () => (opened ??= import("@/server/app").then(({ createServerApp }) => createServerApp(async () => { throw new Error("the request went on to Next.js"); })));
+const server = () => (opened ??= import("@/server/app").then(({ createServerApp }) => createServerApp(NO_CLIENT)));
 
 /**
  * The ids of the other tenant a route is tried with, by the first part of its path. A route not
@@ -150,7 +149,7 @@ function requestFor(method: string, route: string, params: Record<string, string
     const pathname = route.replace(/\[(\.\.\.)?(\w+)\]/g, (_match, _dots, name: string) => [params[name]].flat().join("/"));
     const query = new URLSearchParams(Object.entries(poison).map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : String(value)]));
     const body = method === "GET" || method === "DELETE" ? undefined : JSON.stringify(poison);
-    return new NextRequest(`http://localhost/api/${pathname}?${query}`, {
+    return new Request(`http://localhost/api/${pathname}?${query}`, {
         method,
         headers: { ...Object.fromEntries(app.headers), ...(body ? { "content-type": "application/json" } : {}) },
         body,
@@ -158,7 +157,7 @@ function requestFor(method: string, route: string, params: Record<string, string
 }
 
 /** The answer of one call as text, with a call that throws or hangs reported as such. */
-async function call(handler: Handler, request: NextRequest) {
+async function call(handler: Handler, request: Request) {
     const timeout = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("no answer within 10 s")), 10_000));
     try {
         const response = await Promise.race([handler(request), timeout]);

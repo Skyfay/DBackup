@@ -19,7 +19,7 @@ import { normalizeSshPrivateKey } from "./pkcs8-compat";
 /** How many unlocked keys the process keeps, the oldest dropped first. */
 const MAX_KEPT = 200;
 
-/** On globalThis, since every bundle of Next.js loads this module anew. */
+/** On globalThis, since `pnpm dev` loads this module anew after a change. */
 const kept = ((globalThis as unknown as { unlockedSshKeys?: Map<string, string> }).unlockedSshKeys ??= new Map<string, string>());
 
 /** A string of the SSH wire format: its length, then its bytes. */

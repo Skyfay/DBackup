@@ -40,7 +40,7 @@ import { tenantPeopleRoutes } from "./tenant-people";
 import { tenantRoutes } from "./tenants";
 import { vaultRoutes } from "./vault";
 
-/** Every route of the API and the actions of the pages. The pages themselves go to Next.js, see `next-scope.ts`. */
+/** Every route of the API and the actions of the pages. The documents of the pages are in `documents.ts`. */
 export function serverRoutes(app: FastifyInstance): void {
     app.register(async (scope) => {
         addRequestScope(scope);

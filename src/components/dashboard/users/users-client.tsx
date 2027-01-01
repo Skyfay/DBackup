@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Download, KeyRound, Link2, Lock, LogIn, Plus, ScrollText, User, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { saveViewLayout } from "@/client/actions/auth/table-preferences";

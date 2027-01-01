@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import type { TrashPart } from "@/services/trash/trash-types";
 import { RecentlyDeletedPart } from "./recently-deleted-part";

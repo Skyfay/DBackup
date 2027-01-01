@@ -120,12 +120,6 @@ The frame of the dashboard (`src/server/pages/shell.ts`) hands the last answer o
 
 ## Caching
 
-API responses are cached for 1 hour to reduce external requests:
+`updateService` keeps the last answer of GitHub in memory. The dashboard shows it for an hour, then asks again in the background, after 10 minutes when a check failed.
 
-```typescript
-fetch(url, {
-  next: { revalidate: 3600 }, // Next.js cache
-});
-```
-
-A run of **Check for updates** reads through the same cache of an hour.
+A run of **Check for updates** always asks GitHub and replaces that answer.

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
@@ -42,7 +41,7 @@ const { ValidationError } = await import("@/lib/logging/errors");
 const upload = (file: File) => {
     const body = new FormData();
     body.set("file", file);
-    return new NextRequest("http://localhost/api/settings/login-image", { method: "POST", body });
+    return new Request("http://localhost/api/settings/login-image", { method: "POST", body });
 };
 
 describe("the routes of the login picture", () => {
@@ -54,7 +53,7 @@ describe("the routes of the login picture", () => {
     it("serves the picture to everyone while it is picked, with its type and nothing to sniff", async () => {
         mocks.readPublic.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType: "image/webp", updatedAt: new Date("2026-10-01T10:00:00.000Z") });
 
-        const response = await publicRoute.GET(new NextRequest("http://localhost/api/login-image?v=1790000000000"));
+        const response = await publicRoute.GET(new Request("http://localhost/api/login-image?v=1790000000000"));
 
         expect(response.status).toBe(200);
         expect(response.headers.get("Content-Type")).toBe("image/webp");
@@ -62,14 +61,14 @@ describe("the routes of the login picture", () => {
         expect(response.headers.get("Content-Security-Policy")).toBe("sandbox; default-src 'none'");
         // The address changes with the picture, so the browser asks for it once.
         expect(response.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
-        expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).headers.get("Cache-Control")).toBe("public, max-age=3600");
+        expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).headers.get("Cache-Control")).toBe("public, max-age=3600");
     });
 
     it("serves no stored type but the four pictures an upload is kept as, also in the preview of the settings", async () => {
         for (const mimeType of ["image/svg+xml", "text/html"]) {
             mocks.readPublic.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType, updatedAt: new Date() });
             mocks.read.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType });
-            expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).status).toBe(404);
+            expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).status).toBe(404);
             expect((await settingsRoute.GET()).status).toBe(404);
         }
         mocks.read.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType: "image/png" });
@@ -82,7 +81,7 @@ describe("the routes of the login picture", () => {
     it("answers 404 while the login page shows the logos", async () => {
         mocks.readPublic.mockResolvedValue(null);
 
-        expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).status).toBe(404);
+        expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).status).toBe(404);
     });
 
     it("refuses an upload without a session and without the right to change the settings", async () => {

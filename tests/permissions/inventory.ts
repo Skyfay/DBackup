@@ -134,11 +134,7 @@ function hiddenExports(source: ts.SourceFile): string[] {
 export function hiddenForms(sources: Sources): string[] {
     const odd = new Set<string>();
     for (const [file, code] of sources) {
-        const isRoute = file.startsWith("app/") && /^route\.[cm]?[jt]sx?$/.test(path.posix.basename(file));
-        if (isRoute) odd.add(`${file}: Next.js serves no routes here, write it with apiRoute in server/routes`);
-        if (file.startsWith("pages/")) odd.add(`${file}: the pages folder serves routes of its own, use app`);
-
-        if (/["']use server["']/.test(code)) odd.add(`${file}: Next.js serves no actions here, put it into server/actions`);
+        if (/["']use server["']/.test(code)) odd.add(`${file}: no directive makes an action, put it into server/actions`);
         if (isActionFile(file)) for (const problem of hiddenExports(parse(file, code))) odd.add(`${file}: ${problem}`);
     }
     return [...odd].sort();

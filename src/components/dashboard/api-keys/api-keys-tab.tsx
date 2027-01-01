@@ -1,5 +1,3 @@
-"use client";
-
 import { pagesChanged } from "@/client/page-changes";
 import { useMayAdd } from "@/components/tenant/tenant-view";
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";

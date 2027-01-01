@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import { ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -58,7 +56,6 @@ function ImagePreview({ src }: { src: string | null }) {
     return (
         <MiniLogin>
             {src ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={src} alt="" className="size-full object-cover" />
             ) : (
                 <span className="flex size-full items-center justify-center bg-muted/60">
@@ -152,7 +149,6 @@ export function LoginLookField({ value, onChange, image, readOnly, error }: Logi
                     </div>
                     {src && (
                         // Reads the size of the picture for the line above, without showing it twice.
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={src} alt="" className="hidden" onLoad={(event) => setSize(`${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight}`)} />
                     )}
                     {!readOnly && (

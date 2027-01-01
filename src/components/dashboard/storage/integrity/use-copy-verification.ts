@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CopyCheck, CopyVerification } from "@/services/storage/copy-verification";

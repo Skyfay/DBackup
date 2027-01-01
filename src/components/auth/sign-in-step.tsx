@@ -1,5 +1,3 @@
-"use client";
-
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import { ProviderLogo } from "@/components/oidc/provider-logo";

@@ -4,16 +4,16 @@ import { CONTENT_SECURITY_POLICY } from "@/lib/server/security-headers";
 import { requestPath } from "../request-path";
 import { socketProtocol } from "../web";
 
-/** The static files, which carry no security headers, count for no rate limit and are never logged. */
-const STATIC_PATHS = ["/_next/static", "/_next/image", "/favicon.ico", "/uploads/"];
+/** The built files, which carry no security headers, count for no rate limit and are never logged. */
+const STATIC_PATHS = ["/assets/", "/favicon.ico"];
 
 export function isStaticFile(path: string): boolean {
     return STATIC_PATHS.some((prefix) => path.startsWith(prefix));
 }
 
 /**
- * Sets the security headers of every answer but the static files. On the raw response, since
- * Next.js writes its answers there itself, past the headers Fastify would send.
+ * Sets the security headers of every answer but the static files. On the raw response, so a
+ * refusal of a hook after this one carries them too.
  */
 export async function securityHeaders(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     if (isStaticFile(requestPath(request.raw.url ?? "/"))) return;

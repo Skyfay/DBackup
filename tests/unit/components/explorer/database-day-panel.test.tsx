@@ -5,7 +5,7 @@ import { destination, file, job, run, stored } from "../storage/explorer-fixture
 import { dbRun, fetchMock, overview, serve } from "./database-fixtures";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

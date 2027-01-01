@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { Filter } from "lucide-react";
 import type { ExcludePatternPreset } from "@/client/types";

@@ -6,23 +6,23 @@ DBackup follows a strictly layered architecture to decouple the UI from business
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend                                 │
-│                    React + Shadcn UI                            │
+│                         Frontend                                │
+│        React + Shadcn UI (src/client, src/components)           │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                        Server Layer                              │
-│        Fastify (src/server) in front of Next.js (src/app)       │
-│                                                                  │
-│   Pages (Next.js)  │  Actions  │  API Routes                    │
+│                        Server Layer                             │
+│                     Fastify (src/server)                        │
+│                                                                 │
+│   Documents  │  Page Data  │  Actions  │  API Routes             │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Service Layer                               │
-│                    (src/services)                                │
-│                                                                  │
+│                      Service Layer                              │
+│                    (src/services)                               │
+│                                                                 │
 │  JobService  │  BackupService  │  RestoreService  │  UserService│
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -68,7 +68,7 @@ Adapters have a single code path and never branch on the transport. A `Transport
 
 ### 1. Pages (`src/server/pages`, `src/components/pages`)
 
-A page is a component in the browser that asks the server for what it shows, at `/api/app/pages/<name>`. The function behind that address reads it from the services, by the rights of the viewer. `src/app` holds only the address and the title of each page. See [Pages](/developer-guide/core/server#pages).
+A page is a component in the browser that asks the server for what it shows, at `/api/app/pages/<name>`. The function behind that address reads it from the services, by the rights of the viewer. The address and the title of each page are in `src/lib/core/pages.ts`, its component in `src/client/router.tsx`. See [Pages](/developer-guide/core/server#pages).
 
 The routes of the API live in `src/server/routes` and the actions of the pages in `src/server/actions`, see [The Server](/developer-guide/core/server).
 

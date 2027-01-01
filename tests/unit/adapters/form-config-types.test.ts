@@ -12,7 +12,6 @@ import { ValidationError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({ reach: vi.fn(async () => undefined), ownData: vi.fn(async () => undefined) }));
 
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("no request"); } }));
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: vi.fn() }));
 vi.mock("@/lib/adapters/own-data", () => ({ assertOffOwnData: mocks.ownData }));
 vi.mock("@/services/tenant/tenant-network", () => ({

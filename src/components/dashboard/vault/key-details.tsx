@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, CircleCheck, Download, Eye, Pencil, Settings2, TriangleAlert } from "lucide-react";
 import { DetailStats, FactList, Section } from "@/components/adapter/connection-details-sections";
 import { JobTile } from "@/components/dashboard/storage/explorer/explorer-cells";

@@ -9,7 +9,7 @@ import type { UserRow } from "@/services/user/users-types";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn(), setFor: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/client/actions/auth/platform-group", () => ({
     createPlatformGroup: (...args: unknown[]) => mocks.create(...args),

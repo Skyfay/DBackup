@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { DatabaseExplorer } from "@/components/dashboard/explorer/database-explorer";
 import { DatabasePage } from "@/components/dashboard/explorer/database-page";

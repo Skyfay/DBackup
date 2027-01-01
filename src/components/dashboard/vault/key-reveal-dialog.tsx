@@ -1,5 +1,3 @@
-"use client";
-
 import { Download, Eye, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { revealMasterKey } from "@/client/actions/backup/encryption";

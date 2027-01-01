@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -12,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
@@ -42,8 +41,8 @@ const readNow = routeHandler(databaseRoutes, "POST", "/api/databases/read");
 const getRuns = routeHandler(databaseRoutes, "GET", "/api/databases/runs");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", tenantId: "t-acme", permissions, isPlatformAdmin: false });
-const read = (body: unknown) => readNow(new NextRequest("http://localhost/api/databases/read", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
-const runs = (query = "from=2026-09-20T00:00:00Z&until=2026-09-28T00:00:00Z") => getRuns(new NextRequest(`http://localhost/api/databases/runs?${query}`));
+const read = (body: unknown) => readNow(new Request("http://localhost/api/databases/read", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
+const runs = (query = "from=2026-09-20T00:00:00Z&until=2026-09-28T00:00:00Z") => getRuns(new Request(`http://localhost/api/databases/runs?${query}`));
 
 describe("Database Explorer API", () => {
     beforeEach(() => {

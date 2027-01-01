@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useState } from "react";
 import { Check, ChevronRight, Copy } from "lucide-react";
 import { toast } from "sonner";

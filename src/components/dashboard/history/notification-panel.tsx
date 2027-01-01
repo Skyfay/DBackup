@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Building2, CircleCheck, CircleX, XCircle } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { Banner } from "@/components/dashboard/storage/explorer/backup-details";

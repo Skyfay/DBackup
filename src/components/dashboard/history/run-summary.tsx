@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { ScrollText } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

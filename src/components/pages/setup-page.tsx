@@ -1,5 +1,3 @@
-"use client";
-
 import { SetupWizard } from "@/components/dashboard/setup/setup-wizard";
 import { DashboardPage } from "@/components/layout/dashboard-page";
 import type { setupPage } from "@/server/pages/setup";

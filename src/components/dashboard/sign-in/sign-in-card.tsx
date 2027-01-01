@@ -1,5 +1,3 @@
-"use client";
-
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { ProviderTile } from "@/components/oidc/provider-logo";
 import { isPlainClick } from "@/components/ui/row-click";

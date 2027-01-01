@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { getRetentionPolicyTargets } from "@/client/actions/templates-retention";
 import { wrapError } from "@/lib/logging/errors";

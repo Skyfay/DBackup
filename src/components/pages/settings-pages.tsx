@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { platformSettingsRoute, settingsRoute, type SettingsRoute } from "@/components/dashboard/settings/settings-address";
 import { SettingsClient } from "@/components/dashboard/settings/settings-client";
 import { TenantSettingsClient } from "@/components/dashboard/tenant-settings/tenant-settings-client";

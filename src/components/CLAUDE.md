@@ -1,6 +1,6 @@
 # UI and Design System
 
-**These rules govern every `.tsx` file in the project**, pages and client components under `src/app/` included. How the dashboard looks (cards, numbers, tones, dialogs, charts) is in [app/dashboard/CLAUDE.md](../app/dashboard/CLAUDE.md), read it before you build or restyle anything a user sees.
+**These rules govern every `.tsx` file in the project.** How the dashboard looks (cards, numbers, tones, dialogs, charts) is in [pages/CLAUDE.md](pages/CLAUDE.md), read it before you build or restyle anything a user sees.
 
 Check `src/components/ui/` for an existing primitive first. A raw `<div>` where a primitive exists is the most common source of visual drift here.
 
@@ -69,7 +69,7 @@ Check `src/components/ui/` for an existing primitive first. A raw `<div>` where 
 - Use the semantic tokens, they are theme-aware. `text-muted-foreground` is the default for secondary text and icons.
 - `bg-page` is the canvas behind the cards. Never paint a page-level area with `bg-background`, which stays white in light mode for dialogs and outline buttons.
 - **A raw palette color always ships a `dark:` variant**, like `bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400`. Prefer a `Badge` variant or a status token.
-- Dialogs, popovers, menu entries and buttons of a task take a `tone`, see Color in [app/dashboard/CLAUDE.md](../app/dashboard/CLAUDE.md).
+- Dialogs, popovers, menu entries and buttons of a task take a `tone`, see Color in [pages/CLAUDE.md](pages/CLAUDE.md).
 - Popovers, menus, selects, context menus and tooltips bring their own surface (`bg-raised`). A call site sets none.
 
 ## 6. Tailwind conventions
@@ -101,15 +101,16 @@ For numbers, `.toLocaleString()` is fine. Check `formatBytes` and `formatDuratio
 
 ## 10. Logging in components
 
-Never `console.*`, `logger` from `@/lib/logging/logger` works in Client Components too. Log the specific field (`{ userId }`), never a whole session, user or config. Client logs land in the browser console where anyone can read them.
+Never `console.*`, `logger` from `@/lib/logging/logger` works in the browser too. Log the specific field (`{ userId }`), never a whole session, user or config. Client logs land in the browser console where anyone can read them.
 
 ## 11. Pages
 
-- A page is a component in `src/components/pages` around `DashboardPage`, which reads its data from the server and hands it to its children, like `vault-page.tsx`. Nothing renders on the server for the sake of its data.
-- After a change call `pagesChanged()` from `@/client/page-changes`, which has the open page and the frame read their data again. An action made with `change` does it itself. `router.refresh()` does not read a page again.
+- A page is a component in `src/components/pages` around `DashboardPage`, which reads its data from the server and hands it to its children, like `vault-page.tsx`. Everything renders in the browser.
+- After a change call `pagesChanged()` from `@/client/page-changes`, which has the open page and the frame read their data again. An action made with `change` does it itself.
+- Moving between pages and reading the address goes through `@/client/navigation` and `Link` from `@/client/link`, never through the router itself. A link to a page is a `Link`, an `<a>` loads the whole document again.
 - A date from the server is its ISO text. Type it with `PageProps<typeof load>` or `Sent<T>`.
 - Permission flags come with the data as booleans like `canManage`. Client checks only hide UI. A control deep inside a form reads the same list with `useCan(PERMISSIONS.X.WRITE)`.
 
 ## What is enforced automatically
 
-`tests/unit/lint-guards/` fails the build on a raw overflow container, a `max-h` on the ScrollArea root, locale date formatting, a palette color without `dark:`, `info` outside a running status, and a dashboard page without `loading.tsx` or a title. A rule sees only a `className=` on the same line, and baselines may only be lowered. Everything else in this guide is on you.
+`tests/unit/lint-guards/` fails the build on a raw overflow container, a `max-h` on the ScrollArea root, locale date formatting, a palette color without `dark:` and `info` outside a running status. A rule sees only a `className=` on the same line, and baselines may only be lowered. Everything else in this guide is on you.

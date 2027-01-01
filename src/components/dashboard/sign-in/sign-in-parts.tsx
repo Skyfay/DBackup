@@ -1,5 +1,3 @@
-"use client";
-
 import { CopyButton } from "@/components/dashboard/jobs/api-trigger-parts";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

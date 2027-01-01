@@ -9,7 +9,7 @@ You are a senior engineer specializing in codebase hygiene. Find dead code - fun
 
 ## Project layout
 
-Next.js 16 App Router + TypeScript + Prisma. `@/` maps to `src/`.
+Fastify, React with Vite and TanStack Router, TypeScript and Prisma. `@/` maps to `src/`.
 
 - **Actions**: `src/server/actions/**` - thin wrappers, each with a counterpart in `src/client/actions/` that the components import
 - **Services**: `src/services/**` - all business logic, subdirs `auth/`, `backup/`, `jobs/`, `notifications/`, `restore/`, `sso/`, `storage/`, `system/`, `user/`, `config/`, `templates/`, plus root-level `audit-service.ts` and `dashboard-service.ts`
@@ -65,7 +65,8 @@ registry.register(NAME)
 
 ## Not dead code - never flag these
 
-- Next.js conventions: `page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`, `not-found.tsx`
+- `src/client/main.tsx` - the entry of the browser build, named in `vite.config.mts`
+- `src/components/pages/**` - loaded by name in `src/client/router.tsx`
 - `src/server/app.ts` - loaded by `custom-server.ts` and `server/dev-loader.ts`
 - Prisma models and fields consumed by Prisma Client at runtime
 - Side-effect imports such as `import "@/lib/adapters"` that register adapters without a named import

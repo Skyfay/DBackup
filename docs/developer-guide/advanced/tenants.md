@@ -23,7 +23,7 @@ Users, sessions and the system settings belong to no tenant. A group belongs to 
 
 ## The Scope
 
-`src/lib/tenant/context.ts` keeps the scope of the code that runs now in an `AsyncLocalStorage`, one per process on `globalThis`, since Next.js builds several module graphs that would otherwise each have their own.
+`src/lib/tenant/context.ts` keeps the scope of the code that runs now in an `AsyncLocalStorage`, one per process on `globalThis`, since `pnpm dev` loads modules anew after a change and each copy would otherwise have its own.
 
 ```typescript
 type TenantScope = { kind: "tenant"; tenantId: string } | { kind: "system" } | { kind: "all" };

@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { Fingerprint, Globe, KeyRound, Lock, Minus, Users } from "lucide-react";
 import { PlatformGroupTag } from "@/components/dashboard/platform/platform-group-cells";

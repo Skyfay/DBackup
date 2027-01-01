@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { Checkbox } from "@/components/ui/checkbox";

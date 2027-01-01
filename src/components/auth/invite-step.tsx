@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/client/link";
+import { useRouter } from "@/client/navigation";
 import { Building2, DoorOpen, Link2Off, Loader2, LogIn, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";

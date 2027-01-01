@@ -14,7 +14,7 @@ const TOO_LARGE = JSON.stringify({ success: false, error: SENTENCE, message: SEN
 /**
  * Ends a request with 413 once more than `MAX_BODY_BYTES` of its body was read, with or without a
  * `Content-Length`. Node pushes each piece of a body into the request, so counting there works for
- * whoever reads it, also for Next.js, and reads nothing itself. A route that refuses a body by its
+ * whoever reads it, and reads nothing itself. A route that refuses a body by its
  * length, like the restore of a configuration backup, answers with its own sentence before that.
  */
 export async function bodyLimit(request: FastifyRequest, reply: FastifyReply): Promise<void> {

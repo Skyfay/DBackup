@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Plus, type LucideIcon } from "lucide-react";
 import { pagesChanged } from "@/client/page-changes";
 import { Button } from "@/components/ui/button";

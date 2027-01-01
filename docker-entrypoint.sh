@@ -60,7 +60,7 @@ fi
 
 # Adjust user ID and/or group reference in /etc/passwd if changed
 if [ "$PUID" != "1001" ] || [ "$PGID" != "1001" ]; then
-  sed -i "s/^nextjs:x:1001:1001:/nextjs:x:${PUID}:${PGID}:/" /etc/passwd
+  sed -i "s/^dbackup:x:1001:1001:/dbackup:x:${PUID}:${PGID}:/" /etc/passwd
 fi
 
 # ─── Fix internal directory permissions ───────────────────────

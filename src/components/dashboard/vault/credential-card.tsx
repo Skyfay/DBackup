@@ -1,5 +1,3 @@
-"use client";
-
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { CREDENTIAL_TYPE_INFO } from "@/components/settings/credential-types";
 import { isPlainClick } from "@/components/ui/row-click";

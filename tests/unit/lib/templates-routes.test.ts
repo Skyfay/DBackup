@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     getSchedulePresets: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/lib/auth/access-control")>();
     return {

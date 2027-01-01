@@ -7,7 +7,6 @@
  * tenant with the rights of a destination, a login or the Vault does not, and neither does an API key.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { CONFIG_BACKUP_DESTINATION_LOCKED, CONFIG_BACKUP_KEY_LOCKED, CONFIG_BACKUP_LOGIN_LOCKED } from "@/lib/core/config-backup-locks";
 import { CONFIG_BACKUP_ADMIN_ONLY } from "@/lib/server/config-backup-guard";
 
@@ -41,7 +40,7 @@ const mocks = vi.hoisted(() => ({
     log: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: Headers, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
@@ -110,7 +109,7 @@ const { oauthCallbackCaller } = await import("@/lib/server/oauth-callback");
 const encryption = await import("@/server/actions/backup/encryption");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const json = (url: string, method: string, body: unknown) => new NextRequest(url, { method, body: JSON.stringify(body) });
+const json = (url: string, method: string, body: unknown) => new Request(url, { method, body: JSON.stringify(body) });
 const errorOf = async (response: Response) => ((await response.json()) as { error?: string }).error;
 
 beforeEach(() => {
@@ -156,7 +155,7 @@ describe("the destination of the configuration backup", () => {
     });
 
     it("is not deleted by a member, one or in a selection", async () => {
-        const one = await adapterRoute.DELETE(new NextRequest("http://localhost/api/adapters/nas", { method: "DELETE" }), params("nas"));
+        const one = await adapterRoute.DELETE(new Request("http://localhost/api/adapters/nas", { method: "DELETE" }), params("nas"));
         const many = await bulkAdapters(json("http://localhost/api/adapters/bulk", "POST", { action: "delete", ids: ["s3", "nas"] }));
         const flags = await bulkAdapters(json("http://localhost/api/adapters/bulk", "POST", { action: "mark-air-gapped", ids: ["nas"] }));
 
@@ -178,7 +177,7 @@ describe("the destination of the configuration backup", () => {
 
 describe("the saved login of the destination of the configuration backup", () => {
     it("is not revealed to a member, and nothing is decrypted", async () => {
-        const response = await revealCredential(new NextRequest("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
+        const response = await revealCredential(new Request("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
 
         expect(response.status).toBe(403);
         expect(await errorOf(response)).toBe(CONFIG_BACKUP_LOGIN_LOCKED);
@@ -189,14 +188,14 @@ describe("the saved login of the destination of the configuration backup", () =>
     it("is not revealed through an API key of a platform admin", async () => {
         mocks.ctx = ADMIN_KEY;
 
-        const response = await revealCredential(new NextRequest("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
+        const response = await revealCredential(new Request("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
 
         expect(response.status).toBe(403);
     });
 
     it("is not changed or deleted by a member", async () => {
         const changed = await credentialRoute.PUT(json("http://localhost/api/credentials/nas-login", "PUT", { data: { username: "me", password: "mine" } }), params("nas-login"));
-        const deleted = await credentialRoute.DELETE(new NextRequest("http://localhost/api/credentials/nas-login", { method: "DELETE" }), params("nas-login"));
+        const deleted = await credentialRoute.DELETE(new Request("http://localhost/api/credentials/nas-login", { method: "DELETE" }), params("nas-login"));
         const bulk = await bulkCredentials(json("http://localhost/api/credentials/bulk", "POST", { action: "delete", ids: ["nas-login"] }));
 
         expect([changed.status, deleted.status, bulk.status]).toEqual([403, 403, 403]);
@@ -220,7 +219,7 @@ describe("the saved login of the destination of the configuration backup", () =>
     it("is revealed to a platform admin", async () => {
         mocks.ctx = ADMIN;
 
-        const response = await revealCredential(new NextRequest("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
+        const response = await revealCredential(new Request("http://localhost/api/credentials/nas-login/reveal"), params("nas-login"));
 
         expect(response.status).toBe(200);
     });
@@ -231,7 +230,7 @@ describe("the key of the configuration backup", () => {
         const revealed = await encryption.revealMasterKey("config-key");
         const deleted = await encryption.deleteEncryptionProfile("config-key");
         const bulk = await encryption.bulkDeleteEncryptionProfiles(["job-key", "config-key"]);
-        const kit = await recoveryKit(new NextRequest("http://localhost/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ["job-key", "config-key"] }) }));
+        const kit = await recoveryKit(new Request("http://localhost/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ["job-key", "config-key"] }) }));
 
         expect(revealed).toEqual({ success: false, error: CONFIG_BACKUP_KEY_LOCKED });
         expect(deleted).toEqual({ success: false, error: CONFIG_BACKUP_KEY_LOCKED });
@@ -247,7 +246,7 @@ describe("the key of the configuration backup", () => {
         mocks.ctx = ADMIN;
 
         expect(await encryption.revealMasterKey("config-key")).toEqual({ success: true, data: "00".repeat(32) });
-        expect((await recoveryKit(new NextRequest("http://localhost/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ["config-key"] }) }))).status).toBe(200);
+        expect((await recoveryKit(new Request("http://localhost/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ["config-key"] }) }))).status).toBe(200);
     });
 
     it("leaves the other keys to the rights of the Vault", async () => {

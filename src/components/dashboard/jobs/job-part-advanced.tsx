@@ -1,5 +1,3 @@
-"use client";
-
 import { useFormContext } from "react-hook-form";
 import { SwitchList } from "@/components/adapter/setting-switches";
 import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";

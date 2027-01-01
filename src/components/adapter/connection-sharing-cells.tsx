@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, EyeOff, Globe, Share2 } from "lucide-react";
 import type { AdapterConfig } from "./types";
 import { Muted } from "./connection-cells";

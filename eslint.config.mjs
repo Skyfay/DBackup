@@ -1,19 +1,37 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import { fixupConfigRules } from "@eslint/compat";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { fixupPluginRules } from "@eslint/compat";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
-// eslint-config-next still bundles eslint-plugin-react, eslint-plugin-import and
-// eslint-plugin-jsx-a11y, none of which have shipped an ESLint 10 release. They call
-// context methods that ESLint 10 removed (context.getFilename and friends), which makes
-// the whole run abort rather than report. fixupConfigRules re-adds those methods for the
-// affected rules. Tracked upstream in jsx-eslint/eslint-plugin-react#3977 and
-// vercel/next.js#89764 - drop this wrapper once eslint-config-next declares eslint 10.
 const eslintConfig = defineConfig([
-  ...fixupConfigRules(nextVitals),
-  ...fixupConfigRules(nextTs),
+  ...tseslint.configs.recommended,
+  reactHooks.configs.flat.recommended,
   {
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    // eslint-plugin-react and eslint-plugin-jsx-a11y call context methods that ESLint 10 removed,
+    // which makes the whole run abort rather than report. fixupPluginRules adds them again. Drop it
+    // once both declare eslint 10, see jsx-eslint/eslint-plugin-react#3977.
+    plugins: { react: fixupPluginRules(react), "jsx-a11y": fixupPluginRules(jsxA11y) },
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    // The version by hand, since finding it out calls one of those methods.
+    settings: { react: { version: "19.3" } },
     rules: {
+      ...react.configs.recommended.rules,
+      "react/no-unknown-property": "off",
+      "react/react-in-jsx-scope": "off",
+      "react/prop-types": "off",
+      "jsx-a11y/alt-text": ["warn", { elements: ["img"] }],
+      "jsx-a11y/aria-props": "warn",
+      "jsx-a11y/aria-proptypes": "warn",
+      "jsx-a11y/aria-unsupported-elements": "warn",
+      "jsx-a11y/role-has-required-aria-props": "warn",
+      "jsx-a11y/role-supports-aria-props": "warn",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -23,11 +41,10 @@ const eslintConfig = defineConfig([
           "caughtErrorsIgnorePattern": "^_"
         }
       ],
-      // React Compiler correctness rules (eslint-plugin-react-hooks v7, pulled in by
-      // eslint-config-next 16.2.10). We don't enable React Compiler (no `reactCompiler`
-      // flag in next.config.ts), so these are advisory-only here and produce a large
-      // number of false positives against standard fetch-in-effect patterns. Keep
-      // exhaustive-deps and the other stable react-hooks rules enabled.
+      // React Compiler correctness rules (eslint-plugin-react-hooks v7). We don't use React
+      // Compiler, so these are advisory-only here and produce a large number of false positives
+      // against standard fetch-in-effect patterns. Keep exhaustive-deps and the other stable
+      // react-hooks rules enabled.
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/purity": "off",
       "react-hooks/static-components": "off",
@@ -37,14 +54,9 @@ const eslintConfig = defineConfig([
       "react-hooks/preserve-manual-memoization": "off"
     },
   },
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    // The bundle of scripts/build-server.mjs
+    // The build of the pages and the bundle of scripts/build-server.mjs
+    "dist/**",
     "server/app.mjs",
     // Docs (VitePress) build artifacts - not our code
     "docs/.vitepress/cache/**",

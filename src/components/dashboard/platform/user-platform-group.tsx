@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Globe, Lock, Minus } from "lucide-react";
 import { toast } from "sonner";

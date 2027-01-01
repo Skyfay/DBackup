@@ -1,5 +1,3 @@
-"use client";
-
 import { KeyRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PickList, type PickEntry } from "@/components/ui/pick-list";

@@ -1,11 +1,11 @@
 /**
- * State the whole process shares. A build loads most modules twice: once for the server under
- * `src/server` and once for the pages. A Map in a module is then one Map per copy, so a page does
- * not see what a route noted. State made here lives on `globalThis` under its name, and every copy
- * of a module gets the same object.
+ * State the whole process shares. `pnpm dev` loads a module anew after a change of it or of one it
+ * imports, and a Map in a module is then one Map per copy, so a request does not see what a run
+ * that still goes on noted. State made here lives on `globalThis` under its name, and every copy of
+ * a module gets the same object.
  *
  * Keep data in it, like a Map or a counter in an object, never an instance with methods where that
- * can be helped: `pnpm dev` keeps the object through a hot reload, so a method would stay the old
+ * can be helped: the object stays through such a change, so a method would stay the old
  * one until the next start. A change of its shape needs a restart of `pnpm dev` for the same reason.
  *
  * A promise kept here can reject in one copy and be caught in another, see `kind` in

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useRef, useState } from "react";
 import { CircleCheck, FileKey, Import, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";

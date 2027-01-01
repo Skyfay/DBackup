@@ -4,7 +4,10 @@ import { useOpenFromLink } from "@/hooks/use-open-from-link";
 
 const mocks = vi.hoisted(() => ({ params: new URLSearchParams() }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.params }));
+vi.mock("@/client/navigation", () => ({
+    useSearchParams: () => mocks.params,
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
+}));
 
 const rows = [{ id: "a", name: "First" }, { id: "b", name: "Second" }];
 
@@ -37,7 +40,7 @@ describe("opening the record a link names", () => {
 
         linkTo("open=a");
         rerender();
-        // Next.js reports the address without the name once the hook took it off.
+        // The router reports the address without the name once the hook took it off.
         mocks.params = new URLSearchParams();
         rerender();
         linkTo("open=a");

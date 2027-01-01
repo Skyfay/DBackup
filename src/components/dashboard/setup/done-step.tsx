@@ -1,7 +1,5 @@
-"use client";
-
 import { useId } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Loader2, PartyPopper, Play } from "lucide-react";
 import { useRunJob } from "@/components/dashboard/widgets/use-run-job";
 import { Button } from "@/components/ui/button";

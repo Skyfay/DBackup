@@ -1,5 +1,3 @@
-"use client";
-
 import { FolderInput, Lock, LockOpen } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { stageLabel } from "@/lib/core/logs";

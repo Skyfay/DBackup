@@ -1,21 +1,36 @@
 /**
  * Loads src/server for `pnpm dev` through Vite, so a change there or in a service it uses counts a
- * moment later without a restart. Never part of the image, which runs the bundle of
- * scripts/build-server.mjs.
+ * moment later without a restart, and hands out the pages of src/client from source. Never part of
+ * the image, which runs what `pnpm build` made.
  */
+
+import type { RequestListener, Server } from "node:http";
+import path from "node:path";
 
 import { createServer, createServerModuleRunner } from "vite";
 import { ESModulesEvaluator } from "vite/module-runner";
 
-import type { NextHandler } from "../src/server/next-scope";
+import type { ClientFiles } from "../src/server/client-files";
 
 type ServerModule = typeof import("../src/server/app");
-type ServerApp = Awaited<ReturnType<ServerModule["createServerApp"]>>;
 
 const ENTRY = "/src/server/app.ts";
 
 /** Saves that come together, like a checkout of a branch, reload once. */
 const SETTLE_MS = 100;
+
+/** The addresses of Vite: its own modules, the source of the pages and the packages they use. */
+const FROM_VITE = /^\/(?:@|src\/|node_modules\/)/;
+
+/** What `@vitejs/plugin-react` asks for when a server writes the document itself, then the entry of the pages. */
+const DEV_HEAD = `<script type="module">
+import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;
+</script>
+<script type="module" src="/@vite/client"></script>
+<script type="module" src="/src/client/main.tsx"></script>`;
 
 /**
  * Node finds the named exports of most CommonJS packages, but not of all, like those of ssh2.
@@ -33,35 +48,45 @@ class Evaluator extends ESModulesEvaluator {
     }
 }
 
+/**
+ * The names the dev server is opened at besides localhost, like the one of a dev box reached over a
+ * VPN. Taken from the addresses the app is opened at anyway, so `.env` stays the one place for them.
+ */
+function ownHosts(): string[] {
+    const urls = [process.env.BETTER_AUTH_URL, ...(process.env.TRUSTED_ORIGINS?.split(",") ?? [])];
+    return urls.flatMap((url) => (url && URL.canParse(url.trim()) ? [new URL(url.trim()).hostname] : []));
+}
+
 export interface DevApp {
-    handle: ServerApp["handle"];
+    handle: RequestListener;
     start: ServerModule["start"];
 }
 
-export async function loadDevApp(root: string, next: NextHandler): Promise<DevApp> {
+export async function loadDevApp(root: string, server: Server): Promise<DevApp> {
     const vite = await createServer({
         root,
-        configFile: false,
         appType: "custom",
-        logLevel: "error",
-        // `next/headers` stays the real one here, unlike in the bundle. In development the whole process
-        // shares one Prisma client, made by whoever asks first, and its tenant filter asks for the
-        // headers of every request, those of Next.js included.
-        resolve: { tsconfigPaths: true },
+        logLevel: "warn",
+        // server/dev.ts read them, and no page takes a value from there.
+        envDir: false,
         server: {
             middlewareMode: true,
-            hmr: false,
-            ws: false,
-            watch: { ignored: ["**/.next/**", "**/docs/**", "**/website/**", "**/tests/**", "**/e2e/**", "**/prisma/**"] },
+            hmr: { server },
+            allowedHosts: ownHosts(),
+            // Only the source of the pages and the packages, never the database or the settings beside them.
+            fs: { allow: ["src", "node_modules"].map((folder) => path.join(root, folder)) },
+            watch: { ignored: ["**/dist/**", "**/docs/**", "**/website/**", "**/tests/**", "**/e2e/**", "**/prisma/**"] },
         },
-        optimizeDeps: { noDiscovery: true },
     });
+    // A restart of Vite alone would cut off the modules the server loads later.
+    vite.restart = async () => console.log("[Server] The config of Vite changed, which counts after a restart of pnpm dev");
     const environment = vite.environments.ssr;
     const runner = createServerModuleRunner(environment, { hmr: false, evaluator: new Evaluator() });
+    const client: ClientFiles = { dir: path.join(root, "public"), head: () => DEV_HEAD };
 
     const load = async () => {
         const loaded: ServerModule = await runner.import(ENTRY);
-        return { app: await loaded.createServerApp(next), start: loaded.start };
+        return { app: await loaded.createServerApp(client), start: loaded.start };
     };
     const first = await load();
     let current = first.app;
@@ -82,11 +107,17 @@ export async function loadDevApp(root: string, next: NextHandler): Promise<DevAp
     let timer: NodeJS.Timeout | undefined;
     let running = Promise.resolve();
     vite.watcher.on("all", (_event, file) => {
-        // Only what the server loaded, so a change of a page is left to Next.js.
+        // Only what the server loaded. A change of a page alone is for the browser.
         if (!environment.moduleGraph.getModulesByFile(file)) return;
         clearTimeout(timer);
         timer = setTimeout(() => { running = running.then(reload); }, SETTLE_MS);
     });
 
-    return { handle: (req, res) => current.handle(req, res), start: first.start };
+    return {
+        handle: (req, res) => {
+            if (!FROM_VITE.test(req.url ?? "")) return current.handle(req, res);
+            vite.middlewares(req, res, () => void res.writeHead(404).end());
+        },
+        start: first.start,
+    };
 }

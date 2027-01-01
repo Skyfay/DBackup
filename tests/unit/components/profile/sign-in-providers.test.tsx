@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     signInSso: vi.fn(async () => ({})),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ replace: mocks.replace }),
     usePathname: () => "/dashboard/profile",
     useSearchParams: () => mocks.params,

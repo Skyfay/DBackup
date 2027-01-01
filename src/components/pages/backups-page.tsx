@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { StorageClient } from "@/components/dashboard/storage/storage-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";

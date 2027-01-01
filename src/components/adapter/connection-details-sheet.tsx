@@ -1,5 +1,3 @@
-"use client";
-
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { AdapterConfig } from "./types";
 import { ConnectionDetailsContent, type ConnectionDetailsProps } from "./connection-details-content";

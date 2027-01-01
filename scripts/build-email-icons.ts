@@ -5,16 +5,15 @@
  *   pnpm email:icons
  *
  * Every picture is drawn at twice the size the mail shows it, in a light and a dark color.
- * sharp comes with Next.js, so the script borrows it from there instead of adding a dependency.
  */
 import { createRequire } from "module";
 import fs from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 import { ADAPTER_LOGOS, BANNER_ICONS, MUTED_ICONS, STATE_ICONS } from "../src/components/email/email-icons";
 import { accentOf, DARK, LIGHT } from "../src/components/email/email-theme";
 
 const require = createRequire(import.meta.url);
-const sharp = createRequire(require.resolve("next/package.json"))("sharp");
 
 const OUT = path.join(process.cwd(), "docs/public/email");
 const THEMES = ["light", "dark"] as const;

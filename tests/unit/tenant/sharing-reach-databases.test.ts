@@ -29,7 +29,7 @@ vi.mock("@/lib/prisma", () => ({ get default() { return app.client ?? {}; } }));
 // No destination keeps a backup here, who holds what is the subject.
 vi.mock("@/services/storage/storage-service", () => ({ storageService: { readCachedListing: vi.fn(async () => null) } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // The request of an API key, with the checks of the permissions reduced to its list.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     // The real refusal of All tenants.

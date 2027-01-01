@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { CONFIG_UPLOAD_MAX_BYTES } from "@/lib/core/config-upload";
 import { EncryptionKeyRequiredError, PermissionError, ValidationError } from "@/lib/logging/errors";
 
@@ -13,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.context()),
     checkPermissionWithContext: vi.fn((ctx: { permissions: string[]; isPlatformAdmin: boolean }, permission: string) => {
@@ -54,8 +53,8 @@ function form(fields: Record<string, string> = {}) {
     for (const [key, value] of Object.entries(fields)) body.set(key, value);
     return body;
 }
-const postForm = (path: string, body: FormData) => new NextRequest(`${BASE}${path}`, { method: "POST", body });
-const postJson = (path: string, body: object) => new NextRequest(`${BASE}${path}`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } });
+const postForm = (path: string, body: FormData) => new Request(`${BASE}${path}`, { method: "POST", body });
+const postJson = (path: string, body: object) => new Request(`${BASE}${path}`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } });
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -93,7 +92,7 @@ describe("the restore routes in Settings", () => {
 
     it("refuse an upload the middleware would cut off, before reading it", async () => {
         mocks.context.mockReturnValue(PLATFORM_ADMIN);
-        const request = new NextRequest(`${BASE}/settings/config-backup/restore`, { method: "POST", body: "x", headers: { "content-length": String(CONFIG_UPLOAD_MAX_BYTES + 1) } });
+        const request = new Request(`${BASE}/settings/config-backup/restore`, { method: "POST", body: "x", headers: { "content-length": String(CONFIG_UPLOAD_MAX_BYTES + 1) } });
 
         const response = await upload.POST(request);
 

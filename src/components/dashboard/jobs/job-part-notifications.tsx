@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { Bell, BellOff, Pencil, Send, Sparkles, TriangleAlert, X } from "lucide-react";

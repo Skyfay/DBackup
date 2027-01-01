@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { lockBackup } from "@/client/actions/storage/lock";

@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { replaceAddress, useSearchParams } from "@/client/navigation";
 import { useSwitchFromLink } from "@/components/tenant/tenant-from-link";
 
 /**
@@ -33,10 +31,10 @@ export function useOpenFromLink<Row extends { id: string }>(rows: readonly Row[]
         handled.current = wanted;
         const row = rows.find((entry) => entry.id === wanted);
         if (row) openRef.current(row);
-        // The history of the browser, so the page stays as it is. Next.js follows it in useSearchParams.
+        // The history of the browser, so the page stays as it is. useSearchParams follows it.
         const rest = new URLSearchParams(window.location.search);
         rest.delete(param);
         const query = rest.toString();
-        window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+        replaceAddress(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
     }, [wanted, rows, param, switching]);
 }

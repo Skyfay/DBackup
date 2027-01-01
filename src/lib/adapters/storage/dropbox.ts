@@ -136,8 +136,8 @@ const dropboxFetch: typeof fetch = async (input, init) => {
 /**
  * Extracts file data from a Dropbox filesDownload response.
  * The SDK sets either `fileBinary` (Buffer, in CJS/Node) or `fileBlob` (Blob, in ESM/bundled envs)
- * depending on the `isWindowOrWorker()` check. Next.js Turbopack bundles code as ESM where
- * `typeof module === 'undefined'`, causing the SDK to use the blob path.
+ * depending on the `isWindowOrWorker()` check, which takes a bundle of ES modules, where
+ * `typeof module === 'undefined'`, for a browser.
  */
 async function getFileBuffer(result: Record<string, unknown>): Promise<Buffer | null> {
     // Node.js CJS path: fileBinary is a Buffer

@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Archive, ArrowRight, ArrowUpRight, Building2, Clock, Layers, List, Pencil, RefreshCw, TrendingUp, X } from "lucide-react";
 import { kindNames } from "@/components/adapter/connection-columns";
 import { IssueBanner } from "@/components/adapter/connection-details-sections";

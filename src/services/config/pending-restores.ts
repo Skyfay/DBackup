@@ -20,7 +20,7 @@ export interface PendingRestore {
     expiresAt: number;
 }
 
-/** On globalThis, since every bundle of Next.js loads this module anew. */
+/** On globalThis, since `pnpm dev` loads this module anew after a change. */
 const globalForRestores = globalThis as unknown as { pendingConfigRestores?: Map<string, PendingRestore> };
 const pending = (globalForRestores.pendingConfigRestores ??= new Map<string, PendingRestore>());
 

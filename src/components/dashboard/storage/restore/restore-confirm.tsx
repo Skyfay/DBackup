@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Database, FolderOpen, RotateCcw } from "lucide-react";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { assignDatabases, getSourceAssignments } from "@/client/actions/tenant/database-assignments";

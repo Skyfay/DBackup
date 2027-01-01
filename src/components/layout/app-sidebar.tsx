@@ -1,8 +1,6 @@
-"use client"
-
 import { useState } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { Link } from "@/client/link"
+import { usePathname } from "@/client/navigation"
 import { NavUser } from "@/components/layout/nav-user"
 import { SidebarHead } from "@/components/layout/tenant-switcher"
 import { oneTenantPage, type OneTenantPage } from "@/components/tenant/one-tenant-pages"

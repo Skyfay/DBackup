@@ -19,7 +19,7 @@ const GUARD = /\b(checkPermissionWithContext|checkAnyPermissionWithContext|check
 const OPEN_SERVER_ROUTES: Record<string, string> = {
     "routes/auth.ts /api/auth/*": "the endpoints of better-auth, guarded by its hooks",
     "routes/health.ts /api/health": "Docker health check, public",
-    "next-scope.ts /*": "hands the request to Next.js, for the pages",
+    "routes/documents.ts /*": "the pages of the browser and their files, a page of the dashboard looks for the viewer itself",
     "routes/actions.ts /api/app/${module}/${name}": "each action checks itself, see the actions below",
 };
 

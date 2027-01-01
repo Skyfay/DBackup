@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, CalendarClock, CircleX, Clock, Loader2, Play, Unlink } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { Banner } from "@/components/dashboard/storage/explorer/backup-details";

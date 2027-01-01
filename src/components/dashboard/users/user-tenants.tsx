@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2 } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";
 import type { DataTableFilterableColumn } from "@/components/ui/data-table";

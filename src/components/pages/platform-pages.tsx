@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { PlatformUsersClient } from "@/components/dashboard/platform/platform-users-client";
 import { TenantsClient } from "@/components/dashboard/tenants/tenants-client";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { Network, Plus, X } from "lucide-react";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";

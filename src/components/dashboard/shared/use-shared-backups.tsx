@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSharedOverview } from "@/client/actions/tenant/shared-databases";
 import type { SharedListSource } from "@/components/dashboard/storage/explorer/shared-list-parts";

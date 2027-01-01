@@ -6,7 +6,6 @@
  * of Acme, so her changes stay in its log.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 
 interface TestViewer {
@@ -42,7 +41,7 @@ vi.mock("@/lib/auth/access-control", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { unlinkAccount: mocks.unlinkAccount, getSession: mocks.getSession, signOut: vi.fn(async () => undefined) } } }));
 vi.mock("@/lib/crypto", () => ({ decrypt: (token: string) => token, decryptSealed: (token: string) => token }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // The session of a link and the provider it names, which the hook of the link reads.
 vi.mock("@/lib/prisma", () => ({
     default: {
@@ -131,7 +130,7 @@ const ownChanges: [string, () => Promise<unknown>][] = [
     ["a new picture", () => {
         const body = new FormData();
         body.set("file", new File([new Uint8Array([0xff, 0xd8, 0xff])], "me.jpg", { type: "image/jpeg" }));
-        return avatarRoute.POST(new NextRequest("http://localhost/api/user/avatar", { method: "POST", body }));
+        return avatarRoute.POST(new Request("http://localhost/api/user/avatar", { method: "POST", body }));
     }],
     ["the removed picture", () => avatarRoute.DELETE()],
     ["an unlinked sign-in provider", () => unlinkMySsoAccount("keycloak", "acc-1")],
@@ -185,7 +184,7 @@ describe("what an entry of the own account names", () => {
 
         mocks.getSession.mockResolvedValue({ user: { id: "anna" } });
         const token = encodeURIComponent(JSON.stringify({ userId: "anna", expiresAt: Date.now() + 60_000 }));
-        const response = await linkCallback.GET(new NextRequest(`http://localhost/api/auth/sso-link-callback?t=${token}`));
+        const response = await linkCallback.GET(new Request(`http://localhost/api/auth/sso-link-callback?t=${token}`));
         expect(response.headers.get("location")).toContain("/dashboard/profile");
         expect(mocks.audit).toHaveBeenCalledTimes(1);
     });

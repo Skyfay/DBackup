@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
 import type { ColumnFiltersState, OnChangeFn, SortingState } from "@tanstack/react-table";
 import { SharedCard } from "@/components/dashboard/shared/shared-card";

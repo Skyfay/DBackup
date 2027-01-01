@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Square } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

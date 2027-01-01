@@ -1,8 +1,6 @@
-"use client";
-
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Layers } from "lucide-react";
 import { useOpenRecord } from "@/components/tenant/tenant-actions";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";

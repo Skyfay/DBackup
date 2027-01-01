@@ -1,6 +1,6 @@
 # DBackup
 
-Self-hosted web app for automating database and file backups with encryption, compression, and retention policies. Built with **Next.js 16 (App Router)**, **TypeScript**, **Prisma** (SQLite), and **Shadcn UI**.
+Self-hosted web app for automating database and file backups with encryption, compression, and retention policies. Built with **Fastify**, **React** (Vite, TanStack Router), **TypeScript**, **Prisma** (SQLite), and **Shadcn UI**.
 
 No list of adapters in a doc is complete. Run `ls src/lib/adapters/{database,storage,notification}/` before you say what is supported.
 
@@ -12,7 +12,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | :--- | :--- |
 | Services, actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
 | UI components and the design system | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
-| Dashboard pages and their look | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
+| Dashboard pages and their look | [src/components/pages/CLAUDE.md](src/components/pages/CLAUDE.md) |
 | Database, storage, or notification adapters | [src/lib/adapters/CLAUDE.md](src/lib/adapters/CLAUDE.md) |
 | Wiki pages | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (dbackup.app) | [website/CLAUDE.md](website/CLAUDE.md) |
@@ -22,7 +22,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 ## Non-negotiable rules
 
 1. **Package manager is `pnpm`.** Never `npm install` or `yarn`. Prisma CLI calls go through `npx prisma ...`.
-2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in Client Components too.
+2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in the browser too.
 3. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>`, by the rules in [Releases and pull requests](#releases-and-pull-requests).
 4. **Typography**: No semicolons in text. Use a comma, or start a new sentence where a comma does not fit. This holds for docs, user-facing strings in every language, code comments, commit messages and pull requests, not for code. No em dashes either, use a hyphen.
 5. **Language**: all code, comments, and documentation in English.
@@ -34,15 +34,14 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 ## Architecture (5 layers)
 
 ```
-src/server/       The Fastify server every request reaches first, with the routes of the API, the data of the pages and their actions - NO business logic
-src/app/          The addresses of the pages, each a line that names its component - NO code
-src/client/       How the browser reads the pages and calls the actions, only types from src/server
+src/client/       The browser side: router, document start, how a page reads its data and calls an action
+src/server/       The Fastify server: documents, routes of the API, data of the pages and their actions - NO business logic
 src/services/     All business logic, organized by domain          <- core
 src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline
 ```
 
-An action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` or `src/server` imports `@/lib/prisma`, and nothing under `src/lib`, `src/services` or `src/server` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
+An action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/server` imports `@/lib/prisma`, a lint guard checks it. The browser takes only types from `src/server`, and code that needs a module of Node ends its build.
 
 ## Tenants
 
@@ -53,7 +52,7 @@ Every connection, job, run, key, template, API key and log belongs to one tenant
 - The filter narrows queries, it does not check the ids a write links to. A write that links records checks them with `assertOwnRecords`. Raw SQL skips the filter: select ids only and read the rows through the client.
 - A cache in memory or in a global setting that holds data of tenants is keyed by tenant or filtered on the way out, see `src/services/dashboard/cache.ts` and `getStorageVolume`.
 - A platform admin (`User.platformRole`) passes every check in every tenant. A platform group (`User.platformGroupId`) adds rights on the platform (`PLATFORM_ONLY_PERMISSIONS`, never held by a group of a tenant) and rights in the tenants of its scope, both in `ctx.permissions`. Every tenant has its own groups, and a user holds one of them per tenant through `TenantMembership`. A lookup of a group for another tenant runs in `runAsTenant` of that tenant. Nothing checks a group by its name, the group with every permission of a tenant is `Group.fullAccess`.
-- Someone in All tenants (`ctx.allTenants`, no `tenantId`) reads every tenant and writes none, the scope `all` refuses it. How a page handles that is under All tenants in [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md).
+- Someone in All tenants (`ctx.allTenants`, no `tenantId`) reads every tenant and writes none, the scope `all` refuses it. How a page handles that is under All tenants in [src/components/pages/CLAUDE.md](src/components/pages/CLAUDE.md).
 
 ## Commands
 
@@ -107,8 +106,6 @@ Specific to this repository:
 
 Every variable is in [docs/developer-guide/reference/environment.md](docs/developer-guide/reference/environment.md). The app reads the address of a client from `clientAddress()` in `@/lib/core/client-address`, never from `X-Forwarded-For`. The custom server resolves it with `TRUSTED_PROXIES`, and a lint guard checks that.
 
-# This is NOT the Next.js you know
+## Next.js
 
-This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (in the website workspace the `next` package of `website/node_modules`) before writing any code. Heed deprecation notices.
-
-`agentRules: false` in both `next.config.ts` keeps `next dev` from writing this into an `AGENTS.md` of its own.
+Only the marketing website in `website/` uses Next.js, the app has none of it. That version differs from your training data, so read the guide in `website/node_modules/next/dist/docs/` before you write code there. `agentRules: false` in its `next.config.ts` keeps `next dev` from writing an `AGENTS.md` of its own.

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import {
     Activity, CircleCheck, Container, Database, FileDown, FileText, Folder, Gauge, List, Loader2, MessageSquare, Pencil,

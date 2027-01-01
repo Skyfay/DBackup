@@ -18,7 +18,6 @@ vi.mock("@/lib/auth/access-control", () => ({
         if (!wanted.some((permission) => ctx.permissions.includes(permission))) throw new PermissionError(wanted.join(" or "));
     },
 }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("outside a request"); } }));
 
 const work = vi.fn(async (_call: unknown): Promise<Response> => Response.json({ success: true }));
 const send = serveRoutes((app) => {

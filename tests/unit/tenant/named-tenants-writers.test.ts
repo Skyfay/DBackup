@@ -25,7 +25,7 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 // better-auth reads the data model of the client once src/lib/auth loads, before beforeAll made it.
 vi.mock("@/lib/prisma", () => ({ get default() { return holder.client ?? {}; } }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // No destination keeps a backup here, who holds what is the subject.
 vi.mock("@/services/storage/storage-service", () => ({ storageService: { readCachedListing: vi.fn(async () => null) } }));
 // The entries go into the test database as the audit service would write them, into the log of the

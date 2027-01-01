@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ShieldCheck, UserRound, Users } from "lucide-react";
 import type { TenantMembersData } from "@/client/actions/tenant/members";

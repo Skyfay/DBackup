@@ -226,10 +226,7 @@ export async function jobsPage({ permissions }: Viewer) {
 ```
 
 ```typescript
-// Client Component
 // src/components/source-manager.tsx
-"use client";
-
 interface Props {
   canCreate: boolean;
   canDelete: boolean;

@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowLeft, FolderOpen, KeyRound } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { answerOf } from "@/components/dashboard/storage/explorer/explorer-state";

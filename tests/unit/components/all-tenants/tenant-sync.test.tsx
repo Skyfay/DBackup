@@ -4,7 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), info: vi.fn(), pathname: "/dashboard/settings" }));
 
 vi.mock("@/client/page-changes", () => ({ pagesChanged: () => mocks.refresh() }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push: mocks.push }),
     usePathname: () => mocks.pathname,
 }));

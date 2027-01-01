@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { cn, formatBytes } from "@/lib/utils";

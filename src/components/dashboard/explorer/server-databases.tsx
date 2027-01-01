@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowRight, ChevronRight, Database } from "lucide-react";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";
 import { cn, formatBytes } from "@/lib/utils";

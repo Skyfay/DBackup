@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
 import type { RetentionPolicy } from "@/client/types";

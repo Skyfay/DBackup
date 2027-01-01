@@ -8,7 +8,7 @@
  * back to the UI instead.
  *
  * Lives in `lib/core` because it crosses every layer: services produce it, routes and
- * actions forward it, client components render it.
+ * actions forward it, the pages render it.
  */
 
 import { logger } from "@/lib/logging/logger";

@@ -22,7 +22,7 @@ import { BlockList, isIP } from "node:net";
 export const CLIENT_ADDRESS_HEADER = "x-dbackup-client-address";
 
 /**
- * The variable the custom server sets to "1" before Next.js loads, so the app trusts the header
+ * The variable the custom server sets to "1" before the app loads, so it trusts the header
  * above, see `addressHeaderSet` in src/lib/core/client-address.ts, which keeps the same name.
  */
 export const CUSTOM_SERVER_MARK = "DBACKUP_CUSTOM_SERVER";

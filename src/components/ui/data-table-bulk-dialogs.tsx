@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { BulkConfirmDialog } from "@/components/ui/bulk-confirm-dialog";
 import { BulkResultDialog } from "@/components/ui/bulk-result-dialog";

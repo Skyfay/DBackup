@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity, ArchiveRestore, Bell, FileText, HardDrive, History, ScrollText, type LucideIcon } from "lucide-react";
 import { saveDataRetentionAction } from "@/client/actions/settings/data-retention";
 import { Label } from "@/components/ui/label";

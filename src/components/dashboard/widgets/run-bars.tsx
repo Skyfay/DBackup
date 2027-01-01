@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDistanceToNowStrict } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { RunSummary } from "@/services/dashboard/types";

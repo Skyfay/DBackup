@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Check, Copy, KeyRound, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ApiKeyFormDialog } from "@/components/dashboard/api-keys/api-key-form-dialog";

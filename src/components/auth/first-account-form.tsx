@@ -1,10 +1,8 @@
-"use client";
-
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Loader2, ShieldCheck, UserPlus } from "lucide-react";
 import { signUp } from "@/lib/auth/client";
 import { passwordProblem, type PasswordRules } from "@/lib/auth/password-policy";

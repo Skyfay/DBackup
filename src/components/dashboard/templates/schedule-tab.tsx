@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { CalendarClock, Trash } from "lucide-react";
 import { createSchedulePreset } from "@/client/actions/templates";

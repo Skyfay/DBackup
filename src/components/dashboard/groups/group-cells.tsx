@@ -1,5 +1,3 @@
-"use client";
-
 import { Lock, Users } from "lucide-react";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";
 import { AVAILABLE_PERMISSIONS } from "@/lib/auth/permissions";

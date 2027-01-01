@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     ctx: null as null | { tenantId: string | null; allTenants: boolean; isPlatformAdmin?: boolean; authMethod?: string },
 }));
 
-vi.mock("next/headers", () => ({ headers: () => mocks.headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: () => mocks.headers() }));
 vi.mock("@/lib/auth/access-control", () => ({ getAuthContext: async () => mocks.ctx }));
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: vi.fn() }));
 

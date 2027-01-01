@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useRef, useState, type MutableRefObject } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import type { RestoreMode } from "@/components/dashboard/storage/restore-scope";

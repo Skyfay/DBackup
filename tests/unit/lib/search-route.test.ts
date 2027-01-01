@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 type Ctx = { permissions: string[]; isPlatformAdmin: boolean; tenantId: string | null; allTenants?: boolean };
 const mocks = vi.hoisted(() => ({ ctx: null as null | Ctx, search: vi.fn(), reach: vi.fn() }));
 
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     // Like the real check, a platform admin in All tenants holds only the permissions of that view.
@@ -17,7 +16,7 @@ vi.mock("@/services/user/account-visibility", () => ({ accountsSeenReach: (...ar
 const { generalRoutes } = await import("@/server/routes/general");
 const { routeHandler } = await import("../server/serve-routes");
 const GET = routeHandler(generalRoutes, "GET", "/api/search");
-const request = (q: string) => new NextRequest(`http://localhost/api/search?q=${encodeURIComponent(q)}`);
+const request = (q: string) => new Request(`http://localhost/api/search?q=${encodeURIComponent(q)}`);
 
 describe("the route of the global search", () => {
     beforeEach(() => {

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { TableDensity, TablePreferences } from "@/lib/core/table-preferences";

@@ -5,7 +5,6 @@
  * tenant. Whether the newest backups come along follows the rights to see, restore or download them.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
     ctx: { userId: "u-viewer", tenantId: "acme" as string | null, allTenants: false, isPlatformAdmin: false, permissions: [] as string[] },
@@ -20,7 +19,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: vi.fn((_ctx: unknown, permission: string) => mocks.checked.push(permission)),
     hasPermissionWithContext: vi.fn((ctx: { permissions: string[] }, permission: string) => ctx.permissions.includes(permission)),
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue({}), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn(), logFor: vi.fn() } }));
 vi.mock("@/services/adapters/adapter-create", () => ({ createAdapter: vi.fn() }));
@@ -31,7 +30,7 @@ const { connectionRoutes } = await import("@/server/routes/connections");
 const { routeHandler } = await import("../server/serve-routes");
 const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
 
-const get = (query: string) => GET(new NextRequest(`http://localhost/api/adapters?${query}`));
+const get = (query: string) => GET(new Request(`http://localhost/api/adapters?${query}`));
 const sharedOption = () => mocks.list.mock.calls[0][1].sharedServers;
 
 beforeEach(() => {

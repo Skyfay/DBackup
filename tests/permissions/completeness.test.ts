@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { createServerApp } from "@/server/app";
+import { NO_CLIENT } from "../unit/server/server-app";
 import { INPUTS } from "./inputs";
 import { isInput } from "./inputs/types";
 import { entryPoints, hiddenForms, readSources, routePath, type Sources } from "./inventory";
@@ -52,7 +53,7 @@ describe("the permission matrix and the app", () => {
     });
 
     it("finds every route and every action the server really has", async () => {
-        const { routes, close } = await createServerApp(async () => undefined);
+        const { routes, close } = await createServerApp(NO_CLIENT);
         await close();
         const gets = new Set(routes.filter(({ method }) => method === "GET").map(({ url }) => url));
         // Fastify answers a HEAD beside every GET, with the same handler.
@@ -76,13 +77,10 @@ describe("the search for entry points", () => {
     });
 
     it.each([
-        ["a route of Next.js", "app/dashboard/export/route.ts", "export async function GET() {}"],
-        ["a route of Next.js in another kind of file", "app/api/probe/route.tsx", "export async function GET() {}"],
-        ["a route of the pages folder", "pages/api/probe.ts", "export default function handler() {}"],
         ["an action from a list of exports", "server/actions/probe.ts", `async function save() {}\nexport { save };`],
         ["an action passed on from another file", "server/actions/probe.ts", `export * from "./others";`],
-        ["an action of Next.js", "services/probe.ts", `"use server";\nexport async function save() {}`],
-        ["an action inside a component", "app/dashboard/page.tsx", `export default function Page() { async function save() { "use server"; await write(); } return null; }`],
+        ["an action by a directive", "services/probe.ts", `"use server";\nexport async function save() {}`],
+        ["an action inside a component", "components/pages/probe-page.tsx", `export default function Page() { async function save() { "use server"; await write(); } return null; }`],
         ["an action as the default export", "server/actions/probe.ts", `export default async function save() {}`],
         ["an action as a constant", "server/actions/probe.ts", `export const save = async () => {};`],
         ["a helper among the actions", "server/actions/probe.ts", "export function label() {}"],

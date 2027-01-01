@@ -6,7 +6,6 @@
  * not be written.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -19,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "lena", tenantId: "acme", isPlatformAdmin: false, allTenants: false, authMethod: "session", permissions: mocks.permissions }),
     checkPermissionWithContext: (_ctx: unknown, permission: string) => {
@@ -41,7 +40,7 @@ const { vaultRoutes } = await import("@/server/routes/vault");
 const { routeHandler } = await import("../server/serve-routes");
 const route = { POST: routeHandler(vaultRoutes, "POST", "/api/vault/recovery-kit") };
 
-const kit = (ids: string) => route.POST(new NextRequest("http://dbackup.test/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ids.split(",") }) }));
+const kit = (ids: string) => route.POST(new Request("http://dbackup.test/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ids.split(",") }) }));
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -94,7 +93,7 @@ describe("a Recovery Kit", () => {
 
     it("refuses a body that is no list of ids before it reads a profile", async () => {
         for (const body of ["not json", JSON.stringify({ ids: "k1,k2" }), JSON.stringify({ ids: [] }), JSON.stringify({ ids: ["x".repeat(201)] })]) {
-            const response = await route.POST(new NextRequest("http://dbackup.test/api/vault/recovery-kit", { method: "POST", body }));
+            const response = await route.POST(new Request("http://dbackup.test/api/vault/recovery-kit", { method: "POST", body }));
             expect(response.status).toBe(400);
         }
         expect(mocks.getProfile).not.toHaveBeenCalled();

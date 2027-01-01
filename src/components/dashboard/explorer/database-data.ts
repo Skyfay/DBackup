@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
 import { TENANT_COLUMN_ID } from "@/components/tenant/tenant-rows";

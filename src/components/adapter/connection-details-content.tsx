@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Loader2, Pencil, SearchCode, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

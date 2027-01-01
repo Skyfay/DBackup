@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { toast } from "sonner";
 import { BulkConfirmation, BulkFailures, type BulkOutcome, type BulkPartition } from "@/components/ui/data-table-bulk-dialogs";

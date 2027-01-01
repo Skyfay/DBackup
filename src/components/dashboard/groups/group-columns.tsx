@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { Globe } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

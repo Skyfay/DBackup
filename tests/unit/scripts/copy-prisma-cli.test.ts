@@ -15,7 +15,7 @@ const ROOT = process.cwd();
 const SCRIPT = path.join(ROOT, "scripts", "copy-prisma-cli.js");
 const { closure, copy } = createRequire(import.meta.url)(SCRIPT) as {
     closure: (nodeModules: string, name?: string) => string[];
-    copy: (nodeModules: string, target: string) => string[];
+    copy: (nodeModules: string, target: string, name?: string) => string[];
 };
 
 let dir = "";
@@ -77,6 +77,22 @@ describe("the Prisma CLI of the image, copied out of the lockfile install", () =
         rmSync(path.join(dir, "project"), { recursive: true });
         const loads = `require(${JSON.stringify(path.join(store, "c12@1.0.0", "node_modules", "c12", "index.js"))}); require(${JSON.stringify(path.join(store, "c12@1.0.0", "node_modules", "defu"))})`;
         expect(() => execFileSync(process.execPath, ["-e", loads])).not.toThrow();
+    });
+
+    it("copies a package with a scope, like the generated client with what lies beside it", () => {
+        const entry = "@prisma+client@1.0.0_prisma@1.0.0";
+        pkg(entry, "@prisma/client", { peerDependencies: { prisma: "*" }, peerDependenciesMeta: { prisma: { optional: true } } });
+        const generated = path.join(modules(), ".pnpm", entry, "node_modules", ".prisma", "client");
+        mkdirSync(generated, { recursive: true });
+        writeFileSync(path.join(generated, "default.js"), "module.exports = 2\n");
+        mkdirSync(path.join(modules(), "@prisma"));
+        symlinkSync(path.join("..", ".pnpm", entry, "node_modules", "@prisma", "client"), path.join(modules(), "@prisma", "client"));
+        const target = path.join(dir, "app");
+        expect(copy(modules(), target, "@prisma/client")).toEqual([entry]);
+        rmSync(path.join(dir, "project"), { recursive: true });
+        const from = createRequire(path.join(target, "server", "app.mjs"));
+        expect(from("@prisma/client")).toBe(1);
+        expect(createRequire(from.resolve("@prisma/client"))(".prisma/client/default.js")).toBe(2);
     });
 
     it("finds the real packages of the CLI that it loads on every command, at the versions of the lockfile", () => {

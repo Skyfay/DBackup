@@ -6,7 +6,6 @@
  * tenant, applies none.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
 
@@ -26,7 +25,7 @@ const mocks = vi.hoisted(() => ({
     rows: {} as Record<string, { adapterId: string; config: string; primaryCredentialId: string | null; sshCredentialId: string | null }>,
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
     const check = (ctx: Ctx, permission: string) => {
@@ -91,7 +90,7 @@ const testSshRoute = { POST: routeHandler(sshTestRoutes, "POST", "/api/adapters/
 const remoteRoute = { POST: routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote") };
 const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const someone = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "t-acme", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });
 const allTenants = (): Ctx => ({ userId: "root", tenantId: null, allTenants: true, isPlatformAdmin: true, permissions: [PERMISSIONS.SOURCES.VIEW, PERMISSIONS.DESTINATIONS.READ, PERMISSIONS.SETTINGS.READ, PERMISSIONS.CREDENTIALS.READ], authMethod: "session" });
 

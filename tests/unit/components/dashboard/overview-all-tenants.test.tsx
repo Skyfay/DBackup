@@ -10,7 +10,7 @@ import { TenantViewProvider, type TenantView } from "@/components/tenant/tenant-
 import type { Sent } from "@/client/remote-actions";
 import type { LatestJobEntry, StorageVolumeEntry } from "@/services/dashboard-service";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard" }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard" }));
 vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
 vi.mock("@/hooks/use-user-preferences", () => ({ useUserPreferences: () => ({ autoRedirectOnJobStart: false }) }));
 

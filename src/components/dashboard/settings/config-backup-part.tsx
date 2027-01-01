@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Database, FileCog, Loader2, LockKeyhole, Play, Upload } from "lucide-react";
 import { toast } from "sonner";

@@ -183,7 +183,7 @@ pnpm start
 pnpm lint
 ```
 
-A plain `next start` is not supported. Only `custom-server.ts` works out the address of a client, without it every request shares one rate limit bucket, see [Rate Limiting](/developer-guide/core/rate-limiting).
+`pnpm start` runs `custom-server.ts`, which also works out the address of a client, see [Rate Limiting](/developer-guide/core/rate-limiting).
 
 ## IDE Setup
 

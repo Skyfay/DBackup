@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";
 import { JobIcon } from "@/components/dashboard/storage/explorer/explorer-cells";

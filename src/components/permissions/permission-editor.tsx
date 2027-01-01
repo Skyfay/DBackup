@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { ChevronRight, Lock } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";

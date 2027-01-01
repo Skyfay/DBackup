@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowRight, HardDrive } from "lucide-react";
 import { adapterTypeIcon } from "@/components/adapter/connection-type-icon";
 import { Button } from "@/components/ui/button";

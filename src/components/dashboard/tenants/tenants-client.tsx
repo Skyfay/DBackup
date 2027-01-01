@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/client/navigation";
 import { ArrowRightLeft, Building2, Eye, Loader2, Plus, Trash } from "lucide-react";
 import { pagesChanged } from "@/client/page-changes";
 import { bulkDeleteTenants } from "@/client/actions/tenant/tenant";

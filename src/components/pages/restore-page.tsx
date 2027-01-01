@@ -1,5 +1,3 @@
-"use client";
-
 import { RestoreAllTenants } from "@/components/dashboard/storage/restore/restore-all-tenants";
 import { RestoreClient } from "@/components/dashboard/storage/restore/restore-client";
 import { DashboardPage } from "@/components/layout/dashboard-page";

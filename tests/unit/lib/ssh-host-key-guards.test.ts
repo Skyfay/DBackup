@@ -6,7 +6,6 @@
  * configuration backup for a platform admin alone. A refused request touches no service.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
@@ -41,7 +40,7 @@ vi.mock("@/lib/auth/access-control", () => ({
         return ctx.tenantId;
     },
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/services/adapters/adapter-list", () => ({ getAdapterType: vi.fn(async () => mocks.type) }));
 vi.mock("@/lib/server/config-backup-target-guard", () => ({
@@ -63,11 +62,11 @@ const person = (permissions: string[], extra: Partial<NonNullable<typeof mocks.v
     ({ id: "u-lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions, ...extra });
 
 const post = (body: unknown) => route.POST(
-    new NextRequest("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "POST", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "conn-1" }) },
 );
 const del = () => route.DELETE(
-    new NextRequest("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "DELETE" }),
+    new Request("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "DELETE" }),
     { params: Promise.resolve({ id: "conn-1" }) },
 );
 

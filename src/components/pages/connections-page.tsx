@@ -1,5 +1,3 @@
-"use client";
-
 import { Suspense } from "react";
 import { ConnectionSharingProvider } from "@/components/adapter/connection-sharing";
 import { WithdrawnNotes } from "@/components/adapter/connection-withdrawn";

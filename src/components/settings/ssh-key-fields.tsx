@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";

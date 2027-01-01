@@ -13,9 +13,8 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# The build of the pages
+/dist/
 
 # The API reference /docs/api shows, which pnpm dev and pnpm build copy from api-docs
 /public/openapi.yaml
@@ -41,12 +40,8 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # db
 prisma/dev.db
@@ -56,7 +51,7 @@ prisma/dev.db-wal
 prisma/dev.db.before-*
 db-data/
 
-# backups (Docker mount point, root only so src/app/dashboard/backups stays tracked)
+# backups (Docker mount point, root only so a folder of that name in src stays tracked)
 /backups/
 
 # persistent data (Docker mount point, root only)

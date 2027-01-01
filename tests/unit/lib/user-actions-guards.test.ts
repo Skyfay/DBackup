@@ -79,7 +79,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     currentSessionId: vi.fn(async () => mocks.viewerSession),
 }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn(async () => ({ session: { id: mocks.viewerSession } })) } } }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()) }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/user/user-service", () => ({ userService: mocks.service }));
 vi.mock("@/services/user/group-service", () => ({ groupService: mocks.groups }));

@@ -4,7 +4,6 @@
  * so it opens only an account the caller may see, and answers any other like one that is gone.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -16,7 +15,7 @@ const mocks = vi.hoisted(() => ({
     details: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn(async () => ({ session: { id: "s-viewer" } })) } } }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
@@ -37,7 +36,7 @@ const { peopleRoutes } = await import("@/server/routes/people");
 const { routeHandler } = await import("../server/serve-routes");
 const GET = routeHandler(peopleRoutes, "GET", "/api/users/:id");
 
-const open = (id: string) => GET(new NextRequest(`http://localhost/api/users/${id}`), { params: Promise.resolve({ id }) });
+const open = (id: string) => GET(new Request(`http://localhost/api/users/${id}`), { params: Promise.resolve({ id }) });
 const viewer = (tenantId: string | null, ...permissions: string[]): Ctx => ({ userId: "lena", tenantId, allTenants: false, isPlatformAdmin: false, permissions: [PERMISSIONS.USERS.READ, ...permissions], authMethod: "session" });
 
 describe("GET /api/users/[id]", () => {

@@ -1,5 +1,3 @@
-"use client";
-
 import { X } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";
 import { Button } from "@/components/ui/button";

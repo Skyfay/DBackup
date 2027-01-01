@@ -1,5 +1,3 @@
-"use client";
-
 import { saveTableDefaults } from "@/client/actions/auth/table-preferences";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";

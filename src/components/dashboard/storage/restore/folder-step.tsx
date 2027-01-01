@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Check, Download, Filter, FolderOpen, Layers } from "lucide-react";
 import { FolderPickerDialog } from "@/components/dashboard/storage/folder-picker-dialog";

@@ -11,7 +11,6 @@ import { ValidationError } from "@/lib/logging/errors";
 vi.stubEnv("ENCRYPTION_KEY", "c".repeat(64));
 
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: async () => ({ username: "backup", password: "login-pw" }) }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("headers was called outside a request scope"); } }));
 vi.mock("@/lib/adapters/snapshot-validation", () => ({ validateSnapshotConfig: vi.fn().mockResolvedValue(undefined) }));
 
 const { encryptConfig, decryptConfig } = await import("@/lib/crypto");

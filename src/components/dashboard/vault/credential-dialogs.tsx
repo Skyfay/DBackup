@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Eye, KeyRound, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

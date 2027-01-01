@@ -1,5 +1,3 @@
-"use client";
-
 import { CircleHelp, KeyRound } from "lucide-react";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";
 import type { DataTableFilterableColumn } from "@/components/ui/data-table";

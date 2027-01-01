@@ -191,11 +191,11 @@ Each session record includes `ipAddress`, `userAgent`, `createdAt`, `updatedAt`,
 
 ```typescript
 import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { requestHeaders } from "@/lib/server/request-headers";
 
 export async function getServerSession() {
   return auth.api.getSession({
-    headers: await headers(),
+    headers: await requestHeaders(),
   });
 }
 ```

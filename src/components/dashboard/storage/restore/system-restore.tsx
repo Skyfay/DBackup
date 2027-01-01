@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { Settings } from "lucide-react";
 import { restoreFromStorageAction } from "@/client/actions/backup/config-management";

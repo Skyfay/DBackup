@@ -8,7 +8,7 @@ import type { SearchHit } from "@/services/search/search-types";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), switchTenant: vi.fn(), hits: [] as unknown[] }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }), usePathname: () => "/dashboard" }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }), usePathname: () => "/dashboard" }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }) }));
 vi.mock("@/components/dashboard/history/run-actions", () => ({ startRun: vi.fn() }));
 vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));

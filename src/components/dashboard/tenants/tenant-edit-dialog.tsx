@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Building2, Eye, Loader2, Lock, Network, Pencil, Share2, Users, Zap } from "lucide-react";
 import { toast } from "sonner";

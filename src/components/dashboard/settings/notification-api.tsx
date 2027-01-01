@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext } from "react";
 import { saveDefaultChannelsAction, saveNotificationEventsAction, sendTestNotificationAction } from "@/client/actions/settings/notification-settings";
 import type { NotifyUserMode } from "@/lib/notifications/types";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { fromZonedTime } from "date-fns-tz";
 import { Lock, Scissors, Unlink, X } from "lucide-react";

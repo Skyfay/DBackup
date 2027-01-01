@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RotateCw } from "lucide-react";
 import { RestartWait } from "@/components/config-restore/restart-wait";

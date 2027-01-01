@@ -1,17 +1,18 @@
 # The Server
 
-Every request reaches a [Fastify](https://fastify.dev) app under `src/server/` first. It answers the API, the data of the pages and their actions, and hands the documents to Next.js, which runs in the same process.
+DBackup is one [Fastify](https://fastify.dev) app under `src/server/`. It answers the API, the data of the pages and their actions, and hands out the documents and files of the pages, which render in the browser.
 
 ```
 custom-server.ts         The image and pnpm start: TLS, port, signals
 server/dev.ts            pnpm dev: plain HTTP, next free port, hot reload
-server/dev-loader.ts     Loads src/server through Vite and again after a change
+server/dev-loader.ts     Loads src/server through Vite and again after a change, hands out src/client
 server/address-step.ts   Writes the address of the client into its header
 src/server/
 ├── app.ts               Builds the app and holds the start of the process
 ├── request-path.ts      The path the checks go by, one spelling for every address
 ├── web.ts               From a request of Node to a standard Request
-├── next-scope.ts        Hands what is left to Next.js
+├── document.ts          The HTML around the pages
+├── client-files.ts      The files of the browser build
 ├── hooks/               What every request passes, in this order
 │   ├── security-headers.ts
 │   ├── body-limit.ts
@@ -21,14 +22,20 @@ src/server/
 ├── actions/             What the pages change and ask for, a file per area
 ├── pages/               What each page shows
 └── routes/              The routes of the API, a file per area
+src/client/
+├── main.tsx             Starts the pages in the browser
+├── router.tsx           Which component answers which address
+└── navigation.ts        How a component moves between pages and reads the address
+src/lib/core/pages.ts    The addresses of the pages, their titles and the addresses they had before
+vite.config.mts          Builds src/client to dist/client, part of pnpm build
 scripts/build-server.mjs Bundles src/server to server/app.mjs, part of pnpm build
 ```
 
 ## What a Request Passes
 
 1. `custom-server.ts` or `server/dev.ts` takes the connection and sets the [address of the client](./rate-limiting.md#the-address-of-a-client).
-2. The hooks set the security headers, limit the body and decide whether the request goes on. They apply to the requests of Next.js too, so there is no `proxy.ts` in the app. Static files under `/_next/static` pass without headers and limits.
-3. A route of `src/server/routes` answers, or `next-scope.ts` passes the request on with its body unread.
+2. The hooks set the security headers, limit the body and decide whether the request goes on. The files of the browser build under `/assets` pass without headers and limits.
+3. A route of `src/server/routes` answers. What none takes ends in `routes/documents.ts`, as a file of the pages, a document or a 404.
 
 The checks go by `requestPath()`, which decodes the address and resolves dot segments and repeated slashes. A check that compares the raw address could be passed with another spelling of it.
 
@@ -63,7 +70,6 @@ apiRoute(app, {
 - A GET answers a HEAD too, with its status and headers and without its body.
 - Write the method and the address out. The permission matrix finds the route by them, see `tests/CLAUDE.md`.
 - A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`, or with `listenTo` when it reads a download bit by bit.
-- Next.js serves no routes. A `route.ts` under `src/app` fails `tests/permissions/completeness.test.ts`.
 
 ## The API Reference
 
@@ -94,7 +100,11 @@ The address, the right, the query and the body with their choices, limits and re
 
 ## Pages
 
-A page asks for what it shows once it opens, at `GET /api/app/pages/<name>`. Like the actions these addresses are not part of the public API, and they refuse an API key. Three files make a page:
+Every address of a page is answered with the same small document. It carries the title, the tags that start the browser build and what the first page shows as JSON, so the page need not ask for it. Everything a user sees is rendered in the browser. The security headers allow no inline script but the one that sets the theme, by its hash.
+
+`src/client/router.tsx` then opens the page. Each page is a file of its own in the build, loaded when it opens or ahead of that once the first page is done. A page has its address and title in `src/lib/core/pages.ts` and its component in `PAGES` of the router, and the types ask for both. An address a page had before goes into `MOVES`, which the server and the router follow.
+
+A page asks for what it shows once it opens, at `GET /api/app/pages/<name>`. Like the actions these addresses are not part of the public API, and they refuse an API key. Three files make what it shows:
 
 ```typescript
 // src/server/pages/vault.ts, what it shows
@@ -129,7 +139,7 @@ export function VaultPage() {
 - The answer names where the session works now. When another tab switched the tenant, the page shows nothing of it until the frame around it followed.
 - A page is read anew each time it opens, when `pagesChanged()` says that something changed, and on a clock where it uses `useReadPageAgain()`. What it shows stays while it reads, and when a later read fails.
 - The frame with the sidebar (`pages/shell.ts`), the login page and the page of an invitation come with the document, so they show without waiting, and are read again like the others.
-- What is under `src/app` only gives a page its address and its title.
+- A component moves with `useRouter()` or `Link` from `src/client` and reads the address with `usePathname()` and `useSearchParams()`. Both go by the address as text.
 
 ## Actions
 
@@ -156,14 +166,16 @@ export const lockBackup = change("lockBackup");
 - An action takes a megabyte at most. A larger upload gets a route of its own.
 - A cookie is set with `setResponseCookie`.
 
-The lint guards for routes look at `src/server` as well: permissions, error details, the 401 answer, no Prisma client and no Next.js.
+The lint guards for routes look at `src/server` as well: permissions, error details, the 401 answer and no Prisma client.
 
 ## Development and Production
 
-`pnpm dev` loads `src/server` from source. A change there or in a service it uses counts within a second, without a restart, and one that does not load leaves the last version running. Pages reload through Next.js as before. The scheduler and the queue keep the code they started with until `pnpm dev` restarts.
+`pnpm dev` loads `src/server` from source. A change there or in a service it uses counts within a second, without a restart, and one that does not load leaves the last version running. A change of a component shows in the open page through Vite. The scheduler and the queue keep the code they started with until `pnpm dev` restarts.
 
-The build bundles `src/server` and everything it imports to one file, `server/app.mjs`, beside the standalone build of Next.js. So the server holds its own copy of each module, and state that both share goes through `processState`, see `src/CLAUDE.md`. In the bundle `next/headers` is replaced by `src/server/no-next-headers.ts`.
+`pnpm build` makes two things. Vite writes the browser side to `dist/client`, with a compressed copy beside every text file and a manifest that names the files. Then `src/server` and everything it imports becomes one file, `server/app.mjs`. Beside both the image holds the generated Prisma client with its engine and no other packages for the app.
+
+A module of Node that gets into the browser side ends the build, which mostly means that a component imports code of the server.
 
 ## Start and Stop
 
-`start()` runs `startServer()` from `src/lib/server/startup.ts` once Next.js is ready and before the first request is taken: recovery, the scheduler and the checks at start. On a signal the server takes no more connections, and `src/lib/server/shutdown.ts` ends the process once the running backups and restores are done.
+`start()` runs `startServer()` from `src/lib/server/startup.ts` before the first request is taken: recovery, the scheduler and the checks at start. On a signal the server takes no more connections, and `src/lib/server/shutdown.ts` ends the process once the running backups and restores are done.

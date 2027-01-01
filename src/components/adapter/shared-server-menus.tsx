@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Building2, MoreHorizontal } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

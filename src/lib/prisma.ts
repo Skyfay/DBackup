@@ -7,7 +7,7 @@ import { relationOrderPaging } from '@/lib/prisma-paging'
 const log = logger.child({ module: 'Prisma' })
 
 // Add BigInt serialization support for JSON
-// This prevents "TypeError: Do not know how to serialize a BigInt" when passing data to client components
+// This prevents "TypeError: Do not know how to serialize a BigInt" when an answer is written as JSON
 // @ts-expect-error - BigInt toJSON is not in standard types
 BigInt.prototype.toJSON = function () {
   return this.toString()
@@ -32,9 +32,10 @@ function withSqliteHardening(url: string): string {
   return `${base}?${params.toString()}`
 }
 
+const databaseUrl = () => withSqliteHardening(process.env.DATABASE_URL ?? 'file:./prisma/dev.db')
+
 const prismaClientSingleton = () => {
-  const databaseUrl = withSqliteHardening(process.env.DATABASE_URL ?? 'file:./prisma/dev.db')
-  const baseClient = new PrismaClient({ datasources: { db: { url: databaseUrl } } })
+  const baseClient = new PrismaClient({ datasources: { db: { url: databaseUrl() } } })
 
   // Enable WAL mode and a busy timeout on the single shared connection.
   // WAL lets readers and the writer operate concurrently without blocking each
@@ -50,8 +51,7 @@ const prismaClientSingleton = () => {
   // must actively set journal_mode=DELETE, otherwise the -wal/-shm files keep
   // reappearing from a previous run even with SQLITE_WAL_MODE=false.
   // Reported once per process, and only at debug level. The journal mode is a fixed property
-  // of the setup - repeating it on every request says nothing new, and in development the dev
-  // server builds several module graphs, so this ran again for each of them. A failure still
+  // of the setup, and a connection of its own for maintenance says nothing new. A failure still
   // warns every time, because that is the case worth noticing.
   const announce = (message: string) => {
     if (globalThis.prismaJournalModeLogged) return
@@ -136,11 +136,23 @@ declare global {
   var prismaJournalModeLogged: undefined | boolean
 }
 
-// One client per copy of this module in a build, so the start with the server, the pages and the
-// Actions each have a connection of their own. Left so on purpose: on one shared connection
-// every page waits for a VACUUM of another copy, measured at 2.9 s against 1 ms with 1.5 GB.
 const prisma = globalThis.prisma ?? prismaClientSingleton()
 
 export default prisma
 
+// `pnpm dev` loads this module anew after a change and keeps the connection.
 if (process.env.NODE_ENV !== 'production') globalThis.prisma = prisma
+
+/**
+ * Runs work that takes long, like a VACUUM, on a connection of its own. The client above has a single
+ * one, and every page would wait behind it for as long as that work takes.
+ */
+export async function withOwnConnection<T>(run: (client: Pick<PrismaClient, '$executeRaw' | '$executeRawUnsafe' | '$queryRawUnsafe'>) => Promise<T>): Promise<T> {
+  const own = new PrismaClient({ datasources: { db: { url: databaseUrl() } } })
+  try {
+    await own.$queryRawUnsafe(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS};`)
+    return await run(own)
+  } finally {
+    await own.$disconnect()
+  }
+}

@@ -31,7 +31,7 @@ function sourceFiles(dir: string): string[] {
 
 describe("the answer to a request without a login", () => {
     it("comes from unauthorized() in every route, with the reason of a turned away key", () => {
-        const own = [...sourceFiles(path.join(SRC, "app")), ...sourceFiles(path.join(SRC, "lib/server")), ...sourceFiles(path.join(SRC, "server"))]
+        const own = [...sourceFiles(path.join(SRC, "lib/server")), ...sourceFiles(path.join(SRC, "server"))]
             .map((file) => path.relative(SRC, file))
             .filter((file) => !OWN_401.has(file))
             .filter((file) => /status:\s*401\b|\.(?:code|status)\(401\)/.test(fs.readFileSync(path.join(SRC, file), "utf8")));

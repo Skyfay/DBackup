@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Globe, Trash, Trash2 } from "lucide-react";
 import { toast } from "sonner";

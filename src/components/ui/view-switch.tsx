@@ -1,5 +1,3 @@
-"use client";
-
 import { ChartGantt, ClockArrowUp, LayoutGrid, LayoutPanelLeft, List, Waypoints } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ViewMode } from "@/lib/core/table-preferences";

@@ -1,5 +1,3 @@
-"use client";
-
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";
 import { ScrollArea } from "@/components/ui/scroll-area";

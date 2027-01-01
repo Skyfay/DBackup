@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, CircleX, HardDrive, Info, SquareTerminal, TriangleAlert } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { stageLabel } from "@/lib/core/logs";

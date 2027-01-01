@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useState } from "react";
 import { ArrowUpRight, ChevronRight, ListFilter, LogOut, MapPin, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";

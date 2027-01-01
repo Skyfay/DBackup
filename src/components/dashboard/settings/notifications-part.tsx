@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell, BellOff, Pencil, Plus, Send } from "lucide-react";
 import { toast } from "sonner";

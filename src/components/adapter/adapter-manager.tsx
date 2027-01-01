@@ -1,6 +1,3 @@
-
-"use client";
-
 import { useState, useEffect, useCallback, useMemo, useImperativeHandle, type Ref } from "react";
 import { pagesChanged } from "@/client/page-changes";
 import { STORAGE_ROLES, storageRoleLabel, supportsStorageRole, type StorageRole } from "@/lib/core/storage-roles";
@@ -14,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { JOIN_END } from "@/components/ui/page-head";
 import { DataTable, type RowMenuBulk } from "@/components/ui/data-table";
 import { ListEmpty } from "@/components/ui/list-empty";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 
 import { AdapterManagerProps, AdapterConfig } from "./types";
 import { ConnectionForm } from "./connection-form";

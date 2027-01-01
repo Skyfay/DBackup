@@ -6,7 +6,6 @@
  * in its own tenant only. The rules come from the same services as Platform > Tenants.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ALL_TENANTS_PERMISSIONS, capToOwner, EVERY_PERMISSION, ownerPermissionsIn, PLATFORM_ADMIN_ROLE } from "@/lib/auth/owner-permissions";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
@@ -40,7 +39,7 @@ const mocks = vi.hoisted(() => ({
     endRefused: new Set<string>(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/prisma", () => ({ default: { user: { findUnique: async () => ({ name: "Nina" }) }, adapterConfig: { findFirst: async () => ({ name: "Shared MySQL" }) } } }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 // The real checks of `access-control.ts`, on the context of the request.
@@ -191,7 +190,7 @@ const rootSession = (tenantId: string | null = HOME_TENANT_ID) => ({
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 const request = (method: string, url: string, body?: unknown) =>
-    new NextRequest(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
+    new Request(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
 const params = <T extends Record<string, string>>(values: T) => ({ params: Promise.resolve(values) });
 const json = async (response: Response) => ({ status: response.status, body: await response.json() });
 

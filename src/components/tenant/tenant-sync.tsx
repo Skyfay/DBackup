@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { pagesChanged } from "@/client/page-changes";
 import { pageAfterSwitch } from "@/components/layout/tenant-switch";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Bell, ChevronRight, Loader2, TriangleAlert } from "lucide-react";

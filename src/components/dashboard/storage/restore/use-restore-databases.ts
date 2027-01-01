@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";

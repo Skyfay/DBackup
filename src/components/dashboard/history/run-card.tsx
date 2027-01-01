@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ExecutionStatusBadge } from "@/components/dashboard/widgets/execution-status";
 import { TenantLine } from "@/components/tenant/tenant-column";
 import { DateDisplay } from "@/components/utils/date-display";

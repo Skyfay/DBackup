@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     error: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useSearchParams: () => mocks.params,
     useRouter: () => ({ replace: mocks.replace }),
 }));

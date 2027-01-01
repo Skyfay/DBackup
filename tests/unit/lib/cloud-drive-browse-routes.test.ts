@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
 
@@ -59,7 +58,7 @@ import { routeHandler } from "../server/serve-routes";
 const browseDropbox = routeHandler(folderRoutes, "POST", "/api/system/filesystem/dropbox");
 const browseOneDrive = routeHandler(folderRoutes, "POST", "/api/system/filesystem/onedrive");
 
-const request = (drive: string, body: unknown) => new NextRequest(`http://localhost/api/system/filesystem/${drive}`, { method: "POST", body: JSON.stringify(body) });
+const request = (drive: string, body: unknown) => new Request(`http://localhost/api/system/filesystem/${drive}`, { method: "POST", body: JSON.stringify(body) });
 
 /** A member with the right to change destinations, which is what browsing a drive takes. */
 const MEMBER = { userId: "ada", isPlatformAdmin: false, authMethod: "session", tenantId: "default", permissions: [PERMISSIONS.DESTINATIONS.WRITE] as string[] };

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { KeyRound, ShieldOff, Smartphone } from "lucide-react";
 import { toast } from "sonner";

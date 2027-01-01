@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import { CircleCheck, CircleSlash, Filter, Loader2, Pencil } from "lucide-react";
 import type { ExcludePatternPreset } from "@/client/types";

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({ setTenantMember: vi.fn(), success: vi.fn(), er
 
 vi.mock("@/client/actions/tenant/members", () => ({ setTenantMember: (...args: unknown[]) => mocks.setTenantMember(...args) }));
 vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: (...args: unknown[]) => mocks.success(...args), error: (...args: unknown[]) => mocks.error(...args) } }));
 
 const TENANTS = [

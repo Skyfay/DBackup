@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { cn, formatBytes, formatDuration } from "@/lib/utils";
 import type { Sent } from "@/client/remote-actions";
 import type { LatestJobEntry } from "@/services/dashboard-service";

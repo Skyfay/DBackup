@@ -5,7 +5,6 @@
  * user, like a selection that matches nothing, still says why.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ValidationError } from "@/lib/logging/errors";
 
 /** The detail a failure must never hand to the caller. */
@@ -21,7 +20,7 @@ const mocks = vi.hoisted(() => ({
     listFolder: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -85,13 +84,13 @@ beforeEach(() => {
 describe("a failure inside a route", () => {
     it("answers a fixed sentence and keeps the error for the log", async () => {
         const answers = await Promise.all([
-            runStatus(new NextRequest("http://localhost/api/executions/run-1"), params("run-1")),
-            deleteConnection(new NextRequest("http://localhost/api/adapters/nas", { method: "DELETE" }), params("nas")),
-            download.GET(new NextRequest("http://localhost/api/storage/nas/download?file=nightly/shop.tar"), params("nas")),
-            download.POST(new NextRequest("http://localhost/api/storage/nas/download", { method: "POST", body: JSON.stringify({ file: "nightly/shop.tar" }) }), params("nas")),
-            restoreFiles.POST(new NextRequest("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify({ file: "nightly/files.tar", target: { kind: "origin" } }) }), params("nas")),
-            restoreFiles.GET(new NextRequest("http://localhost/api/storage/nas/restore-files?token=t"), params("nas")),
-            browseDropbox(new NextRequest("http://localhost/api/system/filesystem/dropbox", { method: "POST", body: JSON.stringify({ credentialId: "dropbox-login" }) })),
+            runStatus(new Request("http://localhost/api/executions/run-1"), params("run-1")),
+            deleteConnection(new Request("http://localhost/api/adapters/nas", { method: "DELETE" }), params("nas")),
+            download.GET(new Request("http://localhost/api/storage/nas/download?file=nightly/shop.tar"), params("nas")),
+            download.POST(new Request("http://localhost/api/storage/nas/download", { method: "POST", body: JSON.stringify({ file: "nightly/shop.tar" }) }), params("nas")),
+            restoreFiles.POST(new Request("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify({ file: "nightly/files.tar", target: { kind: "origin" } }) }), params("nas")),
+            restoreFiles.GET(new Request("http://localhost/api/storage/nas/restore-files?token=t"), params("nas")),
+            browseDropbox(new Request("http://localhost/api/system/filesystem/dropbox", { method: "POST", body: JSON.stringify({ credentialId: "dropbox-login" }) })),
         ]);
 
         for (const answer of answers) {
@@ -107,7 +106,7 @@ describe("a failure inside a route", () => {
         mocks.restoreFilesToStorage.mockRejectedValue(new ValidationError("No files matched the selection", { field: "selections" }));
 
         const response = await restoreFiles.POST(
-            new NextRequest("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify({ file: "nightly/files.tar", target: { kind: "origin" } }) }),
+            new Request("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify({ file: "nightly/files.tar", target: { kind: "origin" } }) }),
             params("nas")
         );
 

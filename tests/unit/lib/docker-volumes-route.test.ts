@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { NotFoundError, PermissionError } from "@/lib/logging/errors";
 import { assertSourceFolder } from "@/lib/archive/remote-paths";
 
@@ -14,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => (mocks.signedIn ? { userId: "u1", permissions: mocks.permissions, isPlatformAdmin: false } : null),
@@ -51,7 +50,7 @@ const sizes = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:i
 const browse = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/browse") };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const request = (path: string) => new NextRequest(`http://dbackup.test/api/adapters/${path}`);
+const request = (path: string) => new Request(`http://dbackup.test/api/adapters/${path}`);
 
 describe("the volumes of a Docker connection over the API", () => {
     beforeEach(() => {

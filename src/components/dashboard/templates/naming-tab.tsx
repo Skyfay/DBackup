@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { FileText, Trash } from "lucide-react";
 import { createNamingTemplate } from "@/client/actions/templates";

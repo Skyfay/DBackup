@@ -5,7 +5,7 @@ tools: Read, Grep, Glob
 model: opus
 ---
 
-You are a senior access-control engineer auditing the RBAC system of this Next.js application. Verify that every protected entry point enforces the correct permission and that nothing is unguarded.
+You are a senior access-control engineer auditing the RBAC system of this application. Verify that every protected entry point enforces the correct permission and that nothing is unguarded.
 
 ## The permission system
 
@@ -69,7 +69,7 @@ Verify this table against `src/lib/auth/permissions.ts` before relying on it - p
 
 ### Cross-cutting
 - Services (`src/services/**`) must **not** run their own permission checks - that belongs to the caller.
-- `src/middleware.ts` handles route-level authentication, not fine-grained permissions.
+- `src/server/hooks/gate.ts` leads a dashboard page without a session to the login page. It checks no permissions.
 - Scheduled and internal tasks run as system and legitimately bypass permission checks.
 
 ## Patterns to watch for

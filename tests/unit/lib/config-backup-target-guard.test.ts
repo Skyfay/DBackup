@@ -43,7 +43,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: Headers, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -100,7 +100,9 @@ const { POST: bulkAdapters } = await import("@/app/api/adapters/bulk/route");
 const credentialRoute = await import("@/app/api/credentials/[id]/route");
 const { GET: revealCredential } = await import("@/app/api/credentials/[id]/reveal/route");
 const { POST: bulkCredentials } = await import("@/app/api/credentials/bulk/route");
-const { POST: recoveryKit } = await import("@/app/api/vault/recovery-kit/route");
+const { vaultRoutes } = await import("@/server/routes/vault");
+const { routeHandler } = await import("../server/serve-routes");
+const recoveryKit = routeHandler(vaultRoutes, "POST", "/api/vault/recovery-kit");
 const { POST: dropboxAuth } = await import("@/app/api/adapters/dropbox/auth/route");
 const { oauthCallbackCaller } = await import("@/lib/server/oauth-callback");
 const encryption = await import("@/app/actions/backup/encryption");
@@ -233,7 +235,7 @@ describe("the key of the configuration backup", () => {
         expect(deleted).toEqual({ success: false, error: CONFIG_BACKUP_KEY_LOCKED });
         expect(bulk).toEqual({ success: false, error: CONFIG_BACKUP_KEY_LOCKED });
         expect(kit.status).toBe(403);
-        expect(await kit.text()).toBe(CONFIG_BACKUP_KEY_LOCKED);
+        expect(await errorOf(kit)).toBe(CONFIG_BACKUP_KEY_LOCKED);
         expect(mocks.decryptKey).not.toHaveBeenCalled();
         expect(mocks.deleteProfile).not.toHaveBeenCalled();
         expect(mocks.deleteProfiles).not.toHaveBeenCalled();

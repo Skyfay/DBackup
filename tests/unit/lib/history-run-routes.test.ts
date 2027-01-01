@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -28,9 +29,12 @@ vi.mock("@/services/history/run-list-service", () => ({
 }));
 vi.mock("@/services/history/run-detail-service", () => ({ getRunDetail: (...args: unknown[]) => mocks.getRunDetail(...args) }));
 
-import { GET as getRuns } from "@/app/api/history/runs/route";
-import { GET as getRun } from "@/app/api/history/runs/[id]/route";
+import { historyRoutes } from "@/server/routes/history";
+import { routeHandler } from "../server/serve-routes";
 import { invalidateDashboardCache } from "@/services/dashboard/cache";
+
+const getRuns = routeHandler(historyRoutes, "GET", "/api/history/runs");
+const getRun = routeHandler(historyRoutes, "GET", "/api/history/runs/:id");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
 const runs = (query = "") => getRuns(new NextRequest(`http://localhost/api/history/runs${query}`));

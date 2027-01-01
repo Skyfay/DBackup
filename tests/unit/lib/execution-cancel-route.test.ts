@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { NotFoundError, PermissionError } from "@/lib/logging/errors";
@@ -24,7 +25,9 @@ vi.mock("@/services/history/run-cancel", async (importOriginal) => ({
     runTypeOf: (...args: unknown[]) => mocks.type(...args),
 }));
 
-const { POST } = await import("@/app/api/executions/[id]/cancel/route");
+const { executionRoutes } = await import("@/server/routes/executions");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(executionRoutes, "POST", "/api/executions/:id/cancel");
 const { subjectOf } = await import("@/services/history/run-cancel");
 
 const ALL_RUNS = ["jobs:execute", "storage:restore"];

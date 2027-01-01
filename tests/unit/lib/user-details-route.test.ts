@@ -26,11 +26,16 @@ vi.mock("@/lib/auth/access-control", () => {
         checkPermissionWithContext: (ctx: Ctx, permission: string) => {
             if (!has(ctx, permission)) throw new PermissionError(permission);
         },
+        checkAnyPermissionWithContext: (ctx: Ctx, wanted: string[]) => {
+            if (!wanted.some((permission) => has(ctx, permission))) throw new PermissionError(wanted.join(" or "));
+        },
     };
 });
 vi.mock("@/services/user/user-details", () => ({ getUserDetails: (...args: unknown[]) => mocks.details(...args) }));
 
-const { GET } = await import("@/app/api/users/[id]/route");
+const { peopleRoutes } = await import("@/server/routes/people");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(peopleRoutes, "GET", "/api/users/:id");
 
 const open = (id: string) => GET(new NextRequest(`http://localhost/api/users/${id}`), { params: Promise.resolve({ id }) });
 const viewer = (tenantId: string | null, ...permissions: string[]): Ctx => ({ userId: "lena", tenantId, allTenants: false, isPlatformAdmin: false, permissions: [PERMISSIONS.USERS.READ, ...permissions], authMethod: "session" });

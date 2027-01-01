@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { PermissionError, ApiKeyError } from "@/lib/logging/errors";
+import { PermissionError } from "@/lib/logging/errors";
 import type { AuthContext } from "@/lib/auth/access-control";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 
@@ -34,7 +35,9 @@ vi.mock("@/services/dashboard-service", () => ({
 }));
 
 // Import route handler after mocks
-const { GET } = await import("@/app/api/dashboard/stats/route");
+const { dashboardRoutes } = await import("@/server/routes/dashboard");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(dashboardRoutes, "GET", "/api/dashboard/stats");
 
 function apiKeyContext(permissions: string[]): AuthContext {
   return {
@@ -84,7 +87,7 @@ describe("GET /api/dashboard/stats", () => {
   });
 
   it("rejects a disabled API key", async () => {
-    mockGetAuthContext.mockRejectedValue(new ApiKeyError("disabled", "API key is disabled"));
+    mockGetAuthContext.mockResolvedValue(null);
 
     const response = await GET();
     const body = await response.json();

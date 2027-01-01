@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_TENANTS_PERMISSIONS } from "@/lib/auth/owner-permissions";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -39,10 +40,13 @@ vi.mock("@/services/user/account-visibility", () => ({
     accountsSeenReach: vi.fn(async (ctx: { isPlatformAdmin: boolean }) => (ctx.isPlatformAdmin ? "all" : ["t-acme"])),
 }));
 
-import { GET as getUsers } from "@/app/api/users/route";
-import { GET as getGroups } from "@/app/api/groups/route";
+import { peopleRoutes } from "@/server/routes/people";
+import { routeHandler } from "../server/serve-routes";
 import { GET as getPlatformUsers } from "@/app/api/platform/users/route";
 import { GET as getPlatformGroups } from "@/app/api/platform/groups/route";
+
+const getUsers = routeHandler(peopleRoutes, "GET", "/api/users");
+const getGroups = routeHandler(peopleRoutes, "GET", "/api/groups");
 
 /** A platform admin in All tenants, with what that view allows. */
 const inAllTenants = () => mocks.getAuthContext.mockResolvedValue({

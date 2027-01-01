@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A Recovery Kit holds the master keys of the picked encryption profiles. Its route answers a refused
  * permission with 403, finds every profile first, writes the audit entry with their names before a
@@ -36,7 +37,9 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-const route = await import("@/app/api/vault/recovery-kit/route");
+const { vaultRoutes } = await import("@/server/routes/vault");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { POST: routeHandler(vaultRoutes, "POST", "/api/vault/recovery-kit") };
 
 const kit = (ids: string) => route.POST(new NextRequest("http://dbackup.test/api/vault/recovery-kit", { method: "POST", body: JSON.stringify({ ids: ids.split(",") }) }));
 

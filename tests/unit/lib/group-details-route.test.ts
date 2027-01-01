@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The history of one group, `GET /api/groups/{id}`: it needs the right to see the groups, and in
  * All tenants, where the group may be of any tenant, the right to see the accounts of the platform,
@@ -25,7 +26,9 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-const { GET } = await import("@/app/api/groups/[id]/route");
+const { peopleRoutes } = await import("@/server/routes/people");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(peopleRoutes, "GET", "/api/groups/:id");
 
 const openGroup = (id: string) => GET(new NextRequest(`http://localhost/api/groups/${id}`), { params: Promise.resolve({ id }) });
 const context = (permissions: string[], allTenants = false) => ({ userId: "nina", permissions, isPlatformAdmin: false, authMethod: "session", tenantId: allTenants ? null : "acme", allTenants });

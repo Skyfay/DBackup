@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -46,9 +47,12 @@ vi.mock("@/services/backup/encryption-service", () => ({
     getEncryptionProfiles: (...args: unknown[]) => mocks.getEncryptionProfiles(...args),
 }));
 
-import { GET as getKeys } from "@/app/api/vault/keys/route";
-import { GET as getCredentials } from "@/app/api/vault/credentials/route";
+import { vaultRoutes } from "@/server/routes/vault";
+import { routeHandler } from "../server/serve-routes";
 import { getEncryptionProfiles, inspectEncryptionKey, revealMasterKey } from "@/app/actions/backup/encryption";
+
+const getKeys = routeHandler(vaultRoutes, "GET", "/api/vault/keys");
+const getCredentials = routeHandler(vaultRoutes, "GET", "/api/vault/credentials");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "default", allTenants: false });
 

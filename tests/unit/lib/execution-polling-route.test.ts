@@ -1,6 +1,7 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { PermissionError, ApiKeyError } from "@/lib/logging/errors";
+import { PermissionError } from "@/lib/logging/errors";
 
 // Mock logger
 vi.mock("@/lib/logging/logger", () => ({
@@ -38,14 +39,10 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/auth/permissions", () => ({
-  PERMISSIONS: {
-    HISTORY: { READ: "history:read" },
-  },
-}));
-
 // Import route handler after mocks
-const { GET } = await import("@/app/api/executions/[id]/route");
+const { executionRoutes } = await import("@/server/routes/executions");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(executionRoutes, "GET", "/api/executions/:id");
 
 describe("GET /api/executions/[id]", () => {
   const fakeHeaders = new Headers();
@@ -88,7 +85,7 @@ describe("GET /api/executions/[id]", () => {
   });
 
   it("should return 401 for disabled API key", async () => {
-    mockGetAuthContext.mockRejectedValue(new ApiKeyError("disabled", "API key is disabled"));
+    mockGetAuthContext.mockResolvedValue(null);
 
     const response = await GET(createRequest(), createProps());
     const body = await response.json();

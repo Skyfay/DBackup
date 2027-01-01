@@ -29,8 +29,8 @@ export async function downloadRecoveryKit(ids: string[]): Promise<boolean> {
         // A POST, since the server marks the keys and writes an entry for the kit.
         const response = await fetch("/api/vault/recovery-kit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
         if (!response.ok) {
-            const reason = await response.text().catch(() => "");
-            toast.error(reason && reason.length < 200 ? reason : "The recovery kit could not be built.");
+            const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+            toast.error(error || "The recovery kit could not be built.");
             return false;
         }
         const blob = await response.blob();

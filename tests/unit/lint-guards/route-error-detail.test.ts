@@ -48,7 +48,7 @@ const SERVER_ANSWERS = new Set([
 const WRITTEN_FOR_USER = /\binstanceof\s+(?:PermissionError|ValidationError|NotFoundError|ConflictError|UnsupportedSettingError|TenantNotEmptyError|ServiceError)\b/;
 
 const LEAK = /\.message\b|getErrorMessage\(/;
-const CALL = /(?:NextResponse|Response)\.json\(/g;
+const CALL = /(?:(?:NextResponse|Response)\.json|\brefuse)\(/g;
 
 function routeFiles(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -94,7 +94,7 @@ function catchAround(source: string, at: number): { name: string; body: number }
  */
 function caughtWordsAnswers(source: string): number[] {
     const helpers = [...source.matchAll(/const\s+(\w+)\s*=\s*\([^)]*\)\s*(?::\s*\w+\s*)?=>\s*(?:NextResponse|Response)\.redirect\(/g)].map((found) => found[1]);
-    const answer = new RegExp(`(?:(?:NextResponse|Response)\\.(?:json|redirect)${helpers.map((name) => `|\\b${name}`).join("")})\\(`, "g");
+    const answer = new RegExp(`(?:(?:NextResponse|Response)\\.(?:json|redirect)|\\brefuse${helpers.map((name) => `|\\b${name}`).join("")})\\(`, "g");
     const lines: number[] = [];
     for (const match of source.matchAll(answer)) {
         const caught = catchAround(source, match.index);
@@ -146,8 +146,8 @@ describe("the answer of a route that broke", () => {
 
     it("never carries the message of an error out of src/server", () => {
         const server = path.resolve(API, "../../server");
-        const leaking = routeFiles(server).filter((file) => LEAK.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(server, file));
-        expect(leaking, "Answer a fixed sentence and log the error with wrapError").toEqual([]);
+        const leaking = routeFiles(server).flatMap((file) => leakingAnswers(fs.readFileSync(file, "utf8")).map((line) => `${path.relative(server, file)}:${line}`));
+        expect(leaking, "Answer a fixed sentence, or let apiRoute answer and log the error").toEqual([]);
     });
 
     it("finds the message of an error however the answer carries it", () => {
@@ -171,6 +171,12 @@ describe("the answer of a route that broke", () => {
         expect(leakingAnswers(`${helper}try { work(); } catch (err) {\nreturn fail("The authorization could not be completed.");\n}`)).toEqual([]);
         expect(leakingAnswers(`${helper}const caller = check();\nif (!caller.ok) return fail(caller.message);`)).toEqual([]);
         expect(leakingAnswers(answer(`if (error instanceof TenantNotEmptyError) return NextResponse.json({ error: error.message }, { status: 409 });`))).toEqual([]);
+    });
+
+    it("finds the words of a caught error in a refusal of a route of the server", () => {
+        const answer = (body: string) => `try { work(); } catch (error) {\n${body}\n}`;
+        expect(leakingAnswers(answer("return refuse(400, getErrorMessage(error));"))).toEqual([2]);
+        expect(leakingAnswers(answer("if (error instanceof ConflictError) return refuse(400, error.message);\nthrow error;"))).toEqual([]);
     });
 
     it("keeps the list of routes that pass the answer of a server current", () => {

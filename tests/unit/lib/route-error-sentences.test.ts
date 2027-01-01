@@ -55,7 +55,9 @@ vi.mock("@/services/audit-service", () => ({ auditService: { logFor: vi.fn(), lo
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: async () => ({ clientId: "id", clientSecret: "secret", refreshToken: "token" }) }));
 vi.mock("dropbox", () => ({ Dropbox: class { filesListFolder = mocks.listFolder; } }));
 
-const { GET: runStatus } = await import("@/app/api/executions/[id]/route");
+const { executionRoutes } = await import("@/server/routes/executions");
+const { routeHandler } = await import("../server/serve-routes");
+const runStatus = routeHandler(executionRoutes, "GET", "/api/executions/:id");
 const { DELETE: deleteConnection } = await import("@/app/api/adapters/[id]/route");
 const download = await import("@/app/api/storage/[id]/download/route");
 const restoreFiles = await import("@/app/api/storage/[id]/restore-files/route");

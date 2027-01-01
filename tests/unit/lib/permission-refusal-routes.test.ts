@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: Headers, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "max", permissions: [], isPlatformAdmin: false, authMethod: "session", tenantId: "default", allTenants: false }),
     checkPermissionWithContext: (_ctx: unknown, permission: string) => {
@@ -91,9 +91,12 @@ const reveal = await import("@/app/api/credentials/[id]/reveal/route");
 const usage = await import("@/app/api/credentials/[id]/usage/route");
 const jobs = await import("@/app/api/jobs/route");
 const run = await import("@/app/api/jobs/[id]/run/route");
-const history = await import("@/app/api/history/route");
-const historyRun = await import("@/app/api/history/[id]/route");
-const calendar = await import("@/app/api/dashboard/calendar/route");
+const { dashboardRoutes } = await import("@/server/routes/dashboard");
+const { historyRoutes } = await import("@/server/routes/history");
+const { routeHandler } = await import("../server/serve-routes");
+const history = { GET: routeHandler(historyRoutes, "GET", "/api/history") };
+const historyRun = { GET: routeHandler(historyRoutes, "GET", "/api/history/:id") };
+const calendar = { GET: routeHandler(dashboardRoutes, "GET", "/api/dashboard/calendar") };
 const { ALL_TENANTS_REFUSAL } = await vi.importActual<typeof import("@/lib/auth/access-control")>("@/lib/auth/access-control");
 
 const url = "http://localhost/api/x";

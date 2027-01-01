@@ -44,13 +44,14 @@ export function serveRoutes(...routes: ((app: FastifyInstance) => void)[]): Send
 
 /**
  * One route as a function of a request and its params, for a test that calls many routes by name.
- * The address comes from the route, filled with the params, and the query from the request.
+ * The address comes from the route, filled with the params, or from the request when there are none,
+ * and the query from the request.
  */
 export function routeHandler(routes: (app: FastifyInstance) => void, method: string, url: `/api/${string}`) {
     const send = serveRoutes(routes);
     return async (request?: Request, props?: { params: Promise<object> }): Promise<Response> => {
         const params = (await props?.params ?? {}) as Record<string, string>;
-        const filled = props ? url.replace(/:(\w+)/g, (_match, name: string) => encodeURIComponent(params[name])) : request ? new URL(request.url).pathname : url;
+        const filled = !props && request && url.includes(":") ? new URL(request.url).pathname : url.replace(/:(\w+)/g, (_match, name: string) => encodeURIComponent(params[name]));
         const body = request?.body ? Buffer.from(await request.arrayBuffer()) : undefined;
         return send(method, filled + (request ? new URL(request.url).search : ""), { body, headers: Object.fromEntries(request?.headers ?? []) });
     };

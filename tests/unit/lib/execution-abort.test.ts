@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
     registerExecution,
     unregisterExecution,
@@ -6,9 +6,8 @@ import {
     isExecutionRunning,
 } from '@/lib/execution/abort';
 
-// The abort module uses a module-level Map - clear state between tests
-// by re-importing via a fresh module instance would require unstable_resetModules.
-// Instead, we ensure each test cleans up its own registrations.
+// The running executions live on globalThis, so they outlast a fresh module instance as well.
+// Each test cleans up its own registrations.
 
 describe('execution abort registry', () => {
     const id1 = 'exec-abc-001';
@@ -103,6 +102,37 @@ describe('execution abort registry', () => {
 
             unregisterExecution(id1);
             unregisterExecution(id2);
+        });
+    });
+
+    describe('a run started by the scheduler and cancelled through a route', () => {
+        // A production build loads the module once for the scheduler and once for the route.
+        async function twoInstances() {
+            vi.resetModules();
+            const scheduler = await import('@/lib/execution/abort');
+            vi.resetModules();
+            const route = await import('@/lib/execution/abort');
+            expect(route).not.toBe(scheduler);
+            return { scheduler, route };
+        }
+
+        it('reaches the run with the signal', async () => {
+            const { scheduler, route } = await twoInstances();
+            const controller = scheduler.registerExecution(id1);
+
+            expect(route.isExecutionRunning(id1)).toBe(true);
+            expect(route.abortExecution(id1)).toBe(true);
+            expect(controller.signal.aborted).toBe(true);
+            scheduler.unregisterExecution(id1);
+        });
+
+        it('no longer finds the run once it ended', async () => {
+            const { scheduler, route } = await twoInstances();
+            route.registerExecution(id1);
+            scheduler.unregisterExecution(id1);
+
+            expect(route.isExecutionRunning(id1)).toBe(false);
+            expect(route.abortExecution(id1)).toBe(false);
         });
     });
 });

@@ -129,6 +129,30 @@ describe("SMBAdapter", () => {
             expect(mockMkdir.mock.calls.map((call) => call[0])).toEqual(["backups/tenants", "backups/tenants/t-globex", "backups/tenants/t-globex/Nightly", "backups/tenants/t-globex/Weekly"]);
         });
 
+        it("stops before put when mkdir resolves with access denied and retries the failed folder", async () => {
+            mockMkdir.mockResolvedValueOnce("NT_STATUS_ACCESS_DENIED making remote directory");
+            const session = await SMBAdapter.openSession!(config);
+            const onLog = vi.fn();
+            await expect(session.upload("/tmp/a.tar", "Locked/sub/a.tar", undefined, onLog)).resolves.toBe(false);
+            expect(mockSendFile).not.toHaveBeenCalled();
+            expect(mockMkdir.mock.calls.map(call => call[0])).toEqual(["backups/Locked"]);
+            expect(onLog).toHaveBeenCalledWith(expect.stringContaining("NT_STATUS_ACCESS_DENIED"), "error", "storage", expect.anything());
+            await expect(session.upload("/tmp/b.tar", "Locked/sub/b.tar")).resolves.toBe(true);
+            expect(mockMkdir.mock.calls.map(call => call[0])).toEqual(["backups/Locked", "backups/Locked", "backups/Locked/sub"]);
+        });
+
+        it("accepts an existing folder reported in successful command output", async () => {
+            mockMkdir.mockResolvedValueOnce("NT_STATUS_OBJECT_NAME_COLLISION making remote directory");
+            await expect(SMBAdapter.upload(config, "/tmp/a.tar", "Existing/sub/a.tar")).resolves.toBe(true);
+            expect(mockSendFile).toHaveBeenCalled();
+        });
+
+        it("does not suppress a rejected non-collision mkdir", async () => {
+            mockMkdir.mockRejectedValueOnce(new Error("NT_STATUS_ACCESS_DENIED"));
+            await expect(SMBAdapter.upload(config, "/tmp/a.tar", "Locked/sub/a.tar")).resolves.toBe(false);
+            expect(mockSendFile).not.toHaveBeenCalled();
+        });
+
         it("returns false when sendFile throws", async () => {
             mockSendFile.mockRejectedValue(new Error("Access denied"));
 

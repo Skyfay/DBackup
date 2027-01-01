@@ -207,21 +207,35 @@ function readableEntry(config: SMBConfig, folder: string, name: string): boolean
 }
 
 /**
+ * smbclient can report an NT_STATUS error while exiting successfully.
+ * Only the existing-directory collision is safe to ignore.
+ */
+async function mkdirChecked(client: SmbClient, dir: string): Promise<void> {
+    let output: unknown;
+    try {
+        output = await client.mkdir(dir, "/");
+    } catch (error: unknown) {
+        const statuses = (error instanceof Error ? error.message : String(error)).match(/NT_STATUS_[A-Z0-9_]+/g) ?? [];
+        if (statuses.length > 0 && statuses.every(status => status === "NT_STATUS_OBJECT_NAME_COLLISION")) return;
+        throw error;
+    }
+    const statuses = String(output ?? "").match(/NT_STATUS_[A-Z0-9_]+/g) ?? [];
+    const failure = statuses.find(status => status !== "NT_STATUS_OBJECT_NAME_COLLISION");
+    if (failure) throw new Error(`Cannot create SMB folder '${dir}': ${failure}`);
+}
+
+/**
  * Creates every folder of a remote path below the folder setting, one after the other, since
  * smbclient creates no missing parents: a first backup to `tenants/<id>/<job>/` needs three. A
- * folder that exists already answers with an error, which is ignored, and a folder that cannot be
- * made shows in the error of the upload. `made` keeps the folders made in this session.
+ * folder that exists already answers with a collision, which is ignored. Other creation
+ * errors abort the upload before put. `made` keeps confirmed folders made in this session.
  */
 async function ensureDir(client: SmbClient, config: SMBConfig, remotePath: string, made: Set<string>): Promise<void> {
     const parts = path.posix.dirname(remotePath.replace(/\\/g, "/")).split("/").filter((part) => part !== "" && part !== ".");
     for (let depth = 1; depth <= parts.length; depth++) {
         const dir = resolvePath(config, parts.slice(0, depth).join("/"));
         if (made.has(dir)) continue;
-        try {
-            await client.mkdir(dir, "/");
-        } catch {
-            // The folder may exist already.
-        }
+        await mkdirChecked(client, dir);
         made.add(dir);
     }
 }
@@ -517,9 +531,7 @@ export const SMBAdapter: StorageAdapter = {
         const destination = resolvePath(config, testFileName);
 
         try {
-            // Ensure test subfolder exists (two-step: samba-client does not handle nested mkdir)
-            await client.mkdir(resolvePath(config, '.dbackup'), '/').catch(() => {});
-            await client.mkdir(resolvePath(config, '.dbackup/test'), '/').catch(() => {});
+            await ensureDir(client, config, testFileName, new Set<string>());
 
             await withPrivateTempDir("smb-test-", async (dir) => {
                 // A file of a folder of its own, see `withPrivateTempDir`.

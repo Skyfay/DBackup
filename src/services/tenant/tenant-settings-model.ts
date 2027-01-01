@@ -39,18 +39,18 @@ export interface TenantSettingsModel {
 
 /**
  * Reads in the scope of the request, the open tenant, so Recently deleted lists what was deleted
- * there. `trash` says who looks at it and whether they restore and delete for good.
+ * there. `readsChannels` says whether they see where the notification channels point, `trash` says who looks at it and whether they restore and delete for good.
  */
 export async function getTenantSettingsModel(
     tenantId: string,
-    viewer: { canManage: boolean; isPlatformAdmin: boolean; trash: TrashViewer & { canManage: boolean } }
+    viewer: { canManage: boolean; isPlatformAdmin: boolean; readsChannels: boolean; trash: TrashViewer & { canManage: boolean } }
 ): Promise<TenantSettingsModel> {
     const isHome = tenantId === HOME_TENANT_ID;
     const [tenant, logo, [summary], notifications, tenantCount, trash] = await Promise.all([
         tenantService.find(tenantId),
         getTenantLogoInfo(tenantId),
         tenantSummaries([tenantId]),
-        isHome ? null : getTenantNotificationsModel(tenantId),
+        isHome ? null : getTenantNotificationsModel(tenantId, viewer.readsChannels),
         tenantService.count(),
         // Only what the viewer may restore, so the list never offers what the server refuses.
         getTrashPart(viewer.trash),

@@ -1,6 +1,6 @@
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
 import type { DataRetentionId } from "@/lib/core/data-retention";
 import type { RateLimitConfig } from "@/lib/rate-limit";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 import type { ConfigBackupSettings } from "@/services/config/config-backup-settings";
 import type { NotificationsModel } from "@/services/notifications/notification-settings-service";
 import type { CertificateInfo } from "./certificate-service";
@@ -57,7 +57,7 @@ export interface SettingsModel {
     database: DatabaseInfo | null;
     configBackup: {
         settings: ConfigBackupSettings;
-        destinations: AdapterListItemDTO[];
+        destinations: ConnectionChoice[];
         keys: SettingsKey[];
         lastRun: TaskRunRecord | null;
         running: boolean;

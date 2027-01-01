@@ -34,6 +34,7 @@ if (!ctx) return unauthorized();                // @/lib/server/unauthorized
 await checkPermissionWithContext(ctx, PERMISSIONS.SOURCES.READ);
 ```
 
+- A page sends everything it passes to a Client Component to the browser, shown or not. It checks its right with `redirectWithoutRight` before it loads, and hands connections over only through `toConnectionChoices`.
 - Helpers come from `@/lib/auth/access-control`, constants from `@/lib/auth/permissions`. Mutations use `.WRITE` or `.DELETE`, reads `.READ`.
 - A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in a comment.
 - A route that starts what only a signed-in person finishes, like an OAuth consent (`oauthStartRefusal`), answers an API key with 403.

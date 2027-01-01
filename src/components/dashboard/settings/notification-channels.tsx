@@ -4,12 +4,11 @@ import { useId } from "react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { connectionAddress } from "@/lib/adapters/connection-summary";
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
 import { cn } from "@/lib/utils";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 
 /** The logos of the channels an event goes to, overlapping a little like the faces of a group. */
-export function ChannelLogos({ channels, className }: { channels: AdapterListItemDTO[]; className?: string }) {
+export function ChannelLogos({ channels, className }: { channels: ConnectionChoice[]; className?: string }) {
     return (
         <span className={cn("flex shrink-0 items-center -space-x-1", className)} aria-hidden="true">
             {channels.slice(0, 4).map((channel) => (
@@ -22,7 +21,7 @@ export function ChannelLogos({ channels, className }: { channels: AdapterListIte
 }
 
 interface ChannelChecklistProps {
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     value: string[];
     onChange: (ids: string[]) => void;
     disabled?: boolean;
@@ -36,7 +35,6 @@ export function ChannelChecklist({ channels, value, onChange, disabled }: Channe
     return (
         <ul className="divide-y overflow-hidden rounded-lg border">
             {channels.map((channel) => {
-                const address = channel.config ? connectionAddress(channel.adapterId, channel.config) : null;
                 const boxId = `${id}-${channel.id}`;
                 return (
                     <li key={channel.id}>
@@ -47,7 +45,7 @@ export function ChannelChecklist({ channels, value, onChange, disabled }: Channe
                             </span>
                             <span className="grid min-w-0 flex-1 gap-0.5">
                                 <span className="truncate text-sm font-medium">{channel.name}</span>
-                                {address && <span className="truncate text-xs text-muted-foreground">{address}</span>}
+                                {channel.address && <span className="truncate text-xs text-muted-foreground">{channel.address}</span>}
                             </span>
                         </Label>
                     </li>

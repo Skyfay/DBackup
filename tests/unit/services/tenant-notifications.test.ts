@@ -90,7 +90,7 @@ describe("the notifications a tenant keeps", () => {
             return [{ id: "teams", name: "Acme Teams", adapterId: "teams" }];
         });
 
-        const model = await getTenantNotificationsModel(ACME);
+        const model = await getTenantNotificationsModel(ACME, true);
 
         expect(scope).toEqual({ kind: "tenant", tenantId: ACME });
         expect(model.events.map((event) => event.id)).toEqual(expect.arrayContaining(["backup_failure", "backup_partial", "backup_success", "restore_complete", "connection_offline", "integrity_check_failure"]));

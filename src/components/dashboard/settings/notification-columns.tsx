@@ -5,7 +5,7 @@ import { Pencil, Send } from "lucide-react";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 import { cn } from "@/lib/utils";
 import type { NotificationEventRow } from "@/services/notifications/notification-settings-service";
 import { ChannelLogos } from "./notification-channels";
@@ -35,7 +35,7 @@ export function EventTile({ event, className }: { event: Pick<NotificationEventR
     );
 }
 
-function GoesTo({ event, channels }: { event: NotificationEventRow; channels: AdapterListItemDTO[] }) {
+function GoesTo({ event, channels }: { event: NotificationEventRow; channels: ConnectionChoice[] }) {
     if (!event.enabled) return <span className="text-sm text-muted-foreground">Off</span>;
     // An event that is on but has nowhere to go reports nothing, which the row says in amber.
     if (channels.length === 0) return <span className="text-sm text-warning">Nowhere yet</span>;
@@ -51,7 +51,7 @@ function GoesTo({ event, channels }: { event: NotificationEventRow; channels: Ad
 interface ColumnOptions {
     handlers: NotificationHandlers;
     /** The channels each event goes to now. */
-    channelsOf: (event: NotificationEventRow) => AdapterListItemDTO[];
+    channelsOf: (event: NotificationEventRow) => ConnectionChoice[];
     /** The event whose switch is being saved. */
     switching: string | null;
     /** Shows the column of the reminders, which only the events of the platform have. */

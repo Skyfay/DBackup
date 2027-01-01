@@ -25,6 +25,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import next from "next";
 
 import { CLIENT_ADDRESS_HEADER, CUSTOM_SERVER_MARK, clientAddressOf, defaultTrustNotice, proxyHeaderFrom, trustedProxiesFrom, type ProxyHeader } from "./server/client-address";
+import { stopOnSignal } from "./server/stop-on-signal";
 
 // ── Configuration ──────────────────────────────────────────────
 (process.env as Record<string, string | undefined>).NODE_ENV = "production";
@@ -275,14 +276,10 @@ app.prepare().then(() => {
     );
   });
 
-  // Graceful shutdown
+  // Graceful shutdown. The app ends the process once its running backups and restores are done.
   const shutdown = (signal: string) => {
-    console.log(`[Server] ${signal} received - shutting down...`);
-    server.close(() => {
-      console.log("[Server] Closed");
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10000);
+    console.log(`[Server] ${signal} received - taking no more connections`);
+    stopOnSignal(server);
   };
 
   process.on("SIGTERM", () => shutdown("SIGTERM"));

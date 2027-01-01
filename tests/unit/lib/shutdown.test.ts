@@ -34,6 +34,8 @@ describe('shutdown', () => {
     beforeEach(async () => {
         vi.clearAllMocks();
         vi.resetModules();
+        // The state outlasts a fresh module instance, like in a build.
+        delete (globalThis as Record<symbol, unknown>)[Symbol.for('dbackup.shutdown')];
         capturedHandlers = {};
 
         vi.spyOn(process, 'on').mockImplementation((event: any, listener: any) => {
@@ -57,6 +59,21 @@ describe('shutdown', () => {
         it('returns false before any signal is received', async () => {
             const { isShutdownRequested } = await import('@/lib/server/shutdown');
             expect(isShutdownRequested()).toBe(false);
+        });
+    });
+
+    describe('a build that loads the module more than once', () => {
+        it('tells the queue of every instance about the shutdown, so none starts another run', async () => {
+            const { registerShutdownHandlers } = await import('@/lib/server/shutdown');
+            registerShutdownHandlers();
+            vi.resetModules();
+            const queue = await import('@/lib/server/shutdown');
+            expect(queue.isShutdownRequested()).toBe(false);
+
+            capturedHandlers['SIGTERM']();
+
+            expect(queue.isShutdownRequested()).toBe(true);
+            await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(0), { timeout: 2000 });
         });
     });
 

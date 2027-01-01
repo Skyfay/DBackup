@@ -251,14 +251,15 @@ The health check runs every 30 seconds with a 30-second start period. Docker wil
 
 ## Graceful Shutdown
 
-When stopping the container, DBackup **waits for all running backup/restore jobs to finish** before shutting down - no data is lost, regardless of how long the backup takes:
+When stopping the container, DBackup **waits up to 5 minutes for running backups and restores to finish** before it shuts down:
 
 ```bash
 docker stop dbackup          # Sends SIGTERM → waits for running backups to finish
 docker compose down           # Same graceful behavior
 ```
 
-- **Running jobs** are always completed before the process exits
+- **Running jobs** get 5 minutes to finish. One that takes longer is cancelled and marked as `Failed`
+- The web interface and the API take no more connections meanwhile
 - **Pending jobs** in the queue are cancelled and marked as `Failed`
 - The scheduler is stopped immediately (no new cron triggers)
 - A second `Ctrl+C` / `docker kill` forces immediate exit for emergencies
@@ -270,12 +271,12 @@ By default, Docker sends a `SIGKILL` **10 seconds** after `docker stop` - this f
 ```yaml
 services:
   dbackup:
-    stop_grace_period: 10m   # Wait up to 10 minutes for backups to finish
+    stop_grace_period: 6m   # Longer than the 5 minutes DBackup waits
 ```
 
 **Docker CLI**:
 ```bash
-docker stop --time=600 dbackup   # Wait up to 10 minutes
+docker stop --time=360 dbackup   # Longer than the 5 minutes DBackup waits
 ```
 
 Without this setting, Docker will kill the backup process after 10 seconds, even though DBackup is trying to wait for it.

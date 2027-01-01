@@ -59,7 +59,7 @@ describe.each<HostKind>(["direct", "ssh"])("SQLite single-database backup over a
         await restoreOne(baseConfig as never, "/tmp/restore-db-1.sqlite", "app-copy.sqlite", host, undefined, undefined, "app.sqlite");
 
         const restoreCall = host.calls.exec.find((argv) => argv.some((a) => a.startsWith(".restore")))!;
-        expect(restoreCall[1]).toBe("/data/app-copy.sqlite");
+        expect(restoreCall).toContain("/data/app-copy.sqlite");
     });
 
     it("throws when the restore fails", async () => {

@@ -517,32 +517,9 @@ async function dumpSingleDatabase(dbName: string, outputPath: string, config: Mo
 
 ## SQLite Adapter
 
-SQLite is unique-it's just a file copy:
+A SQLite source is one file. `dump()` runs `.backup` of `sqlite3`, which takes a consistent snapshot while an app uses the database.
 
-```typescript
-async dump(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
-
-  // Use .dump command for SQL output
-  const { stdout } = await execAsync(
-    `sqlite3 "${validated.path}" .dump`
-  );
-
-  await writeFile(destinationPath, stdout);
-
-  return {
-    success: true,
-    size: (await stat(destinationPath)).size,
-    logs: ["SQLite database dumped"],
-  };
-}
-
-// Alternative: Binary copy (faster, smaller)
-async dumpBinary(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
-  await copyFile(validated.path, destinationPath);
-}
-```
+`restore()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It creates a copy with `cp`, which keeps the permissions, and fills it with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database keeps the plain copy and is replaced.
 
 ## Redis Adapter
 

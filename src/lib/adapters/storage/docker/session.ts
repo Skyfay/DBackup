@@ -15,6 +15,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { processState } from "@/lib/core/process-state";
 import { connectDocker, type DockerConnection } from "./engine/connect";
 import type { StoppedContainer } from "./containers";
 import type { DockerEngine } from "./engine/types";
@@ -37,8 +38,8 @@ export interface DockerSession {
 /** Key the runner overlays onto the config so the collection can find its session. */
 export const SESSION_CONFIG_KEY = "__dockerSessionId";
 
-const sessions = new Map<string, DockerSession>();
-const connections = new Map<string, DockerConnection>();
+const sessions = processState("docker.sessions", () => new Map<string, DockerSession>());
+const connections = processState("docker.connections", () => new Map<string, DockerConnection>());
 
 /**
  * Helper containers this process is currently using.
@@ -46,9 +47,10 @@ const connections = new Map<string, DockerConnection>();
  * Orphan recovery has to tell a container left by a dead run from one a concurrent job is
  * using right now, and removing the latter would restart that job's containers underneath
  * it. DBackup runs its jobs in one process, so "live" is exactly "in this set" - there is no
- * second process whose containers could be mistaken for leftovers.
+ * second process whose containers could be mistaken for leftovers. A run of the scheduler and one
+ * started by hand load this module each on their own, so the set is the one of the process.
  */
-const liveContainers = new Set<string>();
+const liveContainers = processState("docker.liveContainers", () => new Set<string>());
 
 export function isLiveContainer(containerId: string): boolean {
     return liveContainers.has(containerId);

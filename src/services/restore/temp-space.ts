@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { processState } from "@/lib/core/process-state";
 import { getTempDir } from "@/lib/temp-dir";
 import { ServiceError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
@@ -38,11 +39,11 @@ export interface TempSpaceReservation {
  * space of the folder only shows what is written already, so two restores that check at the same
  * moment would each see all of it free.
  */
-let promisedBytes = 0;
+const space = processState("restore.tempSpace", () => ({ promisedBytes: 0 }));
 
 /** The bytes promised to running restores now. */
 export function promisedTempSpace(): number {
-    return promisedBytes;
+    return space.promisedBytes;
 }
 
 /**
@@ -74,8 +75,8 @@ export async function reserveTempSpace(sizes: readonly number[], atOnce: number,
     }
 
     // No await from here to the promise below, so no other restore checks in between.
-    if (needed + promisedBytes + TEMP_SPACE_RESERVE > free) {
-        log.warn("Refusing a restore larger than the free space of the temporary folder", { needed, free, promised: promisedBytes, reserve: TEMP_SPACE_RESERVE });
+    if (needed + space.promisedBytes + TEMP_SPACE_RESERVE > free) {
+        log.warn("Refusing a restore larger than the free space of the temporary folder", { needed, free, promised: space.promisedBytes, reserve: TEMP_SPACE_RESERVE });
         throw tempSpaceRefusal(needed);
     }
     return promise(needed);
@@ -93,13 +94,13 @@ export function tempSpaceRefusal(needed: number): ServiceError {
 
 /** Adds `bytes` to the promised space until the reservation is released. */
 function promise(bytes: number): TempSpaceReservation {
-    promisedBytes += bytes;
+    space.promisedBytes += bytes;
     let released = false;
     return {
         release: () => {
             if (released) return;
             released = true;
-            promisedBytes -= bytes;
+            space.promisedBytes -= bytes;
         },
     };
 }
@@ -133,9 +134,9 @@ export async function reserveTempSpaceUpTo(bound: number, folder: string = getTe
     }
 
     // No await from here to the promise below, so no other restore checks in between.
-    const available = free - promisedBytes - TEMP_SPACE_RESERVE;
+    const available = free - space.promisedBytes - TEMP_SPACE_RESERVE;
     if (available <= 0) {
-        log.warn("Refusing a restore with no free space left in the temporary folder", { bound, free, promised: promisedBytes, reserve: TEMP_SPACE_RESERVE });
+        log.warn("Refusing a restore with no free space left in the temporary folder", { bound, free, promised: space.promisedBytes, reserve: TEMP_SPACE_RESERVE });
         throw tempSpaceRefusal(bound);
     }
     const bytes = Math.min(bound, available);

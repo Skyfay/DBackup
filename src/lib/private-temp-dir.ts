@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getTempDir } from "@/lib/temp-dir";
+import { processState } from "@/lib/core/process-state";
 import { logger } from "@/lib/logging/logger";
 
 const log = logger.child({ module: "private-temp-dir" });
@@ -52,10 +53,10 @@ interface MadeDir {
 }
 
 /** The private folder of this process, by the temporary folder it lies in. */
-const privateDirs = new Map<string, Promise<MadeDir>>();
+const privateDirs = processState("tempDir.private", () => new Map<string, Promise<MadeDir>>());
 
 /** Whether the warning about a mount that cannot show a folder as private was logged. */
-let warnedMount = false;
+const warned = processState("tempDir.warned", () => ({ mount: false }));
 
 /** Whether a folder shows as private: ours and 0700. Windows knows neither owners nor these modes, the folder lies in the profile of the user there. */
 function shownPrivate(stats: { mode: number; uid: number }): boolean {
@@ -95,8 +96,8 @@ export async function privateTempDir(): Promise<string> {
         await fs.chmod(dir, 0o700);
         const stats = await fs.lstat(dir);
         const shown = shownPrivate(stats);
-        if (!shown && !warnedMount) {
-            warnedMount = true;
+        if (!shown && !warned.mount) {
+            warned.mount = true;
             log.warn("The temporary folder lies on a mount that cannot show a folder as private (0700 and owned by DBackup), so other users of the mount may read the files DBackup keeps there", {
                 folder: parent,
                 mode: (stats.mode & 0o777).toString(8),

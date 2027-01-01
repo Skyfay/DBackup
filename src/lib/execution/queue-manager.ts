@@ -4,6 +4,7 @@ import { runAsSystem, runAsTenant } from "@/lib/tenant/context";
 import { logger } from "@/lib/logging/logger";
 import { isShutdownRequested } from "@/lib/server/shutdown";
 import { isDatabaseMaintenanceActive, isRunHoldActive } from "@/lib/server/database-maintenance";
+import { processState } from "@/lib/core/process-state";
 import { pickFairly, type LastServed } from "@/lib/core/queue-fairness";
 import { LEADING_RUNS } from "./follower-runs";
 
@@ -22,8 +23,7 @@ export const QUEUED_RUNS: Prisma.ExecutionWhereInput = {
  * The order in which the tenants last got a slot, kept by this process, which is the only one that
  * runs the queue. After a restart no tenant is ahead, and the oldest run goes first as before.
  */
-const lastServed: LastServed = new Map();
-let served = 0;
+const turns = processState<{ lastServed: LastServed; served: number }>("queue.turns", () => ({ lastServed: new Map(), served: 0 }));
 
 /**
  * Checks the queue and starts jobs if slots are available.
@@ -115,9 +115,9 @@ async function processAllTenants() {
     // runs does not take every slot before the run of another tenant starts.
     const pendingJobs: typeof pending = [];
     while (pendingJobs.length < availableSlots && candidates.length > 0) {
-        const [execution] = candidates.splice(pickFairly(candidates, runningOf, lastServed), 1);
+        const [execution] = candidates.splice(pickFairly(candidates, runningOf, turns.lastServed), 1);
         runningOf.set(execution.tenantId, (runningOf.get(execution.tenantId) ?? 0) + 1);
-        lastServed.set(execution.tenantId, ++served);
+        turns.lastServed.set(execution.tenantId, ++turns.served);
         pendingJobs.push(execution);
     }
 

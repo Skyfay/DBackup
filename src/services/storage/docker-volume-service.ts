@@ -5,12 +5,13 @@
 import prisma from "@/lib/prisma";
 import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
 import { readVolumeInventory, readVolumeSizes, type DockerVolumeEntry } from "@/lib/adapters/storage/docker/inventory";
+import { processState } from "@/lib/core/process-state";
 import { NotFoundError } from "@/lib/logging/errors";
 
 /** How long one measurement of the sizes serves every picker opened on the same connection. */
 const SIZES_KEPT_MS = 10 * 60 * 1000;
 
-const measured = new Map<string, { at: number; sizes: Promise<Record<string, number>> }>();
+const measured = processState("docker.volumeSizes", () => new Map<string, { at: number; sizes: Promise<Record<string, number>> }>());
 
 /** The Docker connection of the id, read through the tenant filter, so one of another tenant is not found. */
 async function dockerConnection(configId: string) {

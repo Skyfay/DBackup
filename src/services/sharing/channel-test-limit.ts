@@ -4,11 +4,13 @@
  * another tenant. The test of the recipients and Send a test of the notification settings share it.
  */
 
+import { processState } from "@/lib/core/process-state";
+
 /** How long a tenant waits between two tests of one channel. */
 export const TEST_COOLDOWN_MS = 60_000;
 
 /** When each tenant last sent a test through a channel, by tenant and channel. */
-const lastTests = new Map<string, number>();
+const lastTests = processState("channels.lastTests", () => new Map<string, number>());
 
 const keyOf = (tenantId: string, configId: string) => `${tenantId}\n${configId}`;
 

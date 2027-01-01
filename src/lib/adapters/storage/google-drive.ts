@@ -8,6 +8,7 @@ import path from "path";
 import { createHash } from "crypto";
 import { pipeline } from "stream/promises";
 import { LogLevel, LogType } from "@/lib/core/logs";
+import { processState } from "@/lib/core/process-state";
 import { logger } from "@/lib/logging/logger";
 import { ValidationError, wrapError } from "@/lib/logging/errors";
 import { STATELESS_READ_CONCURRENCY } from "@/lib/adapters/storage/common/read-concurrency";
@@ -86,7 +87,7 @@ function createDriveClient(config: GoogleDriveConfig): drive_v3.Drive {
  * creating a rival. Entries are dropped once settled, so a folder deleted between restores is
  * looked up again rather than remembered wrongly.
  */
-const folderResolutions = new Map<string, Promise<string>>();
+const folderResolutions = processState("googleDrive.folderResolutions", () => new Map<string, Promise<string>>());
 
 /**
  * The id of the folder called `segment` under a parent, or null when there is none. Looks up

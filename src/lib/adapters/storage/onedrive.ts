@@ -8,6 +8,7 @@ import { createHash } from "crypto";
 import { Readable, Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { LogLevel, LogType } from "@/lib/core/logs";
+import { processState } from "@/lib/core/process-state";
 import { logger } from "@/lib/logging/logger";
 import { wrapError } from "@/lib/logging/errors";
 import { stripSlashes } from "@/lib/paths";
@@ -128,7 +129,7 @@ function encodeDrivePath(filePath: string): string {
  * Graph renames rather than merges on a name clash, so that surfaces as "Images 1", "Images 2"
  * beside the real one. Sharing the promise makes the others wait for the first.
  */
-const folderCreations = new Map<string, Promise<void>>();
+const folderCreations = processState("oneDrive.folderCreations", () => new Map<string, Promise<void>>());
 
 async function ensureFolderExists(client: Client, folderPath: string): Promise<void> {
     const segments = folderPath.split("/").filter(Boolean);

@@ -113,6 +113,14 @@ Every action and route that changes something, runs something, restores or hands
 - SQLite refuses an `OR` with thousands of entries, so never build one per job, see `newest-runs.ts`.
 - Schema changes follow the migration workflow in the root [CLAUDE.md](../CLAUDE.md).
 
+## State in memory
+
+A build loads a module up to three times (start and API routes, pages, Server Actions), so a Map or a `let` at the top of a module is one per copy.
+
+- State that more than one request or run shares goes through `processState` from `src/lib/core/process-state.ts`. A lint guard finds what does not, and its list names what may stay per copy and why.
+- An error class that is caught after a shared promise carries a `kind`, like those in `src/lib/logging/errors.ts`, so `instanceof` holds across the copies.
+- The Prisma client stays one per copy on purpose, see `src/lib/prisma.ts`.
+
 ## Responses, errors and logging
 
 - Actions and routes answer `{ success: boolean, message?: string, data?: any, error?: string }`. Client code and test mocks rely on it.

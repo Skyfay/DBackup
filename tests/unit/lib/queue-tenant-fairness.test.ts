@@ -21,6 +21,7 @@ vi.mock("@/lib/logging/logger", () => ({
 }));
 
 import { pickFairly } from "@/lib/core/queue-fairness";
+import { forgetProcessState } from "@/lib/testing/process-state";
 import { planQueue, type QueueItem } from "@/lib/core/queue-plan";
 
 interface Run {
@@ -59,6 +60,7 @@ describe("one tenant cannot keep the backups of the others waiting behind its li
         started.length = 0;
         // A fresh queue, like after a start of the server: no tenant had a turn yet.
         vi.resetModules();
+        forgetProcessState();
         ({ processQueue } = await import("@/lib/execution/queue-manager"));
     });
 

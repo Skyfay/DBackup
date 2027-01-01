@@ -31,10 +31,9 @@ export function keyRequiredResponse(error: unknown): Response | null {
 
     return Response.json(
         {
-            // Both shapes are present because the routes that can raise this predate a
-            // single convention: some clients read `success`, others only `error`.
             success: false,
             error: error.message,
+            message: error.message,
             code: "ENCRYPTION_KEY_REQUIRED",
             profileId: error.profileId,
         },

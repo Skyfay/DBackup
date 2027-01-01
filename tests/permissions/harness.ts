@@ -17,6 +17,7 @@ import { EVERY_PERMISSION, PLATFORM_PERMISSIONS, isPlatformOnly } from "@/lib/au
 import { CHILD_MODELS, TENANT_MODELS } from "@/lib/tenant/prisma-scope";
 import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } from "../unit/tenant/tenant-sweep";
 import { inject } from "../unit/server/serve-routes";
+import { answerProblems } from "../unit/server/described-answer";
 import { freshLimiters } from "../unit/server/server-app";
 import { seedExtras } from "./extras";
 import { takeResponseCookies } from "@/lib/server/response-cookies";
@@ -49,6 +50,8 @@ export interface Answer extends Trace {
     /** Whether the answer says it worked. */
     ok: boolean;
     text: string;
+    /** What the API reference says otherwise about the answer of a route. */
+    undescribed: string[];
 }
 
 /**
@@ -154,20 +157,22 @@ async function within<T>(work: Promise<T>): Promise<T> {
     return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Pick<Answer, "status" | "ok" | "text">> {
+async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Omit<Answer, keyof Trace>> {
     const actions = (entry.kind === "action" ? await import(path.join(__dirname, "../../src", entry.file)) : {}) as Record<string, (...args: unknown[]) => Promise<unknown>>;
     try {
         if (entry.kind === "action") {
             const { result } = await within(takeResponseCookies(() => actions[entry.name](...(input as ActionInput).args(who))));
-            return { status: 200, ok: saysOk(result), text: asText(result) };
+            return { status: 200, ok: saysOk(result), text: asText(result), undescribed: [] };
         }
-        const response = await within(throughServer(requestOf(entry, input as RouteInput, login, who)));
+        const request = requestOf(entry, input as RouteInput, login, who);
+        const response = await within(throughServer(request));
+        const undescribed = await answerProblems(entry.name, new URL(request.url).pathname, response);
         const text = await within(response.text());
         let json: unknown;
         try { json = JSON.parse(text); } catch { json = null; }
-        return { status: response.status, ok: response.status < 400 && saysOk(json), text };
+        return { status: response.status, ok: response.status < 400 && saysOk(json), text, undescribed };
     } catch (error) {
-        return { status: -1, ok: false, text: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+        return { status: -1, ok: false, text: error instanceof Error ? `${error.name}: ${error.message}` : String(error), undescribed: [] };
     }
 }
 

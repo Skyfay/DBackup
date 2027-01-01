@@ -65,6 +65,33 @@ apiRoute(app, {
 - A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`, or with `listenTo` when it reads a download bit by bit.
 - Next.js serves no routes. A `route.ts` under `src/app` fails `tests/permissions/completeness.test.ts`.
 
+## The API Reference
+
+The reference on [api.dbackup.app](https://api.dbackup.app) and under `/docs/api` of every instance is made from the routes. `pnpm api:reference` writes `api-docs/openapi.yaml`, and the tests fail while that file is not the one the code makes.
+
+The address, the right, the query and the body with their choices, limits and required fields come from `apiRoute`. What the code cannot tell is in `src/server/reference`, one file for each file of routes:
+
+```typescript
+"DELETE /jobs/:id": {
+    tag: "Jobs",
+    id: "deleteJob",
+    title: "Delete Job",
+    query: { permanently: "`true` skips Recently deleted." },
+    answers: {
+        200: { text: "Job deleted", schema: SuccessResponse },
+        404: true,
+    },
+},
+```
+
+- `answers` holds the Zod schema of what the route answers. The schemas are in `src/server/reference/schemas`, and one with `.meta({ id })` becomes a component of the document.
+- 401, 403 and, for a route with a body, 400 need no entry. `true` stands for the usual text of a status.
+- The tests of the permissions and of the tenants hold every answer they get against its schema. A field the schema does not name fails them, so a new field is described before it leaves DBackup.
+- A field only the pages send is `false`, which keeps it out of the reference.
+- A route only the pages call gets no text but a line in the list of `tests/unit/server/api-reference.test.ts`.
+- Nothing the server runs imports the folder, so the texts are not in the image.
+- `public/openapi.yaml`, which an instance shows, is a copy `pnpm dev` and `pnpm build` make. It is not in the repository.
+
 ## Pages
 
 A page asks for what it shows once it opens, at `GET /api/app/pages/<name>`. Like the actions these addresses are not part of the public API, and they refuse an API key. Three files make a page:

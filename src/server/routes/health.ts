@@ -9,7 +9,7 @@ const MB = 1024 * 1024;
  * answer, 503 otherwise. Public on purpose.
  */
 export function healthRoute(app: FastifyInstance): void {
-    app.get("/api/health", async (_request, reply) => {
+    app.get("/api/health", { config: { open: true } }, async (_request, reply) => {
         const start = Date.now();
         try {
             await pingDatabase();

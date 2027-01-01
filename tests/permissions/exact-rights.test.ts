@@ -8,7 +8,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { expectationsOf, isRefusal, problemsOf, reachedTheWork, said } from "./expectations";
 import { openHarness, type Harness, type ProbeApp } from "./harness";
 import { inputOf } from "./inputs";
-import { entryPoints, readSources } from "./inventory";
+import type { RouteInput } from "./inputs/types";
+import { entryPoints, readSources, type EntryPoint } from "./inventory";
 import { MATRIX } from "./matrix";
 import { rowsOf, type Row } from "./matrix/types";
 
@@ -97,7 +98,7 @@ async function check(key: string, variant: string, row: Row): Promise<string[]> 
     let reached = false;
     for (const expected of expectationsOf(row, entry.kind)) {
         const answer = await harness.call(entry, input, expected.caller, expected.held);
-        problems.push(...problemsOf(entry, row, expected, answer));
+        problems.push(...problemsOf(entry, row, expected, answer), ...answer.undescribed);
         if (expected.want !== "in") continue;
         const worked = reachedTheWork(answer);
         reached ||= worked;
@@ -107,7 +108,7 @@ async function check(key: string, variant: string, row: Row): Promise<string[]> 
         }
     }
     if (reached && input.stopsEarly) problems.push("reaches its work, take out stopsEarly");
-    return problems.map((problem) => `${label}: ${problem}`);
+    return [...new Set(problems)].map((problem) => `${label}: ${problem}`);
 }
 
 beforeAll(async () => {
@@ -147,6 +148,26 @@ describe("the permission matrix", () => {
                 const answer = await harness.call(entry, inputOf(entry, variant), expected.caller, expected.held);
                 problems.push(...problemsOf(entry, row, expected, answer).map((problem) => `${key} ${variant}: ${problem}`));
             }
+        }
+        expect(problems).toEqual([]);
+    }, 300_000);
+
+    // After the writes too, so the answer of a route that changes something is one that did.
+    it("answers what the API reference says, also once the work is done", async () => {
+        harness.letWritesThrough();
+        const problems: string[] = [];
+        const routes = Object.values(MATRIX).flatMap((area) => Object.entries(area)).flatMap(([key, value]) => {
+            const entry = points.get(key);
+            return entry?.kind === "route" && !(key in NOT_CALLED) ? rowsOf(value).map(([variant]) => ({ entry, variant })) : [];
+        });
+        // What a route deletes is missing for the ones after it, and a name is taken once it was saved.
+        const deletes = ({ entry }: { entry: EntryPoint }) => entry.name === "DELETE" || entry.route.endsWith("bulk");
+        const ordered = [...routes.filter((route) => !deletes(route)), ...routes.filter(deletes)];
+        for (const [index, { entry, variant }] of ordered.entries()) {
+            const input = inputOf(entry, variant) as RouteInput;
+            const named = input.body && typeof input.body === "object" && "name" in input.body ? { ...input, body: { ...input.body, name: `Probe ${index}` } } : input;
+            const answer = await harness.call(entry, named, "platformAdmin", []);
+            problems.push(...answer.undescribed);
         }
         expect(problems).toEqual([]);
     }, 300_000);

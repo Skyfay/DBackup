@@ -81,7 +81,7 @@ export function connectionSharingRoutes(app: FastifyInstance): void {
                 const losing = await connectionShareService.losing(id, settings, reach);
                 if (losing.length > 0) {
                     const error = UNCONFIRMED_LOSS[before.kind].replace("Confirm it first.", "Send confirmed to go on.");
-                    return Response.json({ success: false, error, data: { losing } }, { status: 409 });
+                    return Response.json({ success: false, error, message: error, data: { losing } }, { status: 409 });
                 }
             }
             try {

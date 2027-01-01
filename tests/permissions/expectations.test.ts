@@ -14,7 +14,7 @@ import type { Row } from "./matrix/types";
 const { JOBS, PLATFORM, PROFILE, SETTINGS, SOURCES, STORAGE, USERS } = PERMISSIONS;
 const route = { kind: "route", key: "GET /api/probe" } as EntryPoint;
 const action = { kind: "action", key: "probe.ts save" } as EntryPoint;
-const answer = (given: Partial<Answer>): Answer => ({ status: 200, ok: true, text: "{}", refusals: [], writes: [], outside: [], errors: [], ...given });
+const answer = (given: Partial<Answer>): Answer => ({ status: 200, ok: true, text: "{}", refusals: [], writes: [], outside: [], errors: [], undescribed: [], ...given });
 const wants = (want: Expectation["want"]): Expectation => ({ who: "someone", caller: "session", held: [], want });
 const row: Row = { needs: [JOBS.READ] };
 

@@ -6,7 +6,7 @@ import { PERMISSIONS, TRASH_ADMIN_PERMISSION } from "@/lib/auth/permissions";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 import { BULK_REQUEST_LIMIT, summarizeBulkResult } from "@/lib/core/bulk";
 import { CREDENTIAL_TYPES } from "@/lib/core/credentials";
-import { PERMANENT_DELETE_REFUSED, permanentlyFrom } from "@/lib/core/delete-mode";
+import { DeleteQuery, PERMANENT_DELETE_REFUSED, isPermanent } from "@/lib/core/delete-mode";
 import { configBackupTargetResponse } from "@/lib/server/config-backup-target-guard";
 import { auditService } from "@/services/audit-service";
 import { changedNames, credentialNames } from "@/services/audit/record-names";
@@ -37,7 +37,7 @@ const BulkSchema = z.object({
 });
 
 /** Names every field that does not fit, for whoever fills a profile over the API. */
-const invalidFields = (error: z.ZodError) => Response.json({ success: false, error: "Invalid request body", details: z.flattenError(error) }, { status: 400 });
+const invalidFields = (error: z.ZodError) => Response.json({ success: false, error: "Invalid request body", message: "Invalid request body", details: z.flattenError(error) }, { status: 400 });
 
 /** The credential profiles, the saved logins of the Vault. */
 export function credentialRoutes(app: FastifyInstance): void {
@@ -113,12 +113,13 @@ export function credentialRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "DELETE",
         url: "/api/credentials/:id",
+        query: DeleteQuery,
         requires: PERMISSIONS.CREDENTIALS.DELETE,
         failure: FAILURE,
-        handler: async ({ ctx, params: { id }, request }) => {
+        handler: async ({ ctx, params: { id }, query }) => {
             const locked = await configBackupTargetResponse(ctx, { credentialIds: [id] });
             if (locked) return locked;
-            const permanently = permanentlyFrom(new URL(request.url).searchParams);
+            const permanently = isPermanent(query);
             if (permanently && !hasPermissionWithContext(ctx, TRASH_ADMIN_PERMISSION)) return refuse(403, PERMANENT_DELETE_REFUSED);
 
             // Read first, the profile is gone afterwards.

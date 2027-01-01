@@ -8,7 +8,7 @@ import { getReadPermissionForAdapterType, getWritePermissionForAdapterType, PERM
 import { assertMayUseSavedLogins } from "@/lib/auth/saved-login-access";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 import { BULK_REQUEST_LIMIT, summarizeBulkResult } from "@/lib/core/bulk";
-import { PERMANENT_DELETE_REFUSED, permanentlyFrom } from "@/lib/core/delete-mode";
+import { DeleteQuery, PERMANENT_DELETE_REFUSED, isPermanent } from "@/lib/core/delete-mode";
 import { isStorageRole } from "@/lib/core/storage-roles";
 import { ConflictError } from "@/lib/logging/errors";
 import { configBackupTargetResponse, savedLoginRefusal, storedSecretsRefusal } from "@/lib/server/config-backup-target-guard";
@@ -176,13 +176,14 @@ export function connectionRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "DELETE",
         url: "/api/adapters/:id",
+        query: DeleteQuery,
         signedIn: BY_KIND,
         failure: "The connection could not be deleted.",
-        handler: async ({ ctx, params: { id }, request }) => {
+        handler: async ({ ctx, params: { id }, query }) => {
             // The destination of the configuration backup goes only with a platform admin.
             const refusal = await refuseChange(ctx, id) ?? await configBackupTargetResponse(ctx, { connectionIds: [id] });
             if (refusal) return refusal;
-            const permanently = permanentlyFrom(new URL(request.url).searchParams);
+            const permanently = isPermanent(query);
             if (permanently && !hasPermissionWithContext(ctx, TRASH_ADMIN_PERMISSION)) return refuse(403, PERMANENT_DELETE_REFUSED);
 
             try {

@@ -23,5 +23,5 @@ export function seesConnectionType(ctx: Pick<AuthContext, "isPlatformAdmin" | "a
 
 /** The 404 of a connection that is missing or that the caller may not see. */
 export function connectionNotFound(): Response {
-    return Response.json({ success: false, error: CONNECTION_NOT_FOUND }, { status: 404 });
+    return Response.json({ success: false, error: CONNECTION_NOT_FOUND, message: CONNECTION_NOT_FOUND }, { status: 404 });
 }

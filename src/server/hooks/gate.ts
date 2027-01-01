@@ -63,7 +63,7 @@ export async function gate(request: FastifyRequest, reply: FastifyReply): Promis
     // A change through an API route signed in by the session cookie comes from DBackup itself, see cross-site.ts.
     if (isCrossSiteRequest(method, path, headers)) {
         log.warn("Cross-site request refused", { ip: anonymizeIp(ip), path, method, site: headers.get("sec-fetch-site") ?? undefined });
-        return reply.code(403).send({ success: false, error: CROSS_SITE_REFUSED });
+        return reply.code(403).send({ success: false, error: CROSS_SITE_REFUSED, message: CROSS_SITE_REFUSED });
     }
 
     // The check that counts is the one of the layout, which reads the session. The login page leads

@@ -69,9 +69,11 @@ scripts
 !scripts/check-encryption-key.sh
 !scripts/copy-prisma-cli.js
 !scripts/build-server.mjs
+!scripts/copy-api-reference.mjs
 coverage
 wiki
 api-docs
+!api-docs/openapi.yaml
 website
 README.md
 LICENSE

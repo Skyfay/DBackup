@@ -27,7 +27,7 @@ const source = z.object({
     stopContainers: z.unknown().optional(),
 });
 
-const JobBody = z
+export const JobBodySchema = z
     .object({
         name: z.string(),
         schedule: z.string(),
@@ -51,7 +51,7 @@ const JobBody = z
     })
     .partial();
 
-export type JobBody = z.infer<typeof JobBody>;
+export type JobBody = z.infer<typeof JobBodySchema>;
 
 /** A list of ids as a route forwards it: the list when every entry is a string, undefined when it is no list. */
 export function idList(value: unknown): string[] | undefined {
@@ -76,7 +76,7 @@ export function textList(value: unknown): string[] {
  * ```
  */
 export function parseJobBody(raw: unknown): JobBody {
-    const parsed = JobBody.safeParse(raw);
+    const parsed = JobBodySchema.safeParse(raw);
     if (parsed.success) return parsed.data;
     const field = parsed.error.issues[0]?.path.join(".") || "body";
     throw new ValidationError(`The field "${field}" of the job has the wrong type.`);

@@ -54,7 +54,8 @@ export async function createServerApp(next: NextHandler): Promise<ServerApp> {
     app.setErrorHandler((error, _request, reply) => {
         const status = (error as { statusCode?: number }).statusCode ?? 500;
         if (status >= 500) log.error("Request failed", {}, wrapError(error));
-        return reply.code(status).send({ success: false, error: status >= 500 ? "Internal Server Error" : "Bad Request" });
+        const sentence = status >= 500 ? "Internal Server Error" : "Bad Request";
+        return reply.code(status).send({ success: false, error: sentence, message: sentence });
     });
 
     serverRoutes(app);

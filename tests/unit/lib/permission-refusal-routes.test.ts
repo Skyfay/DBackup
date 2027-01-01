@@ -184,7 +184,7 @@ describe.each(connectionCalls)("%s", (_name, call) => {
         const response = await call();
 
         expect(response.status).toBe(404);
-        expect(await response.json()).toEqual({ success: false, error: "Adapter not found" });
+        expect(await response.json()).toEqual({ success: false, error: "Adapter not found", message: "Adapter not found" });
         expect(mocks.touched).not.toHaveBeenCalled();
     });
 

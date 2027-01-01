@@ -12,6 +12,6 @@ export type DeleteMode = z.input<typeof DeleteModeSchema>;
 export const PERMANENT_DELETE_REFUSED = "Deleting permanently needs the right to change the settings.";
 
 /** `?permanently=true` on a DELETE request, the same choice for the routes. */
-export function permanentlyFrom(searchParams: URLSearchParams): boolean {
-    return searchParams.get("permanently") === "true";
-}
+export const DeleteQuery = z.object({ permanently: z.string().optional() });
+
+export const isPermanent = ({ permanently }: z.output<typeof DeleteQuery>): boolean => permanently === "true";

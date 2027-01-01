@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 
 import { getViewer, type AuthContext } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -24,7 +25,7 @@ interface StoredPicture { data: Uint8Array; mimeType: string; updatedAt?: Date }
 function pictureResponse(request: Request, picture: StoredPicture | null, cache: "private" | "public"): Response {
     // A stored row of another type than an upload is stored with is never served.
     const type = servedImageType(picture?.mimeType);
-    if (!picture || !type) return new Response(null, { status: 404 });
+    if (!picture || !type) return refuse(404, "There is no picture here.");
     return new Response(Buffer.from(picture.data), {
         headers: {
             ...IMAGE_SECURITY_HEADERS,
@@ -121,6 +122,8 @@ export function pictureRoutes(app: FastifyInstance): void {
         method: "GET",
         url: "/api/tenants/:id/logo",
         signedIn: "mayViewTenantLogo decides, the people of the tenant need no right for it",
+        // Only makes the answer cacheable, see `pictureResponse`.
+        query: z.object({ v: z.string().optional() }),
         failure: "The logo could not be loaded.",
         handler: async ({ ctx, params: { id }, request }) => {
             const logo = (await mayViewTenantLogo(ctx, id)) ? await findTenantLogo(id) : null;

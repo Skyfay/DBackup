@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import type { ServerApp } from "@/server/app";
 import { entryPoints, readSources, type EntryPoint } from "../../permissions/inventory";
+import { answerProblems } from "../server/described-answer";
 import { inject } from "../server/serve-routes";
 import { freshLimiters } from "../server/server-app";
 import { ACTORS, ALL_IDS, G, MARK, POISON, expectBoundaryKept, holdsRecords, openSweepDatabase, rowsOf, type SweepApp, type SweepDatabase } from "./tenant-sweep";
@@ -78,6 +79,9 @@ let db: SweepDatabase;
 /** Every route, as the permission matrix finds them. */
 const routes = entryPoints(readSources()).filter((entry) => entry.kind === "route");
 
+/** What the API reference says otherwise about the answers of the sweep. */
+const undescribed = new Set<string>();
+
 type Handler = (request: NextRequest) => Promise<Response>;
 
 /** What answers a route: the whole server. */
@@ -87,7 +91,9 @@ async function handlerOf({ name }: EntryPoint): Promise<Handler> {
         freshLimiters();
         const { pathname, search } = new URL(request.url);
         const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
-        return inject(fastify, name, pathname + search, { body, headers: Object.fromEntries(request.headers) });
+        const answer = await inject(fastify, name, pathname + search, { body, headers: Object.fromEntries(request.headers) });
+        for (const problem of await answerProblems(name, pathname, answer)) undescribed.add(problem);
+        return answer;
     };
 }
 let opened: Promise<ServerApp> | undefined;
@@ -204,4 +210,8 @@ describe("every API route", () => {
         process.stdout.write(`${actor}: ${JSON.stringify(Object.fromEntries([...statuses].sort((a, b) => a[0] - b[0])))}\n`);
         if (broken.length > 0) process.stdout.write(`${actor}: ${broken.length} calls threw\n${broken.join("\n")}\n`);
     }, 600_000);
+
+    it("answers what the API reference says", () => {
+        expect([...undescribed].sort()).toEqual([]);
+    });
 });

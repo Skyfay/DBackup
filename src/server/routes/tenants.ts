@@ -11,6 +11,8 @@ import {
 } from "@/services/tenant/tenant-admin";
 import { apiRoute, firstIssue, refuse } from "../api-route";
 
+const FAILED = "The tenant could not be changed";
+
 const log = logger.child({ route: "tenants" });
 
 const CreateSchema = z.object({
@@ -81,7 +83,7 @@ export function tenantRoutes(app: FastifyInstance): void {
         requires: PERMISSIONS.PLATFORM.TENANTS_WRITE,
         body: PatchSchema,
         invalid: firstIssue,
-        failure: "The tenant could not be changed",
+        failure: FAILED,
         handler: async ({ ctx, params: { id }, body: patch }) => {
             if (Object.values(patch).every((value) => value === undefined)) return refuse(400, "Name at least one setting to change.");
             const saved: (keyof typeof patch)[] = [];
@@ -112,9 +114,9 @@ export function tenantRoutes(app: FastifyInstance): void {
                 return Response.json({ success: true, data: { saved, tenant: await tenantFor(actor, id) } });
             } catch (error: unknown) {
                 const status = refusalStatus(error);
-                if (status) return Response.json({ success: false, error: (error as Error).message, data: { saved } }, { status });
+                if (status) return Response.json({ success: false, error: (error as Error).message, message: (error as Error).message, data: { saved } }, { status });
                 log.error("Changing a tenant failed", { tenantId: id }, wrapError(error));
-                return Response.json({ success: false, error: "The tenant could not be changed", data: { saved } }, { status: 500 });
+                return Response.json({ success: false, error: FAILED, message: FAILED, data: { saved } }, { status: 500 });
             }
         },
     });
@@ -134,7 +136,7 @@ export function tenantRoutes(app: FastifyInstance): void {
             try {
                 return Response.json({ success: true, data: await deleteTenantAs(await routeActor(ctx), params.id, query.confirmed === "true") });
             } catch (error: unknown) {
-                if (error instanceof TenantNotEmptyError) return Response.json({ success: false, error: error.message, data: { contents: error.contents } }, { status: 409 });
+                if (error instanceof TenantNotEmptyError) return Response.json({ success: false, error: error.message, message: error.message, data: { contents: error.contents } }, { status: 409 });
                 throw error;
             }
         },

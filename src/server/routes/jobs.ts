@@ -5,8 +5,8 @@ import { hasPermissionWithContext } from "@/lib/auth/access-control";
 import { PERMISSIONS, TRASH_ADMIN_PERMISSION } from "@/lib/auth/permissions";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 import { BULK_REQUEST_LIMIT, summarizeBulkResult } from "@/lib/core/bulk";
-import { PERMANENT_DELETE_REFUSED, permanentlyFrom } from "@/lib/core/delete-mode";
-import { idList, parseJobBody, textList, type JobBody } from "@/lib/core/job-body";
+import { DeleteQuery, PERMANENT_DELETE_REFUSED, isPermanent } from "@/lib/core/delete-mode";
+import { JobBodySchema, idList, parseJobBody, textList, type JobBody } from "@/lib/core/job-body";
 import { auditService } from "@/services/audit-service";
 import { changedNames, jobNames } from "@/services/audit/record-names";
 import { jobAuditName, jobAuditSnapshot, jobChangeDetails } from "@/services/jobs/job-audit";
@@ -64,6 +64,7 @@ export function jobRoutes(app: FastifyInstance): void {
         url: "/api/jobs",
         requires: PERMISSIONS.JOBS.WRITE,
         body: z.unknown(),
+        readsBody: JobBodySchema,
         failure: "The job could not be created. The log of DBackup has the details.",
         handler: async ({ ctx, body: sent }) => {
             const body = parseJobBody(sent);
@@ -102,6 +103,7 @@ export function jobRoutes(app: FastifyInstance): void {
         url: "/api/jobs/:id",
         requires: PERMISSIONS.JOBS.WRITE,
         body: z.unknown(),
+        readsBody: JobBodySchema,
         failure: "The job could not be saved. The log of DBackup has the details.",
         handler: async ({ ctx, params: { id }, body: sent }) => {
             const body = parseJobBody(sent);
@@ -139,10 +141,11 @@ export function jobRoutes(app: FastifyInstance): void {
     apiRoute(app, {
         method: "DELETE",
         url: "/api/jobs/:id",
+        query: DeleteQuery,
         requires: PERMISSIONS.JOBS.WRITE,
         failure: "The job could not be deleted. The log of DBackup has the details.",
-        handler: async ({ ctx, params: { id }, request }) => {
-            const permanently = permanentlyFrom(new URL(request.url).searchParams);
+        handler: async ({ ctx, params: { id }, query }) => {
+            const permanently = isPermanent(query);
             if (permanently && !hasPermissionWithContext(ctx, TRASH_ADMIN_PERMISSION)) return refuse(403, PERMANENT_DELETE_REFUSED);
             // The deleted row still names the job, which is all the entry needs of it.
             const deleted = await jobService.deleteJob(id, { permanently, by: ctx.userId });

@@ -61,6 +61,7 @@ Every connection, job, run, key, template, API key and log belongs to one tenant
 pnpm dev                  # Dev server - auto-applies pending migrations on startup
 pnpm validate             # Lint + typecheck + unit tests (scripts/validate.sh), no build
 pnpm test:e2e             # End-to-end tests: the image of this checkout beside the dev lab (Playwright)
+pnpm api:reference        # Write the API reference from the routes, see docs/developer-guide/core/server.md
 pnpm lab                  # Menu of the dev lab commands, lab:status shows what runs and what is missing
 pnpm lab:up               # Start the dev lab: test DBs, storage servers, notification receivers
 pnpm lab:seed             # Fill the dev DB with the first user and every lab connection and job
@@ -89,7 +90,7 @@ Running `migrate dev` against a live dev server can trigger an interactive DB re
 This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
 Specific to this repository:
-- Scopes, version files (`package.json`, `docs/package.json` and both OpenAPI files) and images are in `.github/release.json`. Prereleases (`vX.Y.Z-beta.N`) are on.
+- Scopes, version files (`package.json`, `docs/package.json` and `api-docs/openapi.yaml`) and images are in `.github/release.json`. Prereleases (`vX.Y.Z-beta.N`) are on.
 - Images: `skyfay/dbackup` on Docker Hub and GHCR for amd64 and arm64. The CI image from `ci/` is pushed only as `skyfay/dbackup:ci` and only by stable releases.
 - A pull request into `main` runs Validate with the end-to-end tests (approval through the environment `e2e`) and the Docker Build of both images (approval through `docker-build`). The release on `main` runs Validate again and waits for the environment `production` before it pushes anything.
 - The docs changelog page loads the GitHub releases since v5.1.0 in the browser. `docs/changelog.md` keeps the older releases, never edit it for a new release.

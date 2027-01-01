@@ -29,7 +29,7 @@ Pure UI rendering and thin action wrappers do not need dedicated tests.
 `tests/permissions/matrix/` holds one row for every API route and every action, with the rights it needs. Three tests hold the app to it, and a new entry point without a row fails `pnpm validate`:
 
 - `completeness.test.ts` - every entry point has a row, every case an input, and no route or action is written in a form the search would miss.
-- `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants, there also as someone of a platform group. Every write and every connection is stopped and noted. A last test lets the writes through and checks that All tenants changes no tenant.
+- `exact-rights.test.ts` - calls every entry point without each of its rights and with exactly those, as a platform admin, with API keys and in All tenants, there also as someone of a platform group. Every write and every connection is stopped and noted. A last test lets the writes through and checks that All tenants changes no tenant. Every answer of a public route is also held against its description in `src/server/reference`, a field that is missing there fails the test.
 - `code-rights.test.ts` - a right the code names is needed by a row or explained in `also`.
 
 A route has its row with the names of its address in brackets, `/api/jobs/:id` as `GET /api/jobs/[id]`. The tests send its calls through the whole server, hooks included.

@@ -8,7 +8,8 @@ import { CONFIG_UPLOAD_MAX_BYTES } from "@/lib/core/config-upload";
  */
 export const MAX_BODY_BYTES = CONFIG_UPLOAD_MAX_BYTES + 1024 * 1024;
 
-const TOO_LARGE = JSON.stringify({ success: false, error: "The request is too large" });
+const SENTENCE = "The request is too large";
+const TOO_LARGE = JSON.stringify({ success: false, error: SENTENCE, message: SENTENCE });
 
 /**
  * Ends a request with 413 once more than `MAX_BODY_BYTES` of its body was read, with or without a

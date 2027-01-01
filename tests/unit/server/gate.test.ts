@@ -94,7 +94,7 @@ describe("a change from another site", () => {
         const post = (headers: Record<string, string>) => app.send("/api/next/run", { method: "POST", headers: { cookie: SESSION, ...headers } });
         const refused = await post({ "sec-fetch-site": "cross-site", origin: "https://evil.example" });
         expect(refused.status).toBe(403);
-        expect(JSON.parse(refused.body)).toEqual({ success: false, error: "Cross-site request refused" });
+        expect(JSON.parse(refused.body)).toEqual({ success: false, error: "Cross-site request refused", message: "Cross-site request refused" });
         expect(app.next).toHaveLength(0);
         expect((await post({ "sec-fetch-site": "same-origin" })).status).toBe(200);
     });

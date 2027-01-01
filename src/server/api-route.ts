@@ -5,7 +5,7 @@
  * reaches the handler.
  */
 
-import type { FastifyInstance } from "fastify";
+import type { FastifyContextConfig, FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { checkAnyPermissionWithContext, checkPermissionWithContext, getAuthContext, type AuthContext } from "@/lib/auth/access-control";
@@ -21,12 +21,20 @@ import { unauthorized } from "@/lib/server/unauthorized";
 import { webRequest } from "./web";
 
 declare module "fastify" {
-    /** What a route takes, for the test that holds the API reference against it. */
+    /** What a route takes and who gets in, which the API reference tells, see `src/server/reference`. */
     interface FastifyContextConfig {
         query?: z.ZodObject;
         body?: z.ZodType;
+        /** The right it needs, or a list of which any one is enough. */
+        requires?: Permission | readonly Permission[];
+        /** Whether everyone gets in, also without a login. */
+        open?: boolean;
+        sessionOnly?: boolean;
     }
 }
+
+/** What the API reference reads off a route. */
+export type RouteFacts = Pick<FastifyContextConfig, "query" | "body" | "requires" | "open" | "sessionOnly">;
 
 /** The names after a colon in an address, like `id` in `/api/jobs/:id`. */
 type ParamsOf<Url extends string> =
@@ -128,7 +136,7 @@ export function apiRoute<Method extends "GET" | "POST" | "PUT" | "PATCH" | "DELE
     app.route({
         method: route.method,
         url: route.url,
-        config: { query: route.query, body: route.body ?? route.readsBody },
+        config: { query: route.query, body: route.readsBody ?? route.body, requires: route.requires, open: route.open !== undefined, sessionOnly: route.sessionOnly },
         handler: async (sent): Promise<Response> => {
             const params = sent.params as ParamsOf<Url>;
             try {

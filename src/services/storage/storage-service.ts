@@ -330,7 +330,7 @@ export class StorageService {
         return runAsTenant(tenantId, () => prisma.storageListCache.deleteMany({ where: { adapterConfigId, tenantId } }));
     }
 
-    private writeListingRow(adapterConfigId: string, tenantId: string, data: { filesJson?: string; cachedAt: Date }) {
+    private writeListingRow(adapterConfigId: string, tenantId: string, data: { filesJson?: string; cachedAt?: Date }) {
         return runAsTenant(tenantId, () => prisma.storageListCache.update({ where: { adapterConfigId_tenantId: { adapterConfigId, tenantId } }, data }));
     }
 
@@ -373,7 +373,8 @@ export class StorageService {
         const next = mutate(listing.files);
         if (!next) return;
 
-        await this.writeListingRow(adapterConfigId, tenant, { filesJson: serializeCachedListing(next, listing.v), cachedAt: new Date() });
+        // A local cache edit is not a new destination listing. Preserve listedAt.
+        await this.writeListingRow(adapterConfigId, tenant, { filesJson: serializeCachedListing(next, listing.v) });
     }
 
     async appendStorageListCacheEntry(adapterConfigId: string, entry: RichFileInfo, tenantId?: string): Promise<void> {

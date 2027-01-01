@@ -26,7 +26,7 @@ vi.mock("@/lib/crypto", async (importOriginal) => ({
     decryptConfig: (config: unknown) => config,
 }));
 
-const { ownDataRefusal, assertOffOwnData, scanRefusal, localPathOf, OWN_DATA_REFUSED, CONFIG_BACKUP_FOLDER_REFUSED, TEMP_FOLDER_REFUSED } = await import("@/lib/adapters/own-data");
+const { ownDataRefusal, assertOffOwnData, scanRefusal, localPathsOf, OWN_DATA_REFUSED, CONFIG_BACKUP_FOLDER_REFUSED, TEMP_FOLDER_REFUSED } = await import("@/lib/adapters/own-data");
 const { assertConfigOffHost, resolveAdapterConfig } = await import("@/lib/adapters/config-resolver");
 const { assertMayReachHost } = await import("@/services/adapters/adapter-create");
 const { runAsTenant } = await import("@/lib/tenant/context");
@@ -99,6 +99,15 @@ describe("a local path that reaches DBackup's own data", () => {
         }
     });
 
+    it("is refused when any file of a SQLite connection is there, not only the first one", async () => {
+        const databases = [{ name: "app", path: path.join(root, "member", "other.db") }, { name: "own", path: path.join(dataDir, "dbackup.db") }];
+        expect(await ownDataRefusal("sqlite", { mode: "local", databases })).toBe(OWN_DATA_REFUSED);
+        expect(await ownDataRefusal("sqlite", { mode: "local", databases: databases.slice(0, 1) })).toBeNull();
+        expect(await ownDataRefusal("sqlite", { mode: "local", databases: databases.slice(0, 1), path: databases[1].path })).toBe(OWN_DATA_REFUSED);
+        // Through a link that points at the database of DBackup.
+        expect(await ownDataRefusal("sqlite", { mode: "local", databases: [databases[0], { name: "link", path: path.join(root, "member", "app.sqlite") }] })).toBe(OWN_DATA_REFUSED);
+    });
+
     it("is refused at the temporary folder, which holds the plain copy of the configuration backup and decrypted restores", async () => {
         const tmp = path.join(root, "tmp");
         expect(await ownDataRefusal("local-filesystem", local(tmp))).toBe(TEMP_FOLDER_REFUSED);
@@ -110,9 +119,9 @@ describe("a local path that reaches DBackup's own data", () => {
     });
 
     it("counts the shared folder of SQL Server, but not the temporary folder, where it only touches names it made up", async () => {
-        expect(localPathOf("mssql", { host: "sql", fileTransferMode: "local", localBackupPath: dataDir })).toBe(dataDir);
-        expect(localPathOf("mssql", { host: "sql" })).toBe("/tmp");
-        expect(localPathOf("mssql", { host: "sql", fileTransferMode: "ssh", sshUsername: "backup" })).toBeNull();
+        expect(localPathsOf("mssql", { host: "sql", fileTransferMode: "local", localBackupPath: dataDir })).toEqual([dataDir]);
+        expect(localPathsOf("mssql", { host: "sql" })).toEqual(["/tmp"]);
+        expect(localPathsOf("mssql", { host: "sql", fileTransferMode: "ssh", sshUsername: "backup" })).toEqual([]);
         expect(await ownDataRefusal("mssql", { host: "sql", fileTransferMode: "local", localBackupPath: dataDir })).toBe(OWN_DATA_REFUSED);
         expect(await ownDataRefusal("mssql", { host: "sql", fileTransferMode: "local", localBackupPath: path.join(root, "tmp") })).toBeNull();
     });

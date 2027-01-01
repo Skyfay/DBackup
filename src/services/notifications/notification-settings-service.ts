@@ -6,7 +6,8 @@
 import prisma from "@/lib/prisma";
 import { runAsTenant } from "@/lib/tenant/context";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
-import { getAdapterOptions, type AdapterListItemDTO } from "@/lib/adapters/dto";
+import { getAdapterOptions } from "@/lib/adapters/dto";
+import { toConnectionChoices, type ConnectionChoice } from "@/services/adapters/connection-choices";
 import { EVENT_DEFINITIONS, getEventDefinition } from "@/lib/notifications/events";
 import type { NotificationEventDefinition, NotifyUserMode, SystemNotificationConfig } from "@/lib/notifications/types";
 import { ValidationError } from "@/lib/logging/errors";
@@ -33,7 +34,7 @@ export interface NotificationEventRow {
 }
 
 export interface NotificationsModel {
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     defaultChannels: string[];
     events: NotificationEventRow[];
 }
@@ -63,9 +64,11 @@ function rowOf(definition: NotificationEventDefinition, config: SystemNotificati
     };
 }
 
-export async function getNotificationsModel(): Promise<NotificationsModel> {
+/** `withAddress` says whether the viewer may read the notification channels of the home tenant, which the page checks. */
+export async function getNotificationsModel(withAddress: boolean): Promise<NotificationsModel> {
     // The channels of the platform, the home tenant's, whichever tenant the admin looks at.
-    const [config, channels] = await Promise.all([getNotificationConfig(), runAsTenant(HOME_TENANT_ID, () => getAdapterOptions("notification"))]);
+    const [config, items] = await Promise.all([getNotificationConfig(), runAsTenant(HOME_TENANT_ID, () => getAdapterOptions("notification"))]);
+    const channels = toConnectionChoices(items, withAddress);
     return {
         channels,
         defaultChannels: config.globalChannels.filter((id) => channels.some((channel) => channel.id === id)),

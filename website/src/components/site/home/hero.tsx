@@ -6,17 +6,22 @@ import { LiveRun } from "@/components/site/home/live-run";
 import { Counters } from "@/components/site/home/counters";
 import { AdapterMarquee } from "@/components/site/home/adapter-marquee";
 import { CONIC, DotGrid, Floor, Glow, Stars } from "@/components/site/fx";
-import { SHIPPED_ITEMS, shippedHref } from "@/lib/roadmap";
+import { NewsLink, NewsText } from "@/components/site/home/news-text";
+import { LATEST_SHIPPED, shortVersion } from "@/lib/latest-release";
+import { shippedHref } from "@/lib/roadmap";
 import { needsDarkModeBoost } from "@/lib/adapter-icons";
 import { cn } from "@/lib/utils";
 import { localePath, type Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/translate";
 
-/** The release the New pill above the title links to, the latest one on the roadmap. */
-const LATEST_RELEASE = SHIPPED_ITEMS.find((item) => item.version) ?? SHIPPED_ITEMS[0];
+/**
+ * The release the New pill above the title links to, the latest one on the roadmap. In the browser
+ * a newer stable release on GitHub takes its place (NewsLink, NewsText).
+ */
+const LATEST_RELEASE = LATEST_SHIPPED;
 
 /** The version of that release the way the pill writes it, 5.0 for v5.0.0. */
-const LATEST_VERSION = (LATEST_RELEASE.version ?? "").replace(/^v/, "").replace(/\.0$/, "");
+const LATEST_VERSION = shortVersion(LATEST_RELEASE.version ?? "");
 
 // The rolling name in the headline. The first entry comes again at the end,
 // so the loop back to the top cannot be seen.
@@ -82,10 +87,8 @@ export function Hero({ locale }: { locale: Locale }) {
       <Floor className="top-[560px] h-[700px]" />
 
       <div className="relative z-[2] mx-auto flex max-w-[1200px] flex-col items-center gap-[26px] px-6 pt-[140px] text-center sm:pt-[172px]">
-        <a
+        <NewsLink
           href={shippedHref(LATEST_RELEASE)}
-          target="_blank"
-          rel="noreferrer"
           className="relative inline-flex overflow-hidden rounded-full bg-foreground/10 p-px"
         >
           <span
@@ -101,13 +104,15 @@ export function Hero({ locale }: { locale: Locale }) {
               </span>
               {t("hero.new")}
             </span>
-            {t("hero.news", {
-              version: LATEST_VERSION,
-              title: t(`roadmap.shipped.${LATEST_RELEASE.slug}.title`),
-            })}
+            <NewsText
+              fallback={t("hero.news", {
+                version: LATEST_VERSION,
+                title: t(`roadmap.shipped.${LATEST_RELEASE.slug}.title`),
+              })}
+            />
             <ChevronRight className="size-3.5 text-muted-foreground" />
           </span>
-        </a>
+        </NewsLink>
 
         <h1 className="text-[40px] leading-[1.08] font-semibold tracking-[-0.045em] sm:text-[56px] lg:text-[76px]">
           <span className="flex flex-wrap items-center justify-center gap-x-[0.26em] gap-y-2">

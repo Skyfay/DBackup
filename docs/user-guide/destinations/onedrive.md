@@ -62,7 +62,7 @@ Or recreate the App Registration with the correct setting (third option).
 ## How It Works
 
 - **OAuth tokens** refresh automatically - no manual re-authorization needed
-- Files ≤ 4 MB use simple PUT upload; larger files use upload sessions (10 MB chunks)
+- Files ≤ 4 MB use simple PUT upload, larger files use upload sessions (10 MB chunks)
 - All credentials (Client ID, Client Secret, Refresh Token) are stored AES-256-GCM encrypted
 - Access tokens are short-lived (~1 hour) and never stored - refreshed on-the-fly
 

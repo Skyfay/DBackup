@@ -36,7 +36,7 @@ Each adapter declares the format of its dump in `DB_FORMAT_BY_ADAPTER` in `src/l
 
 "Stored as-is" means the dump is already compressed, so the job's compression is not applied to it again.
 
-Adapters whose snapshot cannot be split per database implement `listDumpEntries()` to say what one backup consists of. Redis and Valkey return a single entry, because one RDB holds every logical database. SQLite returns the file's name.
+Adapters whose snapshot cannot be split per database implement `listDumpEntries()` to say what one backup consists of. Redis and Valkey return a single entry, because one RDB holds every logical database. SQLite returns the files the job picked, or every file of the connection, and fails for a picked one the connection no longer has.
 
 ## Interface
 
@@ -198,6 +198,17 @@ Two rules carry the whole design:
 - **`argv: string[]`, never a shell string.** `shellEscape` is an implementation detail of `SshHost` with one test suite, instead of an injection surface at every call site.
 
 `exec()` is implemented once in `BaseHost` on top of `spawn()`, so a new transport only needs `spawn`, `which`, the file operations and `connect`.
+
+### Cancelling a run
+
+The backup hands `dumpOne()`, and the restore `restoreOne()`, a host from `withHostSignal()`, which lays the abort signal of the run over every `exec`, `spawn` and file transfer. An adapter needs no code for it. When the run is cancelled:
+
+- The running process gets `SIGTERM`, and `SIGKILL` after 5 seconds. Over SSH the same signals go through the channel, which is closed with the second one, since some SSH servers ignore signals.
+- A transfer over SFTP ends with its session, the next SFTP call opens a new one. A part `stageInput()` copied is removed.
+- `removeFile()` and the temp files work on, so a `finally` that cleans up on the server still runs.
+- `endedByAbort()` waits up to 10 seconds for the adapter to settle and ends the run in any case.
+
+A driver that talks to the server without a command of the host reads `host.signal` itself, like `executeQueryWithMessages()` of SQL Server, which cancels its request.
 
 ### Resolving the transport
 
@@ -387,6 +398,8 @@ The content flags go before the extra options, so a `--skip-routines` there stil
 
 The password reaches the tool through a `--defaults-file` that `withAuthArgs()` writes, never through argv, and stdout goes straight into the dump file.
 
+MariaDB's tool writes the values of generated columns, which MySQL refuses with `ERROR 3105`. For a MySQL source, stdout therefore goes through `createGeneratedColumnsStream()` in `mysql/generated-columns.ts`, which finds the generated columns in the `CREATE TABLE` of the dump and writes `DEFAULT` in their place. `restoreSingleFile()` runs the same stream over a dump that still holds such values, which `holdsGeneratedValues()` finds out, so the backups of earlier versions restore too.
+
 ### Restore Implementation
 
 ```typescript
@@ -504,32 +517,24 @@ async function dumpSingleDatabase(dbName: string, outputPath: string, config: Mo
 
 ## SQLite Adapter
 
-SQLite is unique-it's just a file copy:
+A SQLite connection lists its files under a name each in `databases`, like the aliases of Firebird. A connection of an earlier version, or of an API client, holds a single `path` instead, whose database is called like its file. Both forms go through `sqlite/databases.ts`, so no other code reads `config.path`:
 
-```typescript
-async dump(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
+| Function | Answers |
+| :--- | :--- |
+| `sqliteDatabases(config)` | The databases with the file of each |
+| `sqlitePathOf(config, name)` | The file of one database. Throws for a name the connection does not have |
+| `sqliteTargetPath(config, target, original)` | The file a restore writes into: the one of that database, or a new one beside the original |
+| `sqlitePaths(config)` | Every path of the config, for the check against DBackup's own data |
+| `nameSqliteFiles(files, saved)` | The name of each file in the form, which asks for none. The file name, with the folder in front when another file has it, and a saved file keeps its name |
+| `sqliteFilesProblem(config)` | What the schema cannot say, like a name or a file listed twice. `config-check.ts` asks it on save |
 
-  // Use .dump command for SQL output
-  const { stdout } = await execAsync(
-    `sqlite3 "${validated.path}" .dump`
-  );
+`dumpOne()` runs `.backup` and checks first that the file exists, since `sqlite3` creates one that does not.
 
-  await writeFile(destinationPath, stdout);
+`restoreOne()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It creates a copy with `cp`, which keeps the permissions, and fills it with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database keeps the plain copy and is replaced.
 
-  return {
-    success: true,
-    size: (await stat(destinationPath)).size,
-    logs: ["SQLite database dumped"],
-  };
-}
+Which file a restore of SQLite or Firebird may write into is decided in `src/services/restore/file-targets.ts`, never in the adapter. `resolveFileTarget` turns a name or a `targetPath` into the real file, with every link resolved on the machine that writes (`inspectTargetFile` in `sqlite/target-file.ts`, a plain `sh` script). Any path takes `sources:write` in the tenant of the connection, and a local file a platform admin with a session in the home tenant (`mayPickAnyPath`). `planFileTargets` checks every target before the run starts, `readyFileTarget` again right before each write, and a new file is created with `O_EXCL` first and removed again when the restore fails. The restore page asks the same rules through `POST /api/adapters/{id}/restore-target`.
 
-// Alternative: Binary copy (faster, smaller)
-async dumpBinary(config, destinationPath) {
-  const validated = SQLiteSchema.parse(config);
-  await copyFile(validated.path, destinationPath);
-}
-```
+On a connection that gives databases to customers, `customer-databases.ts` treats a restore target like one on Firebird: a file name counts as every database whose file is called like it, and a target that is no database of the connection asks the same confirmation.
 
 ## Redis Adapter
 

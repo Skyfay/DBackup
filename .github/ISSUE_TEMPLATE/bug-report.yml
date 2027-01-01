@@ -60,7 +60,7 @@ body:
     id: logs
     attributes:
       label: Logs / Error Output
-      description: Paste any relevant logs or error messages. Use the execution detail view for backup/restore errors.
+      description: Paste any relevant logs or error messages. Use the execution detail view for backup/restore errors. Remove passwords, keys and personal data first.
       render: shell
 
   - type: textarea

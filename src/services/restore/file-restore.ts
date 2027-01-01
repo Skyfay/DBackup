@@ -48,7 +48,7 @@ import { createWriteStream } from "fs";
 import { ENTRY_THROUGH_LINK, LINK_LEAVES_TARGET, linkLeavesTarget, throughLinkOf } from "@/lib/archive/link-target";
 import { assertRestoreFolder } from "@/lib/archive/remote-paths";
 import { assertWriteTargets, originOfBackup, restoredFileRefusal, type RestoreCaller } from "./restore-targets";
-import { reserveTempSpace, type TempSpaceReservation } from "./temp-space";
+import { reserveBeyondDeclared, reserveTempSpace, type TempSpaceReservation } from "./temp-space";
 import { parseWithinBudget } from "@/services/backup/index-parse-budget";
 import { assertEncryptionKept } from "./recorded-encryption";
 
@@ -347,8 +347,10 @@ export async function streamFileRestore(input: FileRestoreInput): Promise<NodeJS
                 }
             }
 
-            await forEachSnapshotFile(archive, payloads, async (file, content) => {
-                const entry = tarPack.entry({ name: downloadMemberName(bySrc.get(file) ?? file.src, file.p), size: file.s });
+            await forEachSnapshotFile(archive, payloads, async (file, content, size) => {
+                // The size of the bytes that come, never the `s` of the line, which an archive of an
+                // earlier version took from the listing of the source, see `file-entry.ts`.
+                const entry = tarPack.entry({ name: downloadMemberName(bySrc.get(file) ?? file.src, file.p), size });
                 let digest: string | undefined;
                 await pipeline(content, hashingStream((d) => { digest = d; }), entry);
 
@@ -582,7 +584,7 @@ export async function restoreFilesToStorage(
     }
 
     try {
-        await forEachSnapshotFile(archive, payloads, async (file, content) => {
+        await forEachSnapshotFile(archive, payloads, async (file, content, size) => {
             const target = targets.get(file.src);
             if (!target) {
                 failed.push({ path: file.p, error: "No restore target resolved for this directory source" });
@@ -593,7 +595,9 @@ export async function restoreFilesToStorage(
             const stagePath = await privateTempPath(`restore-${process.pid}-${crypto.randomUUID()}`);
             const metadata = metadataFromIndex(file, target.origin);
             let digest: string | undefined;
+            let beyond: TempSpaceReservation | undefined;
             try {
+                beyond = await reserveBeyondDeclared(size, file.s);
                 await pipeline(content, hashingStream((d) => { digest = d; }), createWriteStream(stagePath, { flags: "wx" }));
                 // The mode the archive recorded, see `giveRecordedMode`, which an upload like rsync -a keeps.
                 await giveRecordedMode(stagePath, metadata?.mode);
@@ -608,7 +612,7 @@ export async function restoreFilesToStorage(
                 }
 
                 restored++;
-                restoredBytes += file.s;
+                restoredBytes += size;
                 onProgress?.(restored, files.length, file.p);
             } catch (e: unknown) {
                 const message = e instanceof Error ? e.message : String(e);
@@ -616,6 +620,7 @@ export async function restoreFilesToStorage(
                 log.warn("Failed to restore file", { file: file.p, target: target.label }, wrapError(e));
             } finally {
                 await fs.unlink(stagePath).catch(() => { });
+                beyond?.release();
             }
         }, concurrency);
 

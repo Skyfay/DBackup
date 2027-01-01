@@ -52,6 +52,20 @@ function lineOf(group: LineGroup, onOpen: (filter: DbFilter) => void): Line {
             right: <span className="text-sm text-muted-foreground">Not restored</span>,
         };
     }
+    if (group.renamed && one && (one.outcome === "refused" || one.outcome === "checking" || one.outcome === "unverified")) {
+        const refused = one.outcome === "refused";
+        const word = refused ? "not allowed" : one.outcome === "checking" ? "checking" : "not checked";
+        return {
+            key: group.key, tone: "muted", dashed: true, label: word, onOpen: () => onOpen(one.outcome === "checking" ? "all" : one.outcome as DbFilter),
+            left,
+            right: (
+                <span className="flex items-center justify-between gap-3">
+                    <Title>{one.target || "No path yet"}</Title>
+                    {refused ? <OutcomeTag tone="destructive">Not allowed</OutcomeTag> : one.outcome === "checking" ? <OutcomeTag tone="muted" icon="spin">Checking</OutcomeTag> : <OutcomeTag tone="muted" icon="help">Not checked</OutcomeTag>}
+                </span>
+            ),
+        };
+    }
     if (group.renamed && one) {
         const overwrites = one.outcome === "overwrite";
         return {
@@ -82,16 +96,15 @@ function lineOf(group: LineGroup, onOpen: (filter: DbFilter) => void): Line {
             ),
         };
     }
-    const unverified = group.outcome === "unverified";
     return {
-        key: group.key, tone: unverified ? "muted" : "success", dashed: true, weight: unverified ? 2.5 : weight, stacked: !one,
-        label: unverified ? "not checked" : one ? "new" : `${rows.length} new`, onOpen: () => onOpen("new"),
+        key: group.key, tone: "success", dashed: true, weight, stacked: !one,
+        label: one ? "new" : `${rows.length} new`, onOpen: () => onOpen("new"),
         left,
         right: (
             <>
                 <span className="flex items-center justify-between gap-3">
                     <Title>{one ? one.target : `${rows.length} new`}</Title>
-                    {unverified ? <OutcomeTag tone="muted" icon="help">Not checked</OutcomeTag> : <OutcomeTag tone="success" icon="plus">New</OutcomeTag>}
+                    <OutcomeTag tone="success" icon="plus">New</OutcomeTag>
                 </span>
                 {!one && <NameChips names={names} />}
             </>

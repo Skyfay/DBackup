@@ -124,7 +124,8 @@ describe("FTP downloadRange serving a real archive", () => {
     it("reads single files out of an encrypted archive over FTP ranges", async () => {
         const { createArchive } = await import("@/lib/archive/writer");
         const { openStorageArchiveSource } = await import("@/lib/archive/storage-source");
-        const { readArchiveManifest, readArchiveIndex, readArchiveFile } = await import("@/lib/archive/reader");
+        const { readArchiveManifest, readArchiveIndex } = await import("@/lib/archive/reader");
+        const { readArchiveFile } = await import("@/lib/archive/file-entry");
 
         workDir = await fsp.mkdtemp(nodePath.join(os.tmpdir(), "ftp-archive-test-"));
         const sourceDir = nodePath.join(workDir, "src");

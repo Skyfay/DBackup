@@ -89,6 +89,7 @@ export abstract class BaseHost implements ExecutionHost {
             env: options.env,
             cwd: options.cwd,
             stdinFile: options.stdinFile,
+            signal: options.signal,
             stdin: options.stdin !== undefined,
         });
 
@@ -157,6 +158,7 @@ export abstract class BaseHost implements ExecutionHost {
                 Promise.all([stdout.drained, stderr.drained]),
                 yieldTurns(DRAIN_GRACE_TURNS),
             ]);
+            options.signal?.throwIfAborted();
             if (overflow) throw overflow;
             if (timedOut) {
                 throw new Error(`Command timed out after ${options.timeoutMs} ms: ${argv[0]}`);
@@ -203,14 +205,14 @@ export abstract class BaseHost implements ExecutionHost {
         const hostPath = this.hostTempPath();
         const verifySize = options.verifySize ?? true;
 
-        let expectedBytes: number | null = null;
-        if (options.transform) {
-            expectedBytes = await this.streamToHost(localPath, hostPath, options);
-        } else {
-            await this.putFile(localPath, hostPath, options);
-        }
-
         try {
+            // Inside the try, so a copy that broke off or was cancelled leaves no part of it behind.
+            let expectedBytes: number | null = null;
+            if (options.transform) {
+                expectedBytes = await this.streamToHost(localPath, hostPath, options);
+            } else {
+                await this.putFile(localPath, hostPath, options);
+            }
             if (verifySize) {
                 await this.verifyStagedSize(localPath, hostPath, expectedBytes);
             }
@@ -257,10 +259,10 @@ export abstract class BaseHost implements ExecutionHost {
 
         const target = await this.openHostWriteStream(hostPath);
         const stages = options.transform
-            ? [createReadStream(localPath), options.transform(), counter, target]
+            ? [createReadStream(localPath), ...[options.transform()].flat(), counter, target]
             : [createReadStream(localPath), counter, target];
 
-        await pipeline(stages as never);
+        await pipeline(stages as never, { signal: options.signal });
         return written;
     }
 

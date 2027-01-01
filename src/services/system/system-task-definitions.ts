@@ -52,7 +52,7 @@ export const DEFAULT_TASK_CONFIG: Record<SystemTaskId, SystemTaskDefinition> = {
         runOnStartup: false,
         enabled: true,
         label: "Health checks",
-        description: "Pings every source and destination for its state and response time.",
+        description: "Pings every source and destination for its state and response time, a healthy one as often as General says.",
     },
     [SYSTEM_TASKS.STUCK_EXECUTION_CHECK]: {
         interval: "*/5 * * * *",

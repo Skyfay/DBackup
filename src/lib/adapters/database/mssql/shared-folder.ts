@@ -10,7 +10,7 @@ import { ownDataRefusal } from "@/lib/adapters/own-data";
  * @throws Error with the sentence of the refusal.
  */
 export async function assertSharedFolderOffOwnData(localBackupPath: string): Promise<void> {
-    // The folder as the adapter uses it, in the shape `localPathOf` reads for a shared folder.
+    // The folder as the adapter uses it, in the shape `localPathsOf` reads for a shared folder.
     const refusal = await ownDataRefusal("mssql", { localBackupPath });
     if (refusal) throw new Error(refusal);
 }

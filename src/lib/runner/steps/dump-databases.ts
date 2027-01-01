@@ -2,10 +2,12 @@ import path from "path";
 import fs from "fs/promises";
 import { RunnerContext, type DumpState } from "../types";
 import { createHost, resolveTransport } from "@/lib/transport";
+import { withHostSignal } from "@/lib/transport/abortable-host";
 import { resolveAdapterConfig } from "@/lib/adapters/config-resolver";
 import { ArchiveSourceEntry, DumpFormat } from "@/lib/archive/types";
 import { EXTENSION_BY_FORMAT } from "@/lib/archive/format";
 import { PIPELINE_STAGES } from "@/lib/core/logs";
+import { endedByAbort } from "@/lib/concurrency";
 import { parseJobDatabases, watchDumpSize } from "./dump-helpers";
 
 /**
@@ -112,7 +114,8 @@ export async function dumpDatabases(ctx: RunnerContext, workDir: string): Promis
 
     // One transport for the database phase. It is released before directory sources are
     // collected, so no connection sits idle through a long file transfer.
-    const host = createHost(resolveTransport(adapter, sourceConfig));
+    // A cancelled run ends whatever command it runs at that moment.
+    const host = withHostSignal(createHost(resolveTransport(adapter, sourceConfig)), ctx.abortSignal);
     try {
         const selected = parseJobDatabases(job.databases);
         let dbNames: string[] = [];
@@ -197,7 +200,7 @@ export async function dumpDatabases(ctx: RunnerContext, workDir: string): Promis
                 report();
             });
             try {
-                await adapter.dumpOne(
+                await endedByAbort(adapter.dumpOne(
                     { ...sourceConfig, detectedVersion: engineVersion },
                     dbName,
                     dest,
@@ -207,7 +210,7 @@ export async function dumpDatabases(ctx: RunnerContext, workDir: string): Promis
                         dump.transfer = { total, startedAt: new Date().toISOString() };
                         report();
                     }
-                );
+                ), ctx.abortSignal);
             } catch (error) {
                 dump.state = "failed";
                 dump.endedAt = new Date().toISOString();

@@ -1,7 +1,8 @@
 import type { AdapterDefinition } from "@/lib/adapters/definitions";
 import { PREFIXED_SSH_KEYS } from "@/lib/adapters/ssh-key-convention";
 import { credentialManagedKeys, loginRequired } from "./connection-form-schema";
-import { LOGIN_KEY, NAME_KEY, SSH_LOGIN_KEY, type SectionLayout } from "./connection-form-layout";
+import { LOGIN_KEY, NAME_KEY, SSH_LOGIN_KEY, hasValue, type SectionLayout } from "./connection-form-layout";
+import { sqliteRows } from "./sqlite-file-config";
 
 /** The program each adapter runs on the server when it works over SSH, named on the mode cards. */
 const SSH_TOOL: Record<string, string> = {
@@ -76,24 +77,37 @@ function behavior(): SectionLayout {
     return { id: "behavior", label: "Behavior", keys: [], expects: [] };
 }
 
+/** No value has this key, so a part that expects it stays open. */
+const MISSING_FILE = "$file";
+
 function sqliteLayout(config: Record<string, unknown>): SectionLayout[] {
     const mode = config.mode;
+    const rows = sqliteRows(config);
+    const many = rows.length > 1;
+    // The list always has a row, so it only counts as filled in once every row names a file.
+    const expected = rows.every((row) => hasValue(row.path)) ? "databases" : MISSING_FILE;
     const connection: SectionLayout = {
         id: "connection",
         label: "Connection",
-        description: "What to call it and where the database file is.",
+        description: many ? "What to call it and where the database files are." : "What to call it and where the database file is.",
         keys: [NAME_KEY, "mode"],
         expects: [NAME_KEY, "mode"],
     };
     if (mode === "local") {
-        connection.keys.push("path");
-        connection.expects.push("path");
+        connection.keys.push("databases");
+        connection.expects.push(expected);
     }
     const sections = [connection];
     if (mode === "ssh") {
         sections.push(
             { id: "ssh", label: "SSH server", description: sshDescription("sqlite"), keys: ["host", "port", SSH_LOGIN_KEY], expects: ["host", SSH_LOGIN_KEY] },
-            { id: "file", label: "Database file", description: "Where the file and sqlite3 are on the SSH server.", keys: ["path", "sqliteBinaryPath"], expects: ["path"] },
+            {
+                id: "file",
+                label: many ? "Database files" : "Database file",
+                description: many ? "Where the files and sqlite3 are on the SSH server." : "Where the file and sqlite3 are on the SSH server.",
+                keys: ["databases", "sqliteBinaryPath"],
+                expects: [expected],
+            },
         );
     }
     return [...sections, behavior()];

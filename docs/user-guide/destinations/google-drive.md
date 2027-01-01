@@ -52,7 +52,7 @@ Open the target folder in Google Drive - the Folder ID is the last part of the U
 
 - **OAuth tokens** refresh automatically - no manual re-authorization needed
 - Uses the `drive.file` scope - DBackup can only access files it created (not your entire Drive)
-- Files ≤ 5 MB use simple upload; larger files use resumable upload
+- Files ≤ 5 MB use simple upload, larger files use resumable upload
 - All credentials (Client ID, Client Secret, Refresh Token) are stored AES-256-GCM encrypted
 
 ## Troubleshooting

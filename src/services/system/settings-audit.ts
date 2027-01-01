@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { diffFields, type AuditField, type AuditValue } from "@/lib/core/audit-diff";
 import type { AuditChange } from "@/lib/core/audit-types";
 import { DATA_RETENTION_SETTINGS, formatRetentionDays, type DataRetentionId } from "@/lib/core/data-retention";
+import { DEFAULT_HEALTH_WINDOW, DEFAULT_HEALTHY_INTERVAL_MINUTES, HEALTH_PACING_KEYS } from "@/lib/core/health-pacing";
 import { RATE_LIMIT_DEFAULTS, RATE_LIMIT_KEYS } from "@/lib/rate-limit";
 import { LEVEL_NAMES } from "@/lib/auth/password-policy";
 import { getPasswordPolicy } from "@/services/auth/password-policy-service";
@@ -93,6 +94,10 @@ const general = (stuckTimeoutKey: string, stuckTimeoutDefault: number): StoredSe
     { key: stuckTimeoutKey, label: "Fail a run that stops reporting after", fallback: String(stuckTimeoutDefault), show: minutesText },
     { key: "general.checkForUpdates", label: "Look for new versions", fallback: "true", show: on },
     { key: "general.showQuickSetup", label: "Show Quick Setup in the sidebar", fallback: "false", show: on },
+    { key: HEALTH_PACING_KEYS.healthyMinutes, label: "Check healthy connections every", fallback: String(DEFAULT_HEALTHY_INTERVAL_MINUTES), show: minutesText },
+    { key: HEALTH_PACING_KEYS.spread, label: "Spread the health checks over the minute", fallback: "true", show: on },
+    { key: HEALTH_PACING_KEYS.windowStart, label: "Health checks start from second", fallback: String(DEFAULT_HEALTH_WINDOW.start) },
+    { key: HEALTH_PACING_KEYS.windowEnd, label: "Health checks start until second", fallback: String(DEFAULT_HEALTH_WINDOW.end) },
 ];
 
 const SIGN_IN: StoredSetting[] = [

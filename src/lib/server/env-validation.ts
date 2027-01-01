@@ -129,7 +129,7 @@ export function validateEnvironment(): ValidatedEnv {
             ].join("\n");
 
             log.error(`Missing required environment variables:\n${errorMsg}`);
-            throw new Error(`Startup aborted: ${critical.join("; ")}`);
+            throw new Error(`Startup aborted: ${critical.join(", ")}`);
         }
     }
 

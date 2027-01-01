@@ -138,7 +138,7 @@ The first three are configured per destination on the **Backups** page: open the
 | **A connection is back** | An offline source or destination answers again | On |
 | **A database version changed** | A server reports another version than at its last check | On |
 
-Health checks run every minute. A connection is only reported offline after repeated failures, so a short blip stays quiet.
+Health checks run every 5 minutes for a connection that answers and every minute for one that does not, see [General](/user-guide/admin/settings#general). A connection is only reported offline after three failed checks in a row, so a short blip stays quiet.
 
 An air-gapped destination sends neither of the two. To silence the offline and back alerts for another connection, turn off **Health alerts** in the **Behavior** part of its edit form. The health checks keep running. Several connections can be switched at once: tick them on the **Databases**, **Directory sources** or **Destinations** tab of **Connections** and pick **Turn off notifications** under **More**.
 

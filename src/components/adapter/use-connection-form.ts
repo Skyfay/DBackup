@@ -10,8 +10,10 @@ import type { CredentialProfileSummary } from "@/components/settings/credential-
 import type { AdapterConfig } from "./types";
 import { buildConnectionFormSchema, type ConnectionFormValues } from "./connection-form-schema";
 import { defaultConfig, fillMissingSwitches, fillRequiredText, initialRole, parseObject } from "./connection-form-defaults";
+import { sqliteConfigToSave, sqliteFormConfig } from "./sqlite-file-config";
 import { serverFreeDefaults, useMayReachServer } from "./host-local-access";
 import { sshEndpointOf } from "@/lib/transport/ssh-endpoint";
+import { HEALTH_INTERVAL_KEY, healthIntervalOf } from "@/lib/core/health-pacing";
 
 export type ConnectionTestState =
     | { status: "idle" }
@@ -41,6 +43,8 @@ export interface ConnectionMetadata {
     skipVerification: boolean;
     /** Backup destinations only, connected now and then, see `lib/core/air-gap.ts`. */
     airGapped: boolean;
+    /** Minutes between the health checks while it answers, null for the setting under General. */
+    healthCheckIntervalMinutes: number | null;
 }
 
 /** What every part of the form gets to work with, whatever it shows. */
@@ -102,12 +106,19 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
     // A new connection opens on a mode the viewer may save, see `host-local.ts`.
     const mayReachServer = useMayReachServer();
     const fresh = () => (mayReachServer ? defaultConfig(adapter) : serverFreeDefaults(adapter.id, defaultConfig(adapter)));
+    const savedConfig = useMemo(() => parseObject(initialData?.config), [initialData?.config]);
+    const startConfig = () => {
+        const config = fillRequiredText(adapter, initialData ? fillMissingSwitches(adapter, parseObject(initialData.config)) : fresh());
+        return adapter.id === "sqlite" ? sqliteFormConfig(config) : config;
+    };
+    /** The config as it is tested and saved. SQLite edits its files in a form of their own. */
+    const configOf = (values: ConnectionFormValues) => (adapter.id === "sqlite" ? sqliteConfigToSave(values.config, savedConfig) : values.config);
     const form = useForm<ConnectionFormValues>({
         resolver: zodResolver(schema) as unknown as Resolver<ConnectionFormValues>,
         defaultValues: {
             name: initialData?.name ?? "",
             adapterId: adapter.id,
-            config: fillRequiredText(adapter, initialData ? fillMissingSwitches(adapter, parseObject(initialData.config)) : fresh()),
+            config: startConfig(),
         },
         // The form moves to the part with the error itself. Focusing a field in a hidden part fails.
         shouldFocusError: false,
@@ -119,6 +130,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
         isRestoreExcluded: storedMetadata.isRestoreExcluded === true,
         skipVerification: storedMetadata.skipVerification === true,
         airGapped: storedMetadata.airGapped === true,
+        healthCheckIntervalMinutes: healthIntervalOf(storedMetadata[HEALTH_INTERVAL_KEY]),
     });
     const [storageRole, setStorageRole] = useState<StorageRole>(() => initialRole(adapter, initialData, defaultRole));
     const [primaryCredentialId, setPrimaryCredentialId] = useState<string | null>(initialData?.primaryCredentialId ?? null);
@@ -150,7 +162,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 adapterId: adapter.id,
-                config: values.config,
+                config: configOf(values),
                 configId: initialData?.id,
                 primaryCredentialId,
                 sshCredentialId,
@@ -188,11 +200,14 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
 
     /** The flags this type of connection has, on top of whatever else the metadata holds. */
     const metadataToSave = (): Record<string, unknown> => {
+        // A connection that follows the setting keeps no interval of its own.
+        const { [HEALTH_INTERVAL_KEY]: _ownInterval, ...rest } = storedMetadata;
+        const interval = metadata.healthCheckIntervalMinutes === null ? {} : { [HEALTH_INTERVAL_KEY]: metadata.healthCheckIntervalMinutes };
         if (adapter.type === "database") {
-            return { ...storedMetadata, healthNotificationsDisabled: metadata.healthNotificationsDisabled, isRestoreExcluded: metadata.isRestoreExcluded };
+            return { ...rest, ...interval, healthNotificationsDisabled: metadata.healthNotificationsDisabled, isRestoreExcluded: metadata.isRestoreExcluded };
         }
         if (adapter.type === "storage") {
-            return { ...storedMetadata, healthNotificationsDisabled: metadata.healthNotificationsDisabled, skipVerification: metadata.skipVerification, airGapped: metadata.airGapped };
+            return { ...rest, ...interval, healthNotificationsDisabled: metadata.healthNotificationsDisabled, skipVerification: metadata.skipVerification, airGapped: metadata.airGapped };
         }
         return storedMetadata;
     };
@@ -213,7 +228,7 @@ export function useConnectionForm({ adapter, initialData, defaultRole, lockRole 
                     name: values.name,
                     adapterId: adapter.id,
                     type: adapter.type,
-                    config: values.config,
+                    config: configOf(values),
                     metadata: metadataToSave(),
                     primaryCredentialId,
                     sshCredentialId,

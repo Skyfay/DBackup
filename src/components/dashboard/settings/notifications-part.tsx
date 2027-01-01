@@ -11,7 +11,7 @@ import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage
 import { Button } from "@/components/ui/button";
 import { DataTable, type BulkAction } from "@/components/ui/data-table";
 import { QuickFilter } from "@/components/ui/quick-filter";
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import type { BulkResult } from "@/lib/core/bulk";
 import { wrapError } from "@/lib/logging/errors";
@@ -30,7 +30,7 @@ const log = logger.child({ component: "notifications-part" });
 type EventFilter = "all" | "on" | "off" | "own" | "nowhere";
 
 /** The default channels on top: where every event goes unless it has its own. */
-function DefaultsStrip({ channels, onChange }: { channels: AdapterListItemDTO[]; onChange?: () => void }) {
+function DefaultsStrip({ channels, onChange }: { channels: ConnectionChoice[]; onChange?: () => void }) {
     return (
         <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center md:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -223,7 +223,7 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
             )}
         >
             <div data-setting={`${part}.events`}>
-                <DefaultsStrip channels={model.defaultChannels.map((id) => byId.get(id)).filter((channel): channel is AdapterListItemDTO => !!channel)} onChange={readOnly ? undefined : () => setChangingDefaults(true)} />
+                <DefaultsStrip channels={model.defaultChannels.map((id) => byId.get(id)).filter((channel): channel is ConnectionChoice => !!channel)} onChange={readOnly ? undefined : () => setChangingDefaults(true)} />
                 <DataTable
                     frameless
                     columns={columns}

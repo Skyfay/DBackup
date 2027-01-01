@@ -38,6 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const model = await getTenantSettingsModel(viewer.tenantId, {
         canManage: hasPermissionWithContext(viewer, PERMISSIONS.TENANT_SETTINGS.WRITE),
         isPlatformAdmin: viewer.isPlatformAdmin,
+        readsChannels: hasPermissionWithContext(viewer, PERMISSIONS.NOTIFICATIONS.READ),
         trash: { permissions: viewer.permissions, isPlatformAdmin: viewer.isPlatformAdmin, canManage: hasPermissionWithContext(viewer, TRASH_ADMIN_PERMISSION) },
     });
 

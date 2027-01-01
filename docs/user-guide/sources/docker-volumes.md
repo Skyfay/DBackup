@@ -10,7 +10,7 @@ Directory permissions and ownership are not yet restored, and empty directories 
 
 ## Prerequisites
 
-- Access to the Docker daemon socket, either locally or on a host reachable over SSH. Over SSH the socket is forwarded when the server allows it; when it does not - see [Troubleshooting](#forwarding-was-refused-over-ssh) - DBackup falls back to running the Docker CLI on that host, which then has to be installed there.
+- Access to the Docker daemon socket, either locally or on a host reachable over SSH. Over SSH the socket is forwarded when the server allows it. When it does not - see [Troubleshooting](#forwarding-was-refused-over-ssh) - DBackup falls back to running the Docker CLI on that host, which then has to be installed there.
 - A small image on the Docker host to mount the volumes into, `alpine:latest` by default. DBackup pulls it once if it is not already there.
 
 When DBackup itself runs in a container, the socket has to be mounted into it:
@@ -97,7 +97,7 @@ Since a restore empties the volume it writes into, who may pick the target is li
 | Symbolic links are backed up but not restored into a volume | A link's target is a path inside whichever container mounts the volume, which is not the container it was written from - so an absolute target means something else there, and a relative one leaving the volume is refused outright. The restore reports each link as skipped and the run as Partial. Restoring the same backup to a local path, over SFTP, or as a `.tar.gz` download keeps the links. |
 | Extended attributes and ACLs are not preserved | On SELinux hosts, labels have to be reapplied with `restorecon` after a restore. |
 | Hard links, device nodes and sockets are not backed up | They are reported as failures in the run, so the backup is honestly incomplete rather than quietly so. |
-| Incremental backups save storage but not transfer | The volume arrives as one stream, so unchanged files still travel; they are simply not stored again. |
+| Incremental backups save storage but not transfer | The volume arrives as one stream, so unchanged files still travel, they are simply not stored again. |
 | A restore writes file by file | Reading a volume is one stream, but putting it back is one request per file. Several run at once - see **Parallel transfers** in the **Speed** part of the connection - though a volume with many small files still restores considerably more slowly than it was read. Over SSH without socket forwarding it is slower again, because each request starts a Docker CLI process on the target. |
 
 ## Troubleshooting

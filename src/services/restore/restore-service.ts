@@ -14,6 +14,8 @@ import type { ProviderRun } from "./run-logs";
 import { providerRunData, recordRefusedRestore } from "./refused-restore";
 import { assertCustomerDatabasesConfirmed } from "./customer-databases";
 import { assertDatabaseTarget, normalizeDatabaseMapping } from "./database-mapping";
+import { assertIsRestoreTarget, mappingOfPlan, planFileTargets } from "./file-target-plan";
+import { shownTarget } from "./file-targets";
 import { assertNoDatabaseMaintenance } from "@/lib/server/database-maintenance";
 import { runAsSystem } from "@/lib/tenant/context";
 import { assertRestoreTargetsAllowed, CUSTOMER_RESTORE_CALLER, type RestoreCaller } from "./restore-targets";
@@ -78,20 +80,30 @@ export class RestoreService {
             tenantId: caller.tenantId,
             allTenants: caller.allTenants,
             permissions: caller.permissions,
+            userId: caller.userId,
+            apiKeyId: caller.apiKeyId,
         };
-        const normalized: RestoreInput = { ...rawInput, databaseMapping: normalizeDatabaseMapping(rawInput.databaseMapping), confirmedCustomerDatabases: undefined, caller: writer };
+        const normalized: RestoreInput = { ...rawInput, databaseMapping: normalizeDatabaseMapping(rawInput.databaseMapping), confirmedCustomerDatabases: undefined, fileTargets: undefined, caller: writer };
         assertDatabaseTarget(normalized.targetDatabaseName);
         // Matched against every file of the archive in the one server process, so in the shapes a save takes, before anything is restored.
         const patternProblem = excludePatternsProblem((normalized.excludePatterns ?? []).filter((pattern) => pattern.trim().length > 0));
         if (patternProblem) throw new ValidationError(patternProblem, { field: "excludePatterns" });
         // Every restore passes here, before anything reads a target or the archive.
         await assertRestoreTargetsAllowed(normalized, caller);
+        await assertIsRestoreTarget(normalized);
         const { file } = normalized;
+
+        // Where each database of SQLite and Firebird goes, as the file it really is.
+        const plan = await planFileTargets(normalized);
+        if (plan) {
+            normalized.fileTargets = plan;
+            if (Array.isArray(normalized.databaseMapping)) normalized.databaseMapping = mappingOfPlan(normalized.databaseMapping, plan);
+        }
 
         // Databases customers hold now on the server go back only once the request confirms it,
         // asked before anything touches the server. The restore checks the names it writes into
         // against these again.
-        const overwritten = await assertCustomerDatabasesConfirmed(normalized);
+        const overwritten = await assertCustomerDatabasesConfirmed(normalized, plan ? [...plan.values()].map(shownTarget) : undefined);
         const input: RestoreInput = { ...normalized, confirmedCustomerDatabases: overwritten.map((entry) => entry.database) };
 
         try {
@@ -154,6 +166,8 @@ export class RestoreService {
             executionId,
             ...(providerRun ? { providerExecutionId: providerRun.id } : {}),
             ...(overwritten.length > 0 ? { overwritten } : {}),
+            // For the audit entry of the caller, never for its answer.
+            ...(plan ? { fileTargets: [...plan.values()] } : {}),
             message: "Restore started",
         };
     }

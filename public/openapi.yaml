@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DBackup API
-  version: 5.1.0
+  version: 5.2.0
   description: |
     REST API for DBackup - a self-hosted database backup automation platform with encryption, compression, and smart retention.
 
@@ -1704,6 +1704,112 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /adapters/{id}/restore-target:
+    post:
+      tags: [Adapters]
+      summary: Check Restore Targets
+      description: |
+        Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+
+        **Required permission:** `storage:restore` and `sources:view`
+      operationId: checkRestoreTargets
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                databases:
+                  type: array
+                  maxItems: 1000
+                  description: Empty asks only for the rights.
+                  items:
+                    type: object
+                    required: [originalName]
+                    properties:
+                      originalName:
+                        type: string
+                        description: The database in the backup
+                      targetName:
+                        type: string
+                      targetPath:
+                        type: string
+                        description: In place of `targetName`, see `databaseMapping` of the restore
+      responses:
+        "200":
+          description: The rights and the targets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      rights:
+                        type: object
+                        properties:
+                          anyPath:
+                            type: boolean
+                            description: Any path, rather than the saved databases and a new name beside them
+                          onThisServer:
+                            type: boolean
+                          inContainer:
+                            type: boolean
+                          login:
+                            type: string
+                            nullable: true
+                            description: The SSH login new files belong to
+                      targets:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            originalName:
+                              type: string
+                            state:
+                              type: string
+                              enum: [saved, new, unsaved, unchecked]
+                            path:
+                              type: string
+                            database:
+                              type: string
+                              nullable: true
+                              description: The database of the connection at this path
+                            newFolders:
+                              type: array
+                              items:
+                                type: string
+                            size:
+                              type: integer
+                              nullable: true
+                            usedBy:
+                              type: array
+                              description: Other connections that back up this file
+                              items:
+                                type: string
+                            problem:
+                              type: string
+                              description: Why the restore would refuse it, in place of the fields above
+                            taken:
+                              type: boolean
+                              description: Another file has that name already
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /adapters/{id}/health-history:
     get:
       tags: [Adapters]
@@ -3067,6 +3173,8 @@ paths:
         - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
         - A version guard prevents restoring newer dump formats to older database servers.
         - `databaseMapping` allows renaming databases during multi-DB restores.
+        - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+        - A connection whose setting Restore target is switched off answers `400`.
         - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 
         **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -6535,7 +6643,9 @@ components:
             database - so not for a directory-only backup, nor at `scope: files`.
         targetDatabaseName:
           type: string
-          description: Override target DB name (single-DB backups)
+          description: >-
+            Override target DB name (single-DB backups). For SQLite a file name without a folder,
+            for Firebird a saved database or a whole path, which follows the rules of `targetPath`.
         databaseMapping:
           description: |
             Which databases to restore and under which names. Either an object of renames, `{ "old_name": "new_name" }`, which restores exactly the databases it names, or a list of entries where only entries with `selected: true` are restored. Omit it to restore every database in the backup.
@@ -6552,7 +6662,14 @@ components:
                     type: string
                   targetName:
                     type: string
-                    description: Defaults to originalName
+                    description: Defaults to originalName. For SQLite a file name without a folder.
+                  targetPath:
+                    type: string
+                    description: >-
+                      SQLite and Firebird only, in place of `targetName`: the absolute path of the
+                      file to restore into, without `.` or `..` folders. Missing folders are created
+                      for SQLite, Firebird needs the folder to exist.
+                    example: "/data/restore/shop.db"
                   selected:
                     type: boolean
           example:
@@ -6573,6 +6690,21 @@ components:
             now. Without `true` such a restore answers `400` before anything touches the server.
             Without a `databaseMapping` or `targetDatabaseName` the restore writes every database of
             the backup, so it asks as soon as a customer holds any database of the server.
+        overwriteUnsavedFiles:
+          type: boolean
+          default: false
+          description: >-
+            SQLite and Firebird only. Confirms that the restore replaces a file that is there and
+            that the connection does not save. A Firebird path that is no saved database always
+            needs it, since Firebird does not tell whether a file is there. Without `true` such a
+            restore answers `400` before anything starts.
+        addToConnection:
+          type: boolean
+          default: false
+          description: >-
+            SQLite and Firebird only. Adds the new files to the connection once the restore is done,
+            so its jobs can back them up. A SQLite file that was there before is not added. Needs
+            the same rights as a change of the connection.
 
     # ─── Other ───────────────────────────────────────────────────
     DatabaseInfo:

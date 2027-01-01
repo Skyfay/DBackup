@@ -9,6 +9,6 @@
     "sourceMap": false,
     "paths": {}
   },
-  "include": ["custom-server.ts", "server/client-address.ts"],
+  "include": ["custom-server.ts", "server/client-address.ts", "server/stop-on-signal.ts"],
   "exclude": ["node_modules"]
 }

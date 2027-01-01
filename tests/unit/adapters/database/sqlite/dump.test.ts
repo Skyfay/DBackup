@@ -14,7 +14,7 @@ import type { HostKind } from "@/lib/transport/types";
 const baseConfig = { mode: "local", path: "/data/app.sqlite" };
 
 function dumpHost(kind: HostKind, opts: { code?: number; stderr?: string } = {}): FakeHost {
-    return createFakeHost({ kind, onExec: () => opts });
+    return createFakeHost({ kind, files: { "/data/app.sqlite": 4096 }, onExec: () => opts });
 }
 
 describe.each<HostKind>(["direct", "ssh"])("SQLite dump over a %s host", (kind) => {

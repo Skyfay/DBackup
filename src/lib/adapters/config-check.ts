@@ -4,6 +4,7 @@ import { getAdapterDefinition } from "./definitions";
 import { slotKeysOf } from "./credential-keys";
 import { configFieldLabel } from "./field-label";
 import { hasControlCharacter, isPortOrDefault } from "./command-values";
+import { sqliteFilesProblem } from "./database/sqlite/databases";
 
 /**
  * The check of a connection config before it is stored, against the Zod schema of its adapter.
@@ -89,7 +90,11 @@ export function configSchemaProblems(adapterId: string, config: Config): string[
     const schema = savedConfigSchema(adapterId);
     if (!schema) return [`Unknown adapter ${adapterId}`];
     const result = schema.safeParse(config);
-    if (result.success) return [];
+    if (result.success) {
+        // What compares fields with each other, which a schema rebuilt from its shape loses.
+        const files = adapterId === "sqlite" ? sqliteFilesProblem(config) : null;
+        return files ? [`${configFieldLabel("databases")}: ${files}`] : [];
+    }
     const byField = new Map<string, string>();
     for (const issue of result.error.issues) {
         const key = issue.path.length > 0 ? String(issue.path[0]) : "config";

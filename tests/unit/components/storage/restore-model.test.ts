@@ -21,7 +21,7 @@ const sizes = new Map([["shop", 1.2 * GB], ["billing", 0.4 * GB]]);
 
 describe("the rows of the databases", () => {
     it("says for every database whether it overwrites one on the server or is new there", () => {
-        const rows = buildDbRows([choice("shop"), choice("billing"), choice("analytics", { selected: false })], SERVER, sizes, false);
+        const rows = buildDbRows([choice("shop"), choice("billing"), choice("analytics", { selected: false })], SERVER, sizes);
 
         expect(rows.map((row) => [row.source, row.target, row.outcome])).toEqual([
             ["shop", "shop", "overwrite"],
@@ -34,7 +34,7 @@ describe("the rows of the databases", () => {
     });
 
     it("counts a database the restore takes over as its target, not as one that stays", () => {
-        const rows = buildDbRows([choice("billing", { targetName: "billing_restored" })], SERVER, sizes, false);
+        const rows = buildDbRows([choice("billing", { targetName: "billing_restored" })], SERVER, sizes);
 
         expect(rows.find((row) => row.target === "billing_restored")?.outcome).toBe("overwrite");
         expect(rows.filter((row) => row.outcome === "stays").map((row) => row.target)).toEqual(["orders", "shop"]);
@@ -42,7 +42,7 @@ describe("the rows of the databases", () => {
 
     it("marks the databases a customer holds on a shared server, which the confirmation asks about", () => {
         const holders = new Map<string, string | null>([["shop", "Acme"], ["orders", null]]);
-        const rows = buildDbRows([choice("shop"), choice("orders"), choice("billing")], SERVER, sizes, false, holders);
+        const rows = buildDbRows([choice("shop"), choice("orders"), choice("billing")], SERVER, sizes, holders);
 
         expect(rows.map((row) => [row.target, row.customer])).toEqual([
             ["shop", "Acme"], ["orders", null], ["billing", undefined], ["billing_restored", undefined],
@@ -53,27 +53,21 @@ describe("the rows of the databases", () => {
         expect(customerNote(rows.slice(0, 3))).toBe("2 of them are held by customers");
         expect(customerNote([rows[2]])).toBeNull();
         // A copy beside it under a free name overwrites nothing of the customer.
-        const copy = buildDbRows([choice("shop", { targetName: "shop_restored" })], SERVER, sizes, false, holders);
+        const copy = buildDbRows([choice("shop", { targetName: "shop_restored" })], SERVER, sizes, holders);
         expect(customerOverwrites(copy)).toEqual([]);
     });
 
-    it("cannot tell what lies at a Firebird path, so it says so instead of new", () => {
-        const rows = buildDbRows([choice("main", { targetName: "/data/main.fdb" })], [], new Map(), true);
-
-        expect(rows[0].outcome).toBe("unverified");
-    });
-
     it("counts the rows of every quick filter", () => {
-        const rows = buildDbRows([choice("shop"), choice("billing"), choice("analytics", { selected: false })], SERVER, sizes, false);
+        const rows = buildDbRows([choice("shop"), choice("billing"), choice("analytics", { selected: false })], SERVER, sizes);
 
-        expect(filterCounts(rows)).toEqual({ all: 5, overwrite: 1, new: 1, stays: 2, out: 1 });
+        expect(filterCounts(rows)).toEqual({ all: 5, overwrite: 1, new: 1, unverified: 0, refused: 0, stays: 2, out: 1 });
     });
 });
 
 describe("the lines of the databases", () => {
     it("bundles the databases that do the same under their own names and gives a renamed one a line of its own", () => {
         const choices = [choice("shop"), choice("orders"), choice("billing", { targetName: "billing_copy" }), choice("new_one"), choice("old", { selected: false })];
-        const groups = lineGroups(buildDbRows(choices, SERVER, sizes, false));
+        const groups = lineGroups(buildDbRows(choices, SERVER, sizes));
 
         expect(groups.map((group) => [group.key, group.rows.map((row) => row.source)])).toEqual([
             ["same:overwrite", ["shop", "orders"]],
@@ -88,15 +82,16 @@ describe("the words of the page", () => {
     it("finds a free name for a copy beside a database", () => {
         expect(copyName("shop", new Set(["shop"]))).toBe("shop_restored");
         expect(copyName("shop", new Set(["shop_restored", "shop_restored_2"]))).toBe("shop_restored_3");
+        expect(copyName("store.db", new Set(["store_restored.db"]), true)).toBe("store_restored_2.db");
     });
 
     it("names a few databases and counts many", () => {
-        const few = buildDbRows([choice("shop"), choice("billing", { targetName: "billing_restored_2" })], SERVER, sizes, false);
+        const few = buildDbRows([choice("shop"), choice("billing", { targetName: "billing_restored_2" })], SERVER, sizes);
         expect(databaseSentence(few)).toBe("shop is overwritten, billing comes back as billing_restored_2");
 
-        const many = buildDbRows(["a", "b", "c"].map((name) => choice(name)), ["a", "b", "c"].map((name) => ({ name })), new Map(), false);
+        const many = buildDbRows(["a", "b", "c"].map((name) => choice(name)), ["a", "b", "c"].map((name) => ({ name })), new Map());
         expect(databaseSentence(many)).toBe("3 databases are overwritten");
-        expect(databaseSentence(buildDbRows([choice("a", { selected: false })], [], new Map(), false))).toBe("No database is picked");
+        expect(databaseSentence(buildDbRows([choice("a", { selected: false })], [], new Map()))).toBe("No database is picked");
     });
 
     it("says on the button what it restores", () => {

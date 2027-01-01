@@ -159,7 +159,7 @@ async function applyRetentionForDestination(ctx: RunnerContext, dest: Destinatio
     const uncertain = backupFiles.filter(f => f.chainMetadataUnsafe);
     if (uncertain.length > 0) {
         ctx.log(
-            `${destLabel} Retention warning: ${uncertain.length} archive(s) have incomplete chain sidecars; their chain folders are preserved.`,
+            `${destLabel} Retention warning: ${uncertain.length} archive(s) have incomplete chain sidecars, their chain folders are preserved.`,
             'warning'
         );
     }
@@ -174,7 +174,7 @@ async function applyRetentionForDestination(ctx: RunnerContext, dest: Destinatio
     }
     for (const [folder, entry] of chainFolders) {
         if (entry.incremental && !entry.full) {
-            ctx.log(`${destLabel} Retention warning: chain folder ${folder} has no verifiable FULL base; preserving it for recovery.`, 'warning');
+            ctx.log(`${destLabel} Retention warning: chain folder ${folder} has no verifiable FULL base, preserving it for recovery.`, 'warning');
         }
     }
     const own = new Set(backupFiles);

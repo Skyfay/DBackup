@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { checkedSocket } from "@/lib/network/checked-socket";
 import type { ReachPolicy } from "@/lib/network/reach-policy";
 
+import { stopOnAbort } from "./abortable-host";
 import { BaseHost } from "./base-host";
 import type {
     HostKind,
@@ -43,6 +44,7 @@ export class DirectHost extends BaseHost {
         if (argv.length === 0) {
             throw new Error("Cannot spawn an empty argv array.");
         }
+        options.signal?.throwIfAborted();
         const [command, ...args] = argv;
 
         // stdin is ignored unless the caller asked for it, so a command that reads
@@ -58,6 +60,10 @@ export class DirectHost extends BaseHost {
         if (options.stdinFile !== undefined && child.stdin) {
             createReadStream(options.stdinFile).pipe(child.stdin);
         }
+
+        const ended = stopOnAbort(options.signal, () => child.kill("SIGTERM"), () => child.kill("SIGKILL"));
+        child.once("close", ended);
+        child.once("error", ended);
 
         return wrapChildProcess(child, options.stdin === true);
     }

@@ -92,6 +92,17 @@ When using SSH mode, the required database client tools **must be installed on t
 
 DBackup pins the host key of the SSH server on the first successful connect or test and refuses a server that presents another one, before it sends the login or a database password. After a reinstall of the server, open the source, run **Test connection** and choose **Trust the new key**. How it works and what the switch does is described under [Host Key Check](/user-guide/destinations/sftp#host-key-check) of SFTP, it is the same for every SSH login.
 
+### The SSH Login
+
+Use an account of its own for DBackup on the server, not `root`. It needs to run the database tools and to reach the database, often with a database login of its own, and nothing else. Most engines need no `sudo` at all. See the page of each engine for what the tools need.
+
+The health check logs in over SSH too, by default every 5 minutes while the source answers and every minute while it does not, see [General](/user-guide/admin/settings#general). On a server with systemd every login starts the user manager of its account, which systemd stops again about ten seconds after the login ends. Whatever that account started in the meantime goes with it. With `root` as the login this can be a cron job of `root`, like a `certbot renew`, which is then killed halfway. Two things prevent it:
+
+- A login of its own for DBackup, whose user manager holds nothing else.
+- Or, if it has to be `root`, keeping the user manager running with `loginctl enable-linger root` on that server.
+
+The health checks start at a second of their own between second 5 and 30 by default, away from cron jobs at second 0. A longer interval for the connection, set under **Health checks** in its **Behavior** part, means fewer logins in the log of the server.
+
 ::: tip SSH Agent
 To use SSH agent forwarding in Docker, mount the agent socket:
 ```yaml

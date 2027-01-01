@@ -93,11 +93,13 @@ With compression and encryption enabled:
 
 ## Restore Limitations
 
-::: warning Restore is scoped to pre-configured aliases
-Because a Firebird alias has no meaning without a matching file path, restore only lets you pick among the **aliases already configured** on the target source (shown as a dropdown) - you cannot restore into an arbitrary new database name. To restore into a new location, add its alias and path to the target source first, then restore into it.
+Whoever may restore backups picks one of the databases saved in the target connection. With the permission **Change databases**, **Another path** takes any absolute path on the Firebird server. The folder has to exist, and the Firebird service needs the right to write there. See [Path of a File](/user-guide/features/restore#path-of-a-file).
+
+::: warning DBackup cannot look at a path
+Firebird does not say whether a file is there, so a path that is no saved database shows as **Not checked**, and a database already there is replaced.
 :::
 
-Restoring always replaces the target file's contents (`gbak -rep`) - there's no separate "create only" step, so make sure you're restoring into the intended alias.
+Restoring always replaces the target file's contents (`gbak -rep`) - there's no separate "create only" step, so make sure you're restoring into the intended database.
 
 A database of the backup whose name is no alias of the target source is restored only into a path you enter for it. DBackup never takes the name stored in the backup as the file to replace, since whoever can write to the destination chose that name.
 

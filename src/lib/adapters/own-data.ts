@@ -8,6 +8,7 @@ import { CONFIG_BACKUP_FOLDER } from "@/lib/core/config-backup-path";
 import { requestHeaders } from "@/lib/server/request-headers";
 import { realExisting } from "@/lib/server/real-path";
 import { getTempDir } from "@/lib/temp-dir";
+import { sqlitePaths } from "@/lib/adapters/database/sqlite/databases";
 import { hostLocalReason, mssqlUsesLocalFolder } from "@/lib/adapters/host-local";
 
 /**
@@ -40,15 +41,19 @@ const UNKNOWN_FOLDERS = "Could not check whether this path reaches DBackup's own
 /** The folder SQL Server shares with DBackup when its config names none, as the adapter reads it. */
 const MSSQL_DEFAULT_FOLDER = "/tmp";
 
-/** The local path a connection reads or writes on the server DBackup runs on, null for one that reaches none. */
-export function localPathOf(adapterId: string, config: Record<string, unknown>): string | null {
+/**
+ * The local paths a connection reads or writes on the server DBackup runs on, empty for one that
+ * reaches none. A SQLite connection names several files, and every one of them counts.
+ */
+export function localPathsOf(adapterId: string, config: Record<string, unknown>): string[] {
+    if (adapterId === "sqlite") return config.mode !== "ssh" ? sqlitePaths(config) : [];
     if (adapterId === "mssql") {
-        if (!mssqlUsesLocalFolder(config)) return null;
+        if (!mssqlUsesLocalFolder(config)) return [];
         const folder = config.localBackupPath;
-        return typeof folder === "string" && folder.trim() !== "" ? folder : MSSQL_DEFAULT_FOLDER;
+        return [typeof folder === "string" && folder.trim() !== "" ? folder : MSSQL_DEFAULT_FOLDER];
     }
-    const value = adapterId === "local-filesystem" ? config.basePath : adapterId === "sqlite" && config.mode !== "ssh" ? config.path : undefined;
-    return typeof value === "string" && value.trim() !== "" ? value : null;
+    const value = adapterId === "local-filesystem" ? config.basePath : undefined;
+    return typeof value === "string" && value.trim() !== "" ? [value] : [];
 }
 
 /**
@@ -100,7 +105,7 @@ async function configBackupFolder(): Promise<{ storageId: string; folder: string
         if (!setting?.value) return null;
         const row = await prisma.adapterConfig.findFirst({ where: { id: setting.value, tenantId: HOME_TENANT_ID }, select: { adapterId: true, config: true } });
         if (!row || row.adapterId !== "local-filesystem") return null;
-        const basePath = localPathOf(row.adapterId, decryptConfig(JSON.parse(row.config)) as Record<string, unknown>);
+        const [basePath] = localPathsOf(row.adapterId, decryptConfig(JSON.parse(row.config)) as Record<string, unknown>);
         return basePath ? { storageId: setting.value, folder: path.join(path.resolve(basePath), CONFIG_BACKUP_FOLDER) } : null;
     });
 }
@@ -147,9 +152,10 @@ export interface OwnDataOptions {
  * the folder of the configuration backup, so only its data folders count for it.
  */
 export async function ownDataRefusal(adapterId: string, config: Record<string, unknown>, options: OwnDataOptions = {}): Promise<string | null> {
-    const base = localPathOf(adapterId, config);
-    if (!base) return null;
-    const target = options.subPath ? path.join(path.resolve(base), options.subPath.replace(/^[/\\]+/, "")) : base;
+    const bases = localPathsOf(adapterId, config);
+    if (bases.length === 0) return null;
+    const subPath = options.subPath?.replace(/^[/\\]+/, "");
+    const targets = bases.map((base) => (subPath ? path.join(path.resolve(base), subPath) : base));
     let folders: OwnFolder[];
     try {
         folders = await ownFolders();
@@ -157,7 +163,7 @@ export async function ownDataRefusal(adapterId: string, config: Record<string, u
         // Without the folders nothing says the path is safe, so it waits for a check that works.
         return UNKNOWN_FOLDERS;
     }
-    const candidates = [path.resolve(target), await realPath(target)];
+    const candidates = (await Promise.all(targets.map(async (target) => [path.resolve(target), await realPath(target)]))).flat();
     for (const folder of folders) {
         if (folder.kind === "config-backup" && options.configId && options.configId === folder.storageId) continue;
         if (folder.kind === "temp" && OWN_NAMES_ONLY.has(adapterId)) continue;
@@ -190,7 +196,7 @@ async function sharedDestinationFolders(): Promise<string[][]> {
     }));
     const folders: string[][] = [];
     for (const { config: row } of shares) {
-        const base = localPathOf(row.adapterId, decryptConfig(JSON.parse(row.config)) as Record<string, unknown>);
+        const [base] = localPathsOf(row.adapterId, decryptConfig(JSON.parse(row.config)) as Record<string, unknown>);
         if (base) folders.push([path.resolve(base), await realPath(base)]);
     }
     return folders;
@@ -282,7 +288,7 @@ async function configBackupStorageId(): Promise<string | null> {
  * the members of its tenant, unless it is the destination of the configuration backup itself.
  */
 export async function scanRefusal(adapterId: string, config: Record<string, unknown>, configId: string): Promise<string | null> {
-    if (!localPathOf(adapterId, config)) return null;
+    if (localPathsOf(adapterId, config).length === 0) return null;
     const refusal = await ownDataRefusal(adapterId, config, { configId });
     if (!refusal) return null;
     try {
@@ -317,7 +323,7 @@ export async function mayReachOwnData(): Promise<boolean> {
  * @throws ValidationError saying which folder the path reaches.
  */
 export async function assertOffOwnData(adapterId: string, config: Record<string, unknown>, options: OwnDataOptions = {}): Promise<void> {
-    if (!localPathOf(adapterId, config)) return;
+    if (localPathsOf(adapterId, config).length === 0) return;
     const refusal = await ownDataRefusal(adapterId, config, options);
     if (refusal && !(await mayReachOwnData())) throw new ValidationError(refusal, { field: "config" });
 }

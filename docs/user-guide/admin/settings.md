@@ -31,6 +31,11 @@ Someone who may only read the settings sees every value and a line on top that s
 | **Fail a run that takes longer than** | Fails a backup that runs longer than this, also while it still reports progress, so one slow source cannot hold the runs of everyone else. A restore or an integrity check holds no run and is never cut short for its length. **No limit** turns it off. | 1 day |
 | **Look for new versions** | Asks GitHub for the newest release, marks a new version with a blue dot on the right of the header and reports it once a day. Off, DBackup never asks. | On |
 | **Show Quick Setup in the sidebar** | Keeps Quick Setup in the sidebar. It shows by itself while no database is set up. | Off |
+| **Check healthy connections every** | How often the health check looks at a connection that passed its last check. One that failed is checked every minute until it answers again. A connection can set its own interval under **Health checks** in the **Behavior** part of its form. | 5 minutes |
+| **From second** and **Until second** | The seconds of the minute the health checks start in. | 5 to 30 |
+| **Spread the health checks over the minute** | Each connection is checked at a second of its own inside that window, the same every time. Off, every check starts at the full minute. | On |
+
+Every health check of a connection over SSH logs in to that server. On a server with systemd each login starts the user manager of its account, which stops again about ten seconds after the login ends and takes along whatever it started meanwhile. Cron jobs start at second 0, so spreading the checks over the window keeps them apart from those logins. A longer interval means fewer logins in the log of the server. See [SSH Mode](/user-guide/sources/#ssh-mode) for the login to use.
 
 See [Timezones](/user-guide/features/timezones) for how the time zone of the scheduler and the one of your profile work together.
 
@@ -40,7 +45,7 @@ What DBackup does by itself, each on its own schedule in the time zone of Genera
 
 | Task | Schedule | On by default | Follows |
 | :--- | :--- | :--- | :--- |
-| **Health checks** | Every minute | Yes | |
+| **Health checks** | Every minute | Yes | **Check healthy connections every** under General |
 | **Stuck run watchdog** | Every 5 minutes | Yes | **Fail a run that stops reporting after** and **Fail a run that takes longer than** under General |
 | **Database versions** | Every hour | Yes | |
 | **Storage statistics** | Every hour | Yes | |

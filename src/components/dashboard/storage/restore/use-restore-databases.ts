@@ -6,10 +6,13 @@ import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import { getAdapterDefinition } from "@/lib/adapters/definitions";
 import { compareVersions } from "@/lib/utils";
 import { getCustomerDatabases } from "@/app/actions/tenant/database-assignments";
+import { isFileEngine } from "@/lib/core/restore-target-path";
+import { buildFileRows, copyPath, nameOfFile, ownPath } from "./file-target-model";
 import { buildDbRows, copyName, type CustomerHolders, type DbChoice, type ServerDatabase } from "./restore-model";
+import { useFileTargets } from "./use-file-targets";
 
-/** Adapters that run a server DBackup can list the databases of. The rest restore into a file, like SQLite. */
-const SERVER_ADAPTERS = ["mysql", "mariadb", "postgres", "mongodb", "mssql", "azure-sql", "cloudflare-d1", "redis", "valkey", "firebird"];
+/** Adapters whose connections list the databases they have, which a restore can write over. */
+const SERVER_ADAPTERS = ["mysql", "mariadb", "postgres", "mongodb", "mssql", "azure-sql", "cloudflare-d1", "redis", "valkey", "firebird", "sqlite"];
 
 /** Whether the picked server can take the backup, and what the page says about it. */
 export interface Compatibility {
@@ -60,17 +63,23 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     const type = sourceType.toLowerCase();
     const engine = getAdapterDefinition(type)?.name ?? sourceType;
     const isServer = SERVER_ADAPTERS.includes(type);
-    // A Firebird target is a path, and Firebird cannot list its databases.
-    const isFirebird = type === "firebird";
+    // The databases of SQLite and Firebird are files, so their target is a path.
+    const fileEngine = isFileEngine(type) ? type : null;
 
     const [connections, setConnections] = useState<AdapterOption[] | null>(null);
-    const [target, setTarget] = useState("");
+    const [target, pickTarget] = useState("");
     const [server, setServer] = useState<ServerState | null>(null);
     const [loadingServer, setLoadingServer] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [choices, setChoices] = useState<DbChoice[]>([]);
     // Older backups hold one dump without names. They take a single target name, or none for the original.
     const [classicName, setClassicName] = useState("");
+
+    /** Picks the server. The paths belong to the one before, so they start over. */
+    const setTarget = useCallback((id: string) => {
+        pickTarget(id);
+        setChoices((current) => current.map(({ path: _path, copy: _copy, ...choice }) => choice));
+    }, []);
 
     useEffect(() => {
         let ignore = false;
@@ -106,29 +115,21 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
                     setServer({ id: target, databases: [], problem: data?.message || UNREACHABLE });
                     return;
                 }
-                const databases = data.databases ?? [];
-                setServer({ id: target, databases, version: data.serverVersion, edition: data.serverEdition });
-                // A Firebird target is the path of the alias, filled in once the server names it.
-                if (isFirebird) {
-                    setChoices((current) => current.map((choice) => {
-                        if (choice.targetName !== choice.name) return choice;
-                        const match = databases.find((database) => database.name === choice.name);
-                        return match?.path ? { ...choice, targetName: match.path } : choice;
-                    }));
-                }
+                setServer({ id: target, databases: data.databases ?? [], version: data.serverVersion, edition: data.serverEdition });
             })
             .catch(() => !ignore && setServer({ id: target, databases: [], problem: UNREACHABLE }))
             .finally(() => !ignore && setLoadingServer(false));
         return () => {
             ignore = true;
         };
-    }, [target, isFirebird, attempt]);
+    }, [target, attempt]);
 
     // The server as it answered for the connection picked now, nothing while that is still open.
     const answered = server && server.id === target && !loadingServer ? server : null;
     const problem = answered?.problem ?? null;
+    const files = useFileTargets({ engine: fileEngine, target, databases: answered && !problem ? answered.databases : null, choices, setChoices, classicName });
     /** The picked server answered, so the databases can show what happens to each there. */
-    const ready = answered !== null && problem === null;
+    const ready = answered !== null && problem === null && files.settled;
     const retryServer = useCallback(() => setAttempt((count) => count + 1), []);
 
     const options = useMemo(() => (connections ?? []).filter((option) => canTake(option, type)), [connections, type]);
@@ -150,7 +151,14 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     // The databases customers hold now among the names the restore writes into, which the page marks
     // and the confirmation asks about. Read again a moment after the names stop changing.
     const [holders, setHolders] = useState<{ target: string; names: string; held: CustomerHolders } | null>(null);
-    const wanted = useMemo(() => [...new Set(choices.filter((choice) => choice.selected && choice.targetName.trim()).map((choice) => choice.targetName))].sort().join("\u0000"), [choices]);
+    const wanted = useMemo(() => {
+        const targets = files.choices.filter((choice) => choice.selected).map((choice) => {
+            if (!fileEngine) return choice.targetName;
+            const file = files.states.get(choice.id);
+            return file && file.kind !== "refused" && file.kind !== "checking" ? nameOfFile(file) : "";
+        });
+        return [...new Set(targets.filter((name) => name.trim()))].sort().join("\u0000");
+    }, [fileEngine, files.choices, files.states]);
     useEffect(() => {
         if (!target || !wanted || !isServer) return;
         let ignore = false;
@@ -169,21 +177,36 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
     }, [target, wanted, isServer]);
     const held = holders && holders.target === target ? holders.held : null;
 
-    const rows = useMemo(() => buildDbRows(choices, answered?.databases ?? [], sizes, isFirebird, held ?? undefined), [choices, answered, sizes, isFirebird, held]);
+    const rows = useMemo(() => {
+        const databases = answered?.databases ?? [];
+        return fileEngine ? buildFileRows(files.choices, databases, sizes, files.states, held ?? undefined) : buildDbRows(choices, databases, sizes, held ?? undefined);
+    }, [choices, answered, sizes, fileEngine, files.choices, files.states, held]);
 
     const setPicked = useCallback((ids: string[], selected: boolean) => {
         const picked = new Set(ids);
         setChoices((current) => current.map((choice) => (picked.has(choice.id) ? { ...choice, selected } : choice)));
     }, []);
 
-    const rename = useCallback((id: string, targetName: string) => {
-        setChoices((current) => current.map((choice) => (choice.id === id ? { ...choice, targetName } : choice)));
-    }, []);
+    /** Another name for a database on the server, or another path for a file. */
+    const rename = useCallback((id: string, value: string) => {
+        setChoices((current) => current.map((choice) => (choice.id !== id ? choice : fileEngine ? { ...choice, path: value, copy: false } : { ...choice, targetName: value })));
+    }, [fileEngine]);
 
     /** Restores these beside what the server has, each under a free name like shop_restored. */
     const asCopies = useCallback((ids: string[]) => {
         setChoices((current) => {
             const chosen = new Set(ids);
+            if (fileEngine) {
+                const databases = answered?.databases ?? [];
+                const taken = new Set([...databases.flatMap((database) => database.path ?? []), ...files.found.current, ...current.filter((choice) => !chosen.has(choice.id)).flatMap((choice) => choice.path ?? [])]);
+                return current.map((choice) => {
+                    const own = chosen.has(choice.id) ? ownPath(choice.name, databases, fileEngine) : "";
+                    if (!own) return choice;
+                    const path = copyPath(own, taken);
+                    taken.add(path);
+                    return { ...choice, path, copy: true, selected: true };
+                });
+            }
             const taken = new Set([...(answered?.databases ?? []).map((database) => database.name), ...current.filter((choice) => !chosen.has(choice.id)).map((choice) => choice.targetName)]);
             return current.map((choice) => {
                 if (!chosen.has(choice.id)) return choice;
@@ -192,17 +215,17 @@ export function useRestoreDatabases(file: FileInfo | null, analyzed: string[], s
                 return { ...choice, targetName: name, selected: true };
             });
         });
-    }, [answered]);
+    }, [answered, fileEngine, files.found]);
 
-    /** Back to the names they have in the backup. */
+    /** Back to the names they have in the backup, a file to its own path. */
     const ownNames = useCallback((ids: string[]) => {
         const chosen = new Set(ids);
-        setChoices((current) => current.map((choice) => (chosen.has(choice.id) ? { ...choice, targetName: choice.name } : choice)));
+        setChoices((current) => current.map((choice) => (chosen.has(choice.id) ? { ...choice, targetName: choice.name, path: undefined, copy: false } : choice)));
     }, []);
 
     return {
-        engine, isServer, isFirebird, options, connectionsLoaded: connections !== null, target, setTarget, server: answered, loadingServer,
-        problem, ready, retryServer, compatibility, choices, rows, setPicked, rename, asCopies, ownNames, classicName, setClassicName,
+        engine, isServer, fileEngine, rights: files.rights, single: files.single, options, connectionsLoaded: connections !== null, target, setTarget, server: answered, loadingServer,
+        problem, ready, retryServer, compatibility, choices: files.choices, rows, setPicked, rename, asCopies, ownNames, classicName, setClassicName,
     };
 }
 

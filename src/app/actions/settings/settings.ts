@@ -10,6 +10,7 @@ import { savePasswordPolicy } from "@/services/auth/password-policy-service";
 import { generalSettings, passwordSettings, signInSettings, SETTINGS_AREAS } from "@/services/system/settings-audit";
 import { MAX_PASSWORD_LENGTH, MAX_SPECIAL_CHARACTERS, MIN_PASSWORD_LENGTH, PASSWORD_LEVELS } from "@/lib/auth/password-policy";
 import { SESSION_DURATION_LIMITS } from "@/lib/auth/session-lifetime";
+import { MAX_HEALTH_INTERVAL_MINUTES, MIN_HEALTH_INTERVAL_MINUTES } from "@/lib/core/health-pacing";
 import { invalid, savePart, type SaveResult } from "@/services/system/settings-save";
 
 const generalSchema = z.object({
@@ -22,6 +23,13 @@ const generalSchema = z.object({
     maxRunMinutes: z.coerce.number().int().min(0).max(43200),
     checkForUpdates: z.boolean(),
     showQuickSetup: z.boolean(),
+    healthyCheckMinutes: z.coerce.number().int().min(MIN_HEALTH_INTERVAL_MINUTES).max(MAX_HEALTH_INTERVAL_MINUTES),
+    healthCheckSpread: z.boolean(),
+    healthCheckWindowStart: z.coerce.number().int().min(0).max(59),
+    healthCheckWindowEnd: z.coerce.number().int().min(0).max(59),
+}).refine((value) => value.healthCheckWindowStart <= value.healthCheckWindowEnd, {
+    message: "The window has to start before it ends.",
+    path: ["healthCheckWindowEnd"],
 });
 
 const signInSchema = z.object({

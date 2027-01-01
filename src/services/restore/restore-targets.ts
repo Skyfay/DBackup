@@ -24,6 +24,9 @@ export type RestoreCaller = Pick<AuthContext, "isPlatformAdmin" | "authMethod"> 
     tenantId?: string | null;
     allTenants?: boolean;
     permissions?: readonly string[];
+    /** Who it is, for the audit entry of what the run changes later, like a file it adds to the connection. */
+    userId?: string;
+    apiKeyId?: string;
 };
 
 /**

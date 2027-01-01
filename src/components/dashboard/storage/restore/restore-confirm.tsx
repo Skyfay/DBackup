@@ -7,24 +7,37 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog, DialogItemList, type DialogListItem } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
 import { formatBytes } from "@/lib/utils";
+import { replacesUnsaved, unsavedNote, type FileState } from "./file-target-model";
 import { customerNames, customerOverwrites, folderOutcome, plural, type DbRow, type FolderChoice } from "./restore-model";
+import type { RestoreConsent } from "./use-restore-start";
 
 const FOLDER_DETAIL = { replaces: "replaces files of the same name", emptied: "empties it first", empty: "an empty folder", unverified: "not checked", checking: "not checked yet" } as const;
+
+/** The whole path a file goes to, which a name cut off in one line would hide, and what it replaces. */
+function FileLine({ file }: { file: FileState }) {
+    return (
+        <>
+            <span className="block font-mono text-xs break-all">{file.path}</span>
+            {file.kind === "unsaved" && <span className="mt-0.5 block text-xs text-warning">{unsavedNote(file.path, file.usedBy)}</span>}
+            {file.kind === "unchecked" && <span className="mt-0.5 block text-xs text-warning">A database already at this path is replaced.</span>}
+        </>
+    );
+}
 
 interface RestoreConfirmProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     rows: DbRow[];
     /** The name an older backup of one dump goes into, empty for its original database. */
-    singleDump: { name: string } | null;
+    singleDump: { name: string; outcome?: "overwrites" | "new" | "not checked"; replacesUnsaved?: boolean } | null;
     folders: FolderChoice[];
     targets: AdapterOption[];
     serverName: string | null;
     shapeOf: (configId: string) => { flat: boolean };
     label: string;
     pending: boolean;
-    /** Starts the restore, with whether it overwrites databases customers hold, which the request has to confirm. */
-    onConfirm: (overwriteCustomerDatabases: boolean) => void;
+    /** Starts the restore, with what the list named and the request has to confirm. */
+    onConfirm: (consent: RestoreConsent) => void;
 }
 
 /**
@@ -51,13 +64,15 @@ export function RestoreConfirm({ open, onOpenChange, rows, singleDump, folders, 
 
     const items: DialogListItem[] = [
         ...databases.map<DialogListItem>((row) => ({
-            name: row.source === row.target ? `${row.source}` : `${row.source} as ${row.target}`,
-            detail: row.outcome === "overwrite" ? `overwrites${row.thereSize !== null ? ` ${formatBytes(row.thereSize)}` : ""}` : row.outcome === "unverified" ? "not checked" : "new",
+            name: row.file || row.source === row.target ? `${row.source}` : `${row.source} as ${row.target}`,
+            detail: row.file?.kind === "unsaved" ? `replaces a file${row.thereSize !== null ? ` of ${formatBytes(row.thereSize)}` : ""}` : row.outcome === "overwrite" ? `overwrites${row.thereSize !== null ? ` ${formatBytes(row.thereSize)}` : ""}` : row.outcome === "unverified" ? "not checked" : "new",
             detailTone: row.outcome === "overwrite" ? "warning" : "muted",
-            ...(row.customer !== undefined ? { description: row.customer ? `${row.customer} holds it` : "A customer holds it" } : {}),
+            ...(row.customer !== undefined
+                ? { description: row.customer ? `${row.customer} holds it` : "A customer holds it" }
+                : row.file ? { description: <FileLine file={row.file} /> } : {}),
             icon: Database,
         })),
-        ...(singleDump ? [{ name: singleDump.name ? `The dump as ${singleDump.name}` : "The dump into its original database", detail: singleDump.name ? "" : "overwritten", detailTone: "warning" as const, icon: Database }] : []),
+        ...(singleDump ? [{ name: singleDump.name ? `The dump as ${singleDump.name}` : "The dump into its original database", detail: singleDump.name ? singleDump.outcome ?? "" : "overwritten", detailTone: "warning" as const, icon: Database }] : []),
         ...picked.map<DialogListItem>((folder) => {
             const outcome = folderOutcome(folder, shapeOf(folder.targetConfigId).flat);
             const target = targets.find((entry) => entry.id === folder.targetConfigId)?.name ?? "a directory source";
@@ -70,9 +85,12 @@ export function RestoreConfirm({ open, onOpenChange, rows, singleDump, folders, 
         }),
     ];
 
+    // A path of Firebird nobody could look at may hold a database, which the restore replaces.
+    const unchecked = databases.filter((row) => row.file?.kind === "unchecked").length + (singleDump?.outcome === "not checked" ? 1 : 0);
     const parts = [
         overwrites > 0 ? `Overwrites ${plural(overwrites, "database")}` : null,
         singleDump && !singleDump.name ? "Overwrites the original database" : null,
+        unchecked > 0 ? `${overwrites > 0 ? "replaces" : "Replaces"} what is at ${plural(unchecked, "unchecked path")}` : null,
         replaces > 0 ? `replaces files in ${plural(replaces, "folder")}` : null,
     ].filter(Boolean);
     const note = parts.length > 0 ? `${parts.join(", ")}, cannot be undone` : "Nothing there is overwritten";
@@ -89,7 +107,7 @@ export function RestoreConfirm({ open, onOpenChange, rows, singleDump, folders, 
             confirmLabel={label}
             isPending={pending}
             disabled={held.length > 0 && !overwriteCustomers}
-            onConfirm={() => onConfirm(held.length > 0 && overwriteCustomers)}
+            onConfirm={() => onConfirm({ overwriteCustomerDatabases: held.length > 0 && overwriteCustomers, overwriteUnsavedFiles: replacesUnsaved(rows) || (singleDump?.replacesUnsaved ?? false) })}
         >
             <DialogItemList items={items} />
             {held.length > 0 && (

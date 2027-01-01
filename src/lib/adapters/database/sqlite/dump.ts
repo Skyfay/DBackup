@@ -2,8 +2,9 @@ import { AdapterError } from "@/lib/logging/errors";
 import { DatabaseAdapter } from "@/lib/core/interfaces";
 import { LogLevel, LogType } from "@/lib/core/logs";
 import fs from "fs/promises";
-import { getDatabases } from "./connection";
 import { ownDataRefusal } from "@/lib/adapters/own-data";
+import { binaryOf, getDatabases } from "./connection";
+import { dotArgument, sqliteDatabases, sqlitePathOf } from "./databases";
 
 /**
  * SQLite backup via the sqlite3 `.backup` dot command, which takes a consistent
@@ -34,13 +35,18 @@ export const dump: DatabaseAdapter["dump"] = async (config, destinationPath, hos
         const ownData = await ownDataRefusal("sqlite", config as Record<string, unknown>);
         if (ownData) throw new Error(ownData);
 
-        const dbPath = config.path as string;
-        const binary = await host.which((config.sqliteBinaryPath as string) || "sqlite3");
+        const databases = sqliteDatabases(config);
+        if (databases.length !== 1) throw new Error("A SQLite dump holds one database file, name the one to back up.");
+        const dbPath = databases[0].path;
+        const binary = await host.which(binaryOf(config));
+
+        // sqlite3 creates a file that is not there, and the backup would be an empty database.
+        if (!(await host.stat(dbPath))) throw new Error(`Database file at '${dbPath}' not found.`);
 
         log(`Starting SQLite dump of ${dbPath}...`);
 
         await host.captureOutput(destinationPath, {}, async (hostPath) => {
-            const argv = [binary, dbPath, `.backup ${hostPath}`];
+            const argv = [binary, dbPath, `.backup ${dotArgument(hostPath)}`];
             log(`Dumping database: ${dbPath}`, "info", "command", argv.join(" "));
 
             const result = await host.exec(argv);
@@ -80,16 +86,21 @@ export const dump: DatabaseAdapter["dump"] = async (config, destinationPath, hos
 };
 
 /**
- * The single entry a SQLite source backs up. The file is the database, so its name is the
- * only entry there is, whatever the job's selection says.
+ * The files a job backs up: the ones it picked, or every file of the connection when it picked
+ * none. A connection with a single path has one database, so the selection says nothing there. A
+ * picked database the connection no longer has fails the run, rather than leaving it out unnoticed.
  */
-export const listDumpEntries: NonNullable<DatabaseAdapter["listDumpEntries"]> = async (config, _selected, host) => {
-    return getDatabases(config, host);
+export const listDumpEntries: NonNullable<DatabaseAdapter["listDumpEntries"]> = async (config, selected, host) => {
+    const names = await getDatabases(config, host);
+    if (selected.length === 0 || !Array.isArray(config.databases)) return names;
+    for (const name of selected) sqlitePathOf(config, name);
+    return [...new Set(selected)];
 };
 
-/** Snapshot of the configured file, thrown on failure as the seekable archive writer expects. */
-export const dumpOne: NonNullable<DatabaseAdapter["dumpOne"]> = async (config, _dbName, destinationPath, host, onLog) => {
-    const result = await dump(config, destinationPath, host, onLog);
+/** Snapshot of one file of the connection, thrown on failure as the seekable archive writer expects. */
+export const dumpOne: NonNullable<DatabaseAdapter["dumpOne"]> = async (config, dbName, destinationPath, host, onLog) => {
+    const one = { ...config, path: sqlitePathOf(config, dbName), databases: undefined };
+    const result = await dump(one, destinationPath, host, onLog);
     if (!result.success) {
         throw new AdapterError("sqlite", "dump", result.error ?? "SQLite dump failed");
     }

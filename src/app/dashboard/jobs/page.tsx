@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { getViewer, getUserPermissions } from "@/lib/auth/access-control";
+import { hasPermissionWithContext } from "@/lib/auth/access-control";
 import { redirectWithoutTenant } from "@/app/dashboard/no-tenant-redirect";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-import { getAdapterOptions } from "@/lib/adapters/dto";
+import { redirectWithoutRight } from "@/app/dashboard/right-redirect";
+import { getReadPermissionForAdapterType, PERMISSIONS } from "@/lib/auth/permissions";
+import { toConnectionChoices } from "@/services/adapters/connection-choices";
 import { connectionOptions } from "@/services/sharing/connection-options";
 import { getEncryptionProfiles } from "@/app/actions/backup/encryption";
 import { getTablePreferences, getViewMode } from "@/services/user/preference-service";
@@ -15,17 +16,23 @@ export const metadata: Metadata = { title: "Jobs" };
 
 export default async function JobsPage() {
     await redirectWithoutTenant();
-    const [permissions, user] = await Promise.all([getUserPermissions(), getViewer()]);
+    const viewer = await redirectWithoutRight(PERMISSIONS.JOBS.READ);
+    const permissions = viewer.permissions;
+    const canManage = permissions.includes(PERMISSIONS.JOBS.WRITE);
+
+    // Only the job form picks connections, so they are read only for someone who can open it.
+    // The destinations and channels other tenants share with this one are among them.
+    const choices = async (type: "database" | "storage" | "notification") =>
+        canManage ? toConnectionChoices(await connectionOptions(type), hasPermissionWithContext(viewer, getReadPermissionForAdapterType(type))) : [];
 
     // The key list goes through its Server Action, which checks who may read the Vault.
     const [sources, destinations, notificationChannels, keys, layouts, savedView] = await Promise.all([
-        getAdapterOptions("database"),
-        // The destinations and channels other tenants share with this one too.
-        connectionOptions("storage"),
-        connectionOptions("notification"),
+        choices("database"),
+        choices("storage"),
+        choices("notification"),
         getEncryptionProfiles(),
-        user ? getTablePreferences(user.id, [JOBS_TABLE_ID]) : Promise.resolve({} as Awaited<ReturnType<typeof getTablePreferences>>),
-        user ? getViewMode(user.id, JOBS_PAGE_ID) : Promise.resolve(null),
+        getTablePreferences(viewer.id, [JOBS_TABLE_ID]),
+        getViewMode(viewer.id, JOBS_PAGE_ID),
     ]);
 
     return (
@@ -34,7 +41,7 @@ export default async function JobsPage() {
             <h1 className="sr-only">Jobs</h1>
             <TenantKeyed>
                 <JobsClient
-                    canManage={permissions.includes(PERMISSIONS.JOBS.WRITE)}
+                    canManage={canManage}
                     canExecute={permissions.includes(PERMISSIONS.JOBS.EXECUTE)}
                     canViewHistory={permissions.includes(PERMISSIONS.HISTORY.READ)}
                     canViewStorage={permissions.includes(PERMISSIONS.STORAGE.READ)}

@@ -3,9 +3,9 @@
  * of the server would overwrite. The restore page marks them and asks before such a restore starts,
  * and `RestoreService` refuses one without `RestoreInput.overwriteCustomerDatabases`. The restore
  * checks again right before it writes, with the names it writes into, and refuses a database of a
- * customer the request did not confirm. On a Firebird server that gives databases away, a target
- * that is no saved alias asks the same confirmation, see `unsavedFirebirdTargets`. The customers
- * read nothing of it, the audit entry of the provider names them.
+ * customer the request did not confirm. On a Firebird or SQLite connection that gives databases
+ * away, a target that is no saved database asks the same confirmation, see `unsavedFileTargets`. The
+ * customers read nothing of it, the audit entry of the provider names them.
  */
 
 import prisma from "@/lib/prisma";
@@ -17,6 +17,7 @@ import { factsOf } from "@/services/tenant/owner-facts";
 import { listedDatabases } from "@/services/tenant/shared-servers";
 import { readBackupMetadata } from "./file-restore";
 import { aliasesOfTarget } from "@/lib/adapters/database/firebird/connection";
+import { sqliteDatabases, sqliteDatabasesOfTarget } from "@/lib/adapters/database/sqlite/databases";
 import type { RestoreInput } from "./types";
 
 /** A database of the server a customer holds now. */
@@ -36,7 +37,7 @@ export async function customerDatabases(sourceId: string, names: readonly string
     if (!server) return [];
     const facts = await factsOf(sourceId);
     if (facts.assignments.length === 0 && facts.rules.length === 0) return [];
-    const candidates = names ? withAliases(server, names) : [
+    const candidates = names ? withReached(server, names) : [
         ...(await listedDatabases(sourceId)).map((entry) => entry.name),
         ...facts.assignments.filter((assignment) => assignment.validUntil === null && assignment.tenantId).map((assignment) => assignment.databaseName),
     ];
@@ -55,15 +56,42 @@ export async function customerDatabases(sourceId: string, names: readonly string
 }
 
 /**
- * The names with the Firebird aliases they reach. A Firebird restore writes into a path, which the
- * restore page fills in from the alias a customer holds, so a path counts as every alias whose file
- * it is, see `aliasesOfTarget`. The aliases and their paths hold no secret, so the stored config is
- * read as it is.
+ * The names with the saved databases they reach. A restore into Firebird or SQLite writes into a
+ * file. A Firebird target is a path, which the restore page fills in from the alias a customer holds,
+ * so it counts as every alias whose file it is, see `aliasesOfTarget`. A SQLite target that is no
+ * database of the connection becomes a file of that name, so it counts as every database whose file
+ * is called like it, see `sqliteDatabasesOfTarget`.
  */
-function withAliases(server: { adapterId: string; config: string }, names: readonly string[]): string[] {
-    if (server.adapterId !== "firebird") return [...names];
-    const databases = savedAliases(server.config);
-    return names.flatMap((name) => [name, ...aliasesOfTarget(databases, name)]);
+function withReached(server: { adapterId: string; config: string }, names: readonly string[]): string[] {
+    const reached = reachedBy(server);
+    return reached ? names.flatMap((name) => [name, ...reached(name)]) : [...names];
+}
+
+/**
+ * Tells the saved databases a restore target of the connection reaches, null for an engine whose
+ * server finds a database by its name alone. The names and paths hold no secret, so the stored
+ * config is read as it is.
+ */
+function reachedBy(server: { adapterId: string; config: string }): ((target: string) => string[]) | null {
+    if (server.adapterId === "firebird") {
+        const aliases = savedAliases(server.config);
+        return (target) => aliasesOfTarget(aliases, target);
+    }
+    if (server.adapterId === "sqlite") {
+        const files = savedFiles(server.config);
+        return (target) => sqliteDatabasesOfTarget(files, target);
+    }
+    return null;
+}
+
+/** The databases a SQLite connection saves, with their files. */
+function savedFiles(config: string) {
+    try {
+        return sqliteDatabases((JSON.parse(config) ?? {}) as Record<string, unknown>);
+    } catch {
+        // A config that does not parse names no file, the names stay as they are.
+        return [];
+    }
 }
 
 /** The aliases a Firebird connection saves, with their paths. */
@@ -81,26 +109,26 @@ function savedAliases(config: string): { name: string; path: string }[] {
 }
 
 /**
- * Of the targets of a restore into a Firebird server that gives databases to customers, those that
- * are no saved alias, neither by its name nor by its path. Such a target is a path the server
- * resolves itself, and the same file has more names than `aliasesOfTarget` can compare, like a
- * link, a mount or another spelling Firebird accepts, so a customer's database can hide behind it.
+ * Of the targets of a restore into a Firebird or SQLite connection that gives databases to
+ * customers, those that are no saved database, neither by name nor by file. Such a target is a
+ * file the connection does not know, and the same file has more names than a comparison finds, like
+ * a link, a mount or another spelling Firebird accepts, so a customer's database can hide behind it.
  * The restore asks the confirmation for them like for a database a customer holds. Empty for any
  * other server.
  */
-export async function unsavedFirebirdTargets(sourceId: string, targets: readonly string[]): Promise<string[]> {
+export async function unsavedFileTargets(sourceId: string, targets: readonly string[]): Promise<string[]> {
     if (targets.length === 0) return [];
     const server = await prisma.adapterConfig.findFirst({ where: { id: sourceId, type: "database" }, select: { adapterId: true, config: true } });
-    if (server?.adapterId !== "firebird" || !(await givesToCustomers(sourceId))) return [];
-    const databases = savedAliases(server.config);
-    return [...new Set(targets)].filter((target) => aliasesOfTarget(databases, target).length === 0);
+    const reached = server ? reachedBy(server) : null;
+    if (!reached || !(await givesToCustomers(sourceId))) return [];
+    return [...new Set(targets)].filter((target) => reached(target).length === 0);
 }
 
-/** Refuses a restore into Firebird paths that are no saved alias, see `unsavedFirebirdTargets`. */
+/** Refuses a restore into files that are no saved database, see `unsavedFileTargets`. */
 function unsavedTargetRefusal(targets: readonly string[], ending: string): ValidationError {
     const shown = targets.length > 5 ? `${targets.slice(0, 5).join(", ")} and ${targets.length - 5} more` : targets.join(", ");
     return new ValidationError(
-        `The restore writes into ${shown}, which is no saved database of this Firebird server. The server gives databases to customers, and a path that is no saved alias may still reach one of theirs. ${ending}`,
+        `The restore writes into ${shown}, which is no saved database of this connection. The connection gives databases to customers, and a file it does not know may still be one of theirs. ${ending}`,
         { field: "overwriteCustomerDatabases" }
     );
 }
@@ -117,7 +145,7 @@ async function givesToCustomers(sourceId: string): Promise<boolean> {
  * The names of the databases a backup holds, as its metadata lists them, null when it lists none or
  * cannot be read. An archive and a backup of an earlier version both list them there.
  */
-async function backupDatabaseNames(input: RestoreInput): Promise<string[] | null> {
+export async function backupDatabaseNames(input: RestoreInput): Promise<string[] | null> {
     try {
         const { adapter, config } = await resolveStorageAdapter(input.storageConfigId);
         const meta = await readBackupMetadata(adapter, config, input.file);
@@ -157,12 +185,15 @@ function overwriteRefusal(held: readonly CustomerDatabase[], ending: string): Va
  * The customers' databases an ordinary restore overwrites, refused unless the request confirms it.
  * A customer's own restore of its database never asks, and a restore of files writes no database.
  * A backup whose databases are unknown counts every database of the server and `targetDatabaseName`.
+ *
+ * @param checked What a restore into files writes into, when its targets were checked already, see
+ *   `planFileTargets`. They follow every link, which the names of the request do not.
  */
-export async function assertCustomerDatabasesConfirmed(input: RestoreInput): Promise<CustomerDatabase[]> {
+export async function assertCustomerDatabasesConfirmed(input: RestoreInput, checked?: string[]): Promise<CustomerDatabase[]> {
     if (input.shared || !input.targetSourceId || input.scope === "files") return [];
     // A server nobody was given anything on asks nothing, without reading the backup.
     if (!(await givesToCustomers(input.targetSourceId))) return [];
-    const names = await restoredNames(input);
+    const names = checked ?? await restoredNames(input);
     const held = names
         ? await customerDatabases(input.targetSourceId, names)
         : uniqueByName([
@@ -173,7 +204,7 @@ export async function assertCustomerDatabasesConfirmed(input: RestoreInput): Pro
         throw overwriteRefusal(held, "Confirm overwriting them to restore.");
     }
     if (input.overwriteCustomerDatabases !== true) {
-        const unsaved = await unsavedFirebirdTargets(input.targetSourceId, names ?? (input.targetDatabaseName ? [input.targetDatabaseName] : []));
+        const unsaved = await unsavedFileTargets(input.targetSourceId, names ?? (input.targetDatabaseName ? [input.targetDatabaseName] : []));
         if (unsaved.length > 0) throw unsavedTargetRefusal(unsaved, "Confirm overwriting to restore.");
     }
     return held;
@@ -186,7 +217,9 @@ function uniqueByName(held: readonly CustomerDatabase[]): CustomerDatabase[] {
 /**
  * Refuses a customer's restore of a shared database the customer no longer holds: given to another
  * tenant, taken back, moved or its server deleted, or the customer tenant deleted since the restore
- * started. Read in the system scope, since the facts of the server belong to its tenant.
+ * started. On a SQLite connection the database has to be one of its files too, since any other name
+ * would become a new file there. Read in the system scope, since the facts of the server belong to
+ * its tenant.
  */
 async function assertStillHeld(input: RestoreInput, targetNames: readonly string[], now: Date): Promise<void> {
     const customer = input.shared?.tenantId;
@@ -196,12 +229,16 @@ async function assertStillHeld(input: RestoreInput, targetNames: readonly string
     await runAsSystem(async () => {
         const [tenant, server] = await Promise.all([
             prisma.tenant.findUnique({ where: { id: customer }, select: { id: true } }),
-            prisma.adapterConfig.findFirst({ where: { id: sourceId, type: "database" }, select: { id: true } }),
+            prisma.adapterConfig.findFirst({ where: { id: sourceId, type: "database" }, select: { adapterId: true, config: true } }),
         ]);
         if (!tenant || !server) throw refused(targetNames[0] ?? input.shared?.databaseName ?? "The database");
         const facts = await factsOf(sourceId);
         const lost = targetNames.find((name) => ownerAt(facts.assignments, facts.rules, name, now) !== customer);
         if (lost !== undefined) throw refused(lost);
+        if (server.adapterId !== "sqlite") return;
+        const files = new Set(savedFiles(server.config).map((entry) => entry.name));
+        const gone = targetNames.find((name) => !files.has(name));
+        if (gone !== undefined) throw new ValidationError(`${gone} is no longer on the server, so nothing was restored.`);
     });
 }
 
@@ -221,7 +258,7 @@ export async function assertTargetsConfirmed(input: RestoreInput, targetNames: r
     const unconfirmed = (await customerDatabases(input.targetSourceId, targetNames)).filter((entry) => !confirmed.has(entry.database));
     if (unconfirmed.length > 0) throw overwriteRefusal(unconfirmed, "The request did not confirm overwriting them, so nothing was restored.");
     if (input.overwriteCustomerDatabases !== true) {
-        const unsaved = await unsavedFirebirdTargets(input.targetSourceId, targetNames);
+        const unsaved = await unsavedFileTargets(input.targetSourceId, targetNames);
         if (unsaved.length > 0) throw unsavedTargetRefusal(unsaved, "The request did not confirm it, so nothing was restored.");
     }
 }

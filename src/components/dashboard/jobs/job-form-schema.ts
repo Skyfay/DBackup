@@ -3,7 +3,6 @@ import { DEFAULT_RETENTION_SENTINEL } from "@/components/templates/retention-pol
 import { isValidCron } from "@/lib/core/cron";
 import { JOB_FOLDER_NAME, isUnsafeJobFolderName } from "@/lib/core/job-folder";
 import type { JobListItem } from "@/services/jobs/job-list-service";
-import type { ProvidedTerms } from "@/lib/adapters/dto";
 
 /** A connection a job can use, as the page hands it to the form. */
 export interface AdapterOption {
@@ -17,11 +16,13 @@ export interface AdapterOption {
     storageRole?: string;
     /** Whether the folder picker can browse this connection's root. */
     supportsBrowse?: boolean;
-    /** The config without its secrets, for where the connection points. */
+    /** The config without its secrets, for where the connection points, from a list a route answered. */
     config?: string;
+    /** Where the connection points, from a page, which hands over no config, see `toConnectionChoices`. */
+    address?: string | null;
     lastStatus?: string;
     /** Set when another tenant shares the connection with this one, see src/services/sharing/. */
-    provided?: ProvidedTerms;
+    provided?: { providerName: string; encryptedOnly: boolean };
     /** The tenant that shares it, where a list names no more than that, like the templates page. */
     provider?: string;
 }

@@ -71,6 +71,7 @@ interface SmbClient {
     deleteFile(remotePath: string): Promise<unknown>;
     mkdir(remotePath: string, cwd: string): Promise<unknown>;
     list(remotePath: string): Promise<SmbListItem[]>;
+    listDirectory(remotePath: string): Promise<SmbListItem[]>;
 }
 
 /** Refuses a path smbclient would read as part of its command, see `smbCommandRefusal`. */
@@ -169,6 +170,11 @@ function createClient(config: SMBConfig, signal?: AbortSignal): SmbClient {
             assertCommandSafe(remotePath);
             return client.list(remotePath);
         },
+        async listDirectory(remotePath) {
+            assertCommandSafe(remotePath);
+            const raw = await client.dir(remotePath);
+            return parseRawSmbDirectory(typeof raw === "string" ? raw : raw.toString("utf8"));
+        },
     };
 }
 
@@ -183,6 +189,30 @@ function resolvePath(config: SMBConfig, relativePath: string): string {
         return config.pathPrefix.replace(/\\/g, "/") + "/" + relativePath.replace(/\\/g, "/");
     }
     return relativePath.replace(/\\/g, "/");
+}
+
+/** Parse the right-hand metadata without confusing filename words with attributes. */
+function parseRawSmbDirectory(raw: string): SmbListItem[] {
+    const entries: SmbListItem[] = [];
+    // Require smbclient row indentation, so an unindented continuation is not an entry.
+    const row = /^ {2}(.+?)\s+([A-Za-z]+)\s+(\d+)\s+(\w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4})\s*$/;
+    for (const line of raw.split(/\r?\n/)) {
+        const match = line.match(row);
+        if (!match) continue;
+        entries.push({
+            name: match[1],
+            type: match[2],
+            size: Number.parseInt(match[3], 10),
+            modifyTime: new Date(`${match[4]}Z`),
+        });
+    }
+    return entries;
+}
+
+
+/** Read each directory once for both recursive inventory and directory browsing. */
+function listDirectory(client: SmbClient, directory: string): Promise<SmbListItem[]> {
+    return client.listDirectory(directory ? directory + "/*" : "*");
 }
 
 /**
@@ -207,21 +237,35 @@ function readableEntry(config: SMBConfig, folder: string, name: string): boolean
 }
 
 /**
+ * smbclient can report an NT_STATUS error while exiting successfully.
+ * Only the existing-directory collision is safe to ignore.
+ */
+async function mkdirChecked(client: SmbClient, dir: string): Promise<void> {
+    let output: unknown;
+    try {
+        output = await client.mkdir(dir, "/");
+    } catch (error: unknown) {
+        const statuses = (error instanceof Error ? error.message : String(error)).match(/NT_STATUS_[A-Z0-9_]+/g) ?? [];
+        if (statuses.length > 0 && statuses.every(status => status === "NT_STATUS_OBJECT_NAME_COLLISION")) return;
+        throw error;
+    }
+    const statuses = String(output ?? "").match(/NT_STATUS_[A-Z0-9_]+/g) ?? [];
+    const failure = statuses.find(status => status !== "NT_STATUS_OBJECT_NAME_COLLISION");
+    if (failure) throw new Error(`Cannot create SMB folder '${dir}': ${failure}`);
+}
+
+/**
  * Creates every folder of a remote path below the folder setting, one after the other, since
  * smbclient creates no missing parents: a first backup to `tenants/<id>/<job>/` needs three. A
- * folder that exists already answers with an error, which is ignored, and a folder that cannot be
- * made shows in the error of the upload. `made` keeps the folders made in this session.
+ * folder that exists already answers with a collision, which is ignored. Other creation
+ * errors abort the upload before put. `made` keeps confirmed folders made in this session.
  */
 async function ensureDir(client: SmbClient, config: SMBConfig, remotePath: string, made: Set<string>): Promise<void> {
     const parts = path.posix.dirname(remotePath.replace(/\\/g, "/")).split("/").filter((part) => part !== "" && part !== ".");
     for (let depth = 1; depth <= parts.length; depth++) {
         const dir = resolvePath(config, parts.slice(0, depth).join("/"));
         if (made.has(dir)) continue;
-        try {
-            await client.mkdir(dir, "/");
-        } catch {
-            // The folder may exist already.
-        }
+        await mkdirChecked(client, dir);
         made.add(dir);
     }
 }
@@ -378,7 +422,7 @@ export const SMBAdapter: StorageAdapter = {
 
             // smbclient's "dir" needs a glob: "folder/*" lists the folder's contents,
             // while "folder" alone would only match the entry itself.
-            const items = await client.list(base ? base + "/*" : "*");
+            const items = await listDirectory(client, base);
 
             return items
                 // The attribute string carries "D" for a directory, alongside flags like
@@ -399,8 +443,6 @@ export const SMBAdapter: StorageAdapter = {
 
     async list(config: SMBConfig, dir: string = ""): Promise<FileInfo[]> {
         try {
-            const client = createClient(config);
-
             const normalize = (p: string) => p.replace(/\\/g, "/");
 
             const prefix = config.pathPrefix ? normalize(config.pathPrefix) : "";
@@ -417,11 +459,8 @@ export const SMBAdapter: StorageAdapter = {
             const walk = async (currentDir: string) => {
                 let items: SmbListItem[];
                 try {
-                    // smbclient's "dir" command requires a glob pattern to list directory contents.
-                    // "dir folder" matches the entry itself, "dir folder/*" lists its contents.
-                    // For root listing (empty currentDir), "*" lists everything in the share root.
-                    const listPath = currentDir ? currentDir + "/*" : "*";
-                    items = await client.list(listPath);
+                    const client = createClient(config);
+                    items = await listDirectory(client, currentDir);
                 } catch (error: unknown) {
                     if (currentDir === startDir) {
                         // A subfolder nothing was written to yet is not there. It lists as empty,
@@ -517,9 +556,7 @@ export const SMBAdapter: StorageAdapter = {
         const destination = resolvePath(config, testFileName);
 
         try {
-            // Ensure test subfolder exists (two-step: samba-client does not handle nested mkdir)
-            await client.mkdir(resolvePath(config, '.dbackup'), '/').catch(() => {});
-            await client.mkdir(resolvePath(config, '.dbackup/test'), '/').catch(() => {});
+            await ensureDir(client, config, testFileName, new Set<string>());
 
             await withPrivateTempDir("smb-test-", async (dir) => {
                 // A file of a folder of its own, see `withPrivateTempDir`.

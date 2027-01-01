@@ -22,7 +22,7 @@ This document covers the API key authentication system and the webhook trigger m
 - A key belongs to the tenant it was made in (`ApiKey.tenantId`) and acts only there, see [Tenants](./tenants.md)
 - A key never gets more than its owner may do in that tenant. `validate()` cuts its permissions at every request with `capToOwner(key, ownerPermissionsIn(owner, key.tenantId, tenantShares))` from `src/lib/auth/owner-permissions.ts`, where `tenantShares` is `Tenant.sharesWithCustomers` of the key's tenant
 - A key carries what a platform group gives on the platform only where `keyPlatformPermissions(tenantShares, homeTenant)` allows it: `platform-sharing:*` in a key of a tenant that shares with customers and that the owner's platform group reaches (`platformRightsIn`), for a hosting panel that calls `PUT /api/adapters/{id}/database-assignments`, and `platform-tenants:*` with `platform-accounts:*` (`HOME_KEY_PLATFORM_PERMISSIONS`) in a key of the home tenant, for the routes under `/api/tenants`. Never the settings of the instance through the platform group, never `platform-sign-in:*`. The settings of the instance (`settings:*`) from the owner's group in the home tenant count in a key of the home tenant only, `keyGroupPermissions(homeTenant)` drops them from the key of a customer tenant, whose own settings stay `tenant-settings:*`. The key editor offers them through `keyAreas(tenantShares, homeTenant)`, the tenants and the accounts only to an owner who holds one of them, and the actions store them through `knownKeyPermissions(ids, tenantShares, homeTenant)` in `src/lib/auth/permission-areas.ts`. What such a key reaches is the reach of its owner, see [The API of the Platform](./tenants.md#the-api-of-the-platform)
-- The raw key is shown exactly once at creation; only a scrypt hash is stored (SHA-256 is kept as a legacy fallback and is automatically upgraded on next use)
+- The raw key is shown exactly once at creation, only a scrypt hash is stored (SHA-256 is kept as a legacy fallback and is automatically upgraded on next use)
 - All API routes support both session (cookie) and API key (Bearer token) authentication via the unified `getAuthContext()` function
 
 ## Database Schema
@@ -71,7 +71,7 @@ function generateRawKey(): string {
 }
 
 async function hashKey(rawKey: string): Promise<string> {
-  // scrypt is used for new keys; SHA-256 kept for legacy migration
+  // scrypt is used for new keys, SHA-256 kept for legacy migration
   const salt = randomBytes(16);
   const hash = await scrypt(rawKey, salt, 64);
   return `${salt.toString("hex")}:${(hash as Buffer).toString("hex")}`;

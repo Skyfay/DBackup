@@ -160,6 +160,13 @@ describe.each<HostKind>(["direct", "ssh"])("PostgreSQL restore over a %s host", 
             expect(restoreCall!).toContain("--no-owner");
         });
 
+        it("restores the comments of tables, columns and functions", async () => {
+            const host = restoreHost(kind, () => ({ stdout: "" }));
+            await restore(baseConfig as never, "/tmp/dump.pgdump", host);
+
+            expect(host.calls.exec.find(a => a[0] === "pg_restore")).not.toContain("--no-comments");
+        });
+
         it("treats exit code 1 with ignored errors as success", async () => {
             // pg_restore reports recoverable problems this way. Failing here would
             // reject restores that actually worked.

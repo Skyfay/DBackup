@@ -10,6 +10,7 @@ import { STORAGE_ROLES } from "@/lib/core/storage-roles";
 import { getRateLimitConfig } from "@/lib/rate-limit/server";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
+import { toConnectionChoices } from "@/services/adapters/connection-choices";
 import { getNotificationsModel } from "@/services/notifications/notification-settings-service";
 import { getPasswordPolicy } from "@/services/auth/password-policy-service";
 import { getConfigBackupSettings } from "@/services/config/config-backup-settings";
@@ -42,6 +43,8 @@ interface SettingsViewer {
     canManage: boolean;
     isPlatformAdmin: boolean;
     allTenants: boolean;
+    /** May read the destinations and the notification channels of the home tenant, so the fields say where they point. */
+    reads: { destinations: boolean; channels: boolean };
     /**
      * Who looks at Recently deleted and whether they restore, with one tenant only, where it is a
      * part of Settings. Left out with more, or for a viewer who may not read the tenant settings.
@@ -49,7 +52,7 @@ interface SettingsViewer {
     trash?: (TrashViewer & { canManage: boolean }) | null;
 }
 
-export async function getSettingsModel({ trash: trashViewer = null, ...viewer }: SettingsViewer): Promise<SettingsModel> {
+export async function getSettingsModel({ trash: trashViewer = null, reads, ...viewer }: SettingsViewer): Promise<SettingsModel> {
     // The connections and keys the platform's own settings point at, like the destination of the
     // configuration backup or the default channels. They belong to the home tenant, wherever the
     // viewer works: a customer's destination or channel must never get what the platform sends,
@@ -78,7 +81,7 @@ export async function getSettingsModel({ trash: trashViewer = null, ...viewer }:
             orNull("certificate info", getCertificateInfo),
             getSystemTaskRows(general.timezone),
             getIntegritySettings(),
-            platformOwn(getNotificationsModel),
+            platformOwn(() => getNotificationsModel(reads.channels)),
             // Only what the viewer may restore, so the list never offers what the server refuses.
             trashViewer ? getTrashPart(trashViewer) : null,
         ]);
@@ -94,7 +97,7 @@ export async function getSettingsModel({ trash: trashViewer = null, ...viewer }:
         configBackup: {
             settings: configBackup,
             // The config backup is written somewhere, so only destinations qualify.
-            destinations: storage.filter((option) => option.storageRole === STORAGE_ROLES.DESTINATION),
+            destinations: toConnectionChoices(storage.filter((option) => option.storageRole === STORAGE_ROLES.DESTINATION), reads.destinations),
             keys: keys.map((key) => ({ id: key.id, name: key.name, description: key.description, jobCount: key._count.jobs })),
             lastRun: configRun,
             running: systemTaskService.isRunning(SYSTEM_TASKS.CONFIG_BACKUP),

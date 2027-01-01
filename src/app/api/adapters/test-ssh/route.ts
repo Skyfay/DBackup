@@ -80,15 +80,18 @@ export async function POST(req: NextRequest) {
         // sshAuthType, sshPassword, sshPrivateKey, and sshPassphrase from the
         // stored credential record onto the config, so callers using a credential
         // profile do not need to include these fields inline.
-        let resolvedConfig = { ...config };
+        // The test always dials over SSH, whatever mode the form names, so every check below sees
+        // that config. A form in direct mode would otherwise keep the SSH host out of the check of
+        // the saved login and still have the login sent there.
+        let resolvedConfig: Record<string, any> = { ...config, connectionMode: "ssh" };
         if (adapterId && sshCredentialId) {
-            await assertMayApplySavedLogin(ctx, { adapterId, config, configId }, [sshCredentialId]);
+            await assertMayApplySavedLogin(ctx, { adapterId, config: resolvedConfig, configId }, [sshCredentialId]);
             // The logins of the destination of the configuration backup never sign in to a host of the form.
             const locked = await savedLoginRefusal(ctx, sshCredentialId);
             if (locked) return locked;
             // The login of a destination shared with customers never signs in at a host of a form.
             try {
-                await assertOffSharedLoginsOfForm({ sshCredentialId }, { adapterId, config });
+                await assertOffSharedLoginsOfForm({ sshCredentialId }, { adapterId, config: resolvedConfig });
             } catch (refusal: unknown) {
                 if (refusal instanceof ValidationError) return NextResponse.json({ success: false, message: refusal.message }, { status: 400 });
                 throw refusal;
@@ -115,7 +118,7 @@ export async function POST(req: NextRequest) {
 
         // A customer never logs in with the keys or the agent of the server DBackup runs on.
         try {
-            await assertConfigOffHost(adapterId ?? "ssh", { ...resolvedConfig, connectionMode: "ssh" });
+            await assertConfigOffHost(adapterId ?? "ssh", resolvedConfig);
         } catch (refusal: unknown) {
             if (refusal instanceof ValidationError) return NextResponse.json({ success: false, message: refusal.message }, { status: 400 });
             throw refusal;
@@ -130,7 +133,7 @@ export async function POST(req: NextRequest) {
         try {
             spec = resolveTransport(
                 { id: adapterId ?? "ssh", transport: (adapter as DatabaseAdapter | undefined)?.transport },
-                { ...resolvedConfig, connectionMode: "ssh" },
+                resolvedConfig,
             );
         } catch (resolveError: unknown) {
             return NextResponse.json(

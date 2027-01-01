@@ -43,6 +43,14 @@ vi.mock('@/lib/core/registry', () => ({
 }));
 
 // A destination whose adapter is not registered yet registers them all first.
+// The look at a new SQLite file on its server, whose folder holds nothing of that name.
+vi.mock('@/lib/adapters/database/sqlite/target-file', () => ({
+    inspectTargetFile: vi.fn(async (_host: unknown, target: string, saved: string[]) => ({
+        path: target, kind: 'missing', folder: '/data', newFolders: [], writable: true, saved: saved.map(() => ({ same: false, folder: '/data' })),
+    })),
+    createTargetFile: vi.fn(async () => async () => undefined),
+}));
+
 vi.mock('@/lib/adapters', () => ({ registerAdapters: vi.fn() }));
 
 vi.mock('@/lib/adapters/config-resolver', () => ({
@@ -285,6 +293,29 @@ describe('runRestorePipeline', () => {
 
         const restoredConfig = dbAdapter.restore.mock.calls[0][0];
         expect(restoredConfig.path).toBe('/data/newdb');
+    });
+
+    it('asks for the database when an older sqlite backup goes to a connection with several files', async () => {
+        const sqliteConfig = {
+            ...mockSourceConfig,
+            adapterId: 'sqlite',
+            config: JSON.stringify({ databases: [{ name: 'store.db', path: '/data/store.db' }, { name: 'idp.db', path: '/srv/idp.db' }] }),
+        };
+        const dbAdapter = { restore: vi.fn().mockResolvedValue({ success: true }) };
+        prismaMock.adapterConfig.findUnique
+            .mockResolvedValueOnce(mockStorageConfig as any)
+            .mockResolvedValueOnce(sqliteConfig as any);
+
+        useAdapters(makeStorageAdapter(), dbAdapter);
+        await runRestorePipeline('exec-sqlite-unnamed', makeInput());
+        expect(dbAdapter.restore).not.toHaveBeenCalled();
+
+        prismaMock.adapterConfig.findUnique
+            .mockResolvedValueOnce(mockStorageConfig as any)
+            .mockResolvedValueOnce(sqliteConfig as any);
+        useAdapters(makeStorageAdapter(), dbAdapter);
+        await runRestorePipeline('exec-sqlite-named', makeInput({ targetDatabaseName: 'idp.db' }));
+        expect(dbAdapter.restore.mock.calls[0][0]).toMatchObject({ path: '/srv/idp.db', databases: undefined });
     });
 
     it('injects databaseMapping into the restore config', async () => {

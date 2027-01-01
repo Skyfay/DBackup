@@ -34,7 +34,6 @@ import { enumLabel } from "./enum-labels";
 import { PLACEHOLDERS } from "./form-constants";
 import { useSecretStatus } from "./secret-status-context";
 import { FileBrowserDialog } from "@/components/system/file-browser-dialog";
-import { SQLITE_FILES } from "@/components/system/file-browser-model";
 import { nounOf } from "@/lib/utils";
 import { useState } from "react";
 
@@ -114,7 +113,7 @@ export function SchemaField({
     }
     // Future: Add SFTP check here if consistent pattern used
 
-    // A backup folder is a directory, the SQLite database and its binary are files.
+    // A backup folder is a directory, the binary of SQLite is a file.
     const selectionType = fieldKey === 'basePath' ? 'directory' : 'file';
     const browseNoun = nounOf(label);
 
@@ -229,7 +228,6 @@ export function SchemaField({
                                             initialPath={field.value && field.value.startsWith('/') ? field.value : '/'}
                                             selectionType={selectionType}
                                             title={`Pick the ${browseNoun}`}
-                                            accept={adapterId === "sqlite" && fieldKey === "path" ? SQLITE_FILES : undefined}
                                             remoteConfig={remoteConfig}
                                             remoteAdapterId={remoteConfig ? adapterId : undefined}
                                             remoteSshCredentialId={remoteConfig ? sshCredentialId : undefined}

@@ -113,7 +113,7 @@ touches the machine the files came from - that machine may not even exist any mo
 
 The column that matters for large backups. It describes the adapter holding the **backup**,
 not the one being restored *to*. Adapters that can serve byte ranges fetch just the bytes of
-the files you picked; SMB downloads the whole archive first and takes the files out of it
+the files you picked, SMB downloads the whole archive first and takes the files out of it
 afterwards. Pulling a 5 MB file out of a 200 GB backup is a handful of small requests on S3
 - and a 200 GB download on SMB.
 
@@ -129,7 +129,7 @@ restore works, it just fetches the archive first.
 
 ::: tip Source and destination are judged separately
 This column only matters where backups are **written**. If your NAS is the *source* of the
-files, use whatever adapter fits; if it is where backups land, prefer one that can serve
+files, use whatever adapter fits. If it is where backups land, prefer one that can serve
 byte ranges.
 :::
 
@@ -235,7 +235,7 @@ restoring one file out of a large archive fetches the archive once. See the tabl
 Throughput figures depend entirely on the link, the server and the files, so this page gives none.
 As one data point from a single setup - a Mac over Tailscale to a Synology NAS, 1 GB across 125
 mostly-large files - SFTP and WebDAV both reached triple-digit MB/s, Rsync about half that. Your
-own numbers will differ; the ranking above is the part that carries over.
+own numbers will differ, the ranking above is the part that carries over.
 :::
 
 ## What ends up in the archive

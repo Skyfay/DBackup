@@ -2,17 +2,7 @@
 
 Vitest. Unit tests in `tests/unit/`, audit tests in `tests/audit/`. Both run in `pnpm test` and in CI. The end-to-end tests are in `e2e/`, with their own guide `e2e/CLAUDE.md`.
 
-```bash
-pnpm test                    # Unit tests (watch mode)
-pnpm test:coverage           # Unit tests with coverage
-pnpm lab:status              # What of the dev lab runs, what is missing and what to run next
-pnpm lab:up                  # Dev lab: test DBs, storage servers and notification receivers
-pnpm lab:seed                # Fill the dev DB with the first user and every lab connection and job
-pnpm lab:check --run         # Test connection on every lab connection, then every lab job once
-pnpm test:e2e                # The end-to-end tests: the image of this checkout beside the lab
-```
-
-Config: `vitest.config.ts`. The dev lab lives in `lab/`, its guide is `docs/developer-guide/reference/dev-lab.md`.
+`pnpm test` watches, `pnpm test:coverage` adds coverage. Config: `vitest.config.ts`. The dev lab lives in `lab/`, its guide is `docs/developer-guide/reference/dev-lab.md`.
 
 ## The lab code
 

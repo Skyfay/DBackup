@@ -15,7 +15,7 @@ import { INDEX_MEMBER, MANIFEST_MEMBER, TAR_BLOCK_SIZE } from "./format";
 import { parseIndex } from "./index-file";
 import { readAll } from "./sources";
 import { BUNDLE_READ_LIMIT, byteLimit, DamagedBackupError } from "./limits";
-import { ArchiveByteSource, ArchiveIndex, ArchiveManifest, entryKey, IndexEntryLine, IndexFileLine, isSymlinkLine } from "./types";
+import { ArchiveByteSource, ArchiveIndex, ArchiveManifest, entryKey, IndexEntryLine, IndexFileLine } from "./types";
 
 /**
  * Bytes read when looking for the manifest. A real manifest is under 2 KB; the probe is
@@ -158,7 +158,7 @@ export async function readArchiveIndex(
 }
 
 /** Emits only [offset, offset + length) of the stream flowing through it. */
-function sliceStream(offset: number, length: number, name: string): Transform {
+export function sliceStream(offset: number, length: number, name: string): Transform {
     let seen = 0;
     let emitted = 0;
 
@@ -200,7 +200,7 @@ function sliceStream(offset: number, length: number, name: string): Transform {
  * caller's single error handler on the returned stream catches a failure from any stage,
  * and a corrupt archive fails the restore rather than the server.
  */
-function chainStreams(source: NodeJS.ReadableStream, stages: NodeJS.ReadWriteStream[]): NodeJS.ReadableStream {
+export function chainStreams(source: NodeJS.ReadableStream, stages: NodeJS.ReadWriteStream[]): NodeJS.ReadableStream {
     if (stages.length === 0) return source;
 
     const out = new PassThrough();
@@ -262,41 +262,6 @@ export async function openArchiveEntry(
 }
 
 /**
- * Opens a single logical file as a plaintext stream.
- *
- * For a bundled file this fetches the whole bundle (a few MB at most) and slices it, which
- * is why bundling does not cost random access in practice.
- */
-export async function openArchiveFile(
-    source: ArchiveByteSource,
-    manifest: ArchiveManifest,
-    index: ArchiveIndex,
-    file: IndexFileLine,
-    masterKey?: Buffer
-): Promise<NodeJS.ReadableStream> {
-    // A symbolic link is the one index line with nothing to open: its content is the target
-    // string in the index itself. Callers branch on it before they get here, so reaching this
-    // point means a caller forgot - which has to say so rather than fail later as a confusing
-    // "missing entry undefined".
-    if (isSymlinkLine(file)) {
-        throw new Error(`'${file.p}' is a symbolic link and has no content to read - handle it via its 'lnk' target`);
-    }
-
-    const entry = file.n === undefined ? undefined : index.entries.get(entryKey(file.a, file.n));
-    if (!entry) {
-        throw new Error(`Archive index is inconsistent: file '${file.p}' references missing entry ${file.n}`);
-    }
-
-    // Checked before the entry is fetched, the end of the payload by the slice itself.
-    const slice = entry.bundle || file.o !== undefined || file.l !== undefined ? bundleSliceOf(file) : undefined;
-    const stream = await openArchiveEntry(source, manifest, entry, masterKey, file.s);
-    if (!slice) return stream;
-    // Same reasoning as chainStreams: a `.pipe()` here would strand an error from the
-    // entry stream, so the slice is attached with pipeline instead.
-    return chainStreams(stream, [sliceStream(slice.start, slice.end - slice.start, file.p)]);
-}
-
-/**
  * Where a bundled file lies in the payload of its bundle. Every bundled file has an offset and a
  * length, so a line without them, or reaching past `payloadLength` when that is known, is a damaged
  * index rather than a file to restore with the bytes of its neighbours or of the whole bundle. The
@@ -339,17 +304,6 @@ export function bundleSlices(payload: Buffer, files: readonly IndexFileLine[]): 
         }
     }
     return places.map(({ start, end }) => payload.subarray(start, end));
-}
-
-/** Convenience wrapper returning a file's full contents. */
-export async function readArchiveFile(
-    source: ArchiveByteSource,
-    manifest: ArchiveManifest,
-    index: ArchiveIndex,
-    file: IndexFileLine,
-    masterKey?: Buffer
-): Promise<Buffer> {
-    return readAll(await openArchiveFile(source, manifest, index, file, masterKey));
 }
 
 /**

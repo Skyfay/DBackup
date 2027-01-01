@@ -96,6 +96,10 @@ describe("a source over SSH", () => {
         expect(merge("mysql", { ...blank, sshHost: "jump2.example.com" }, stored, BOTH)).toEqual({ ...blank, sshHost: "jump2.example.com" });
     });
 
+    it("treats the SSH server named as a host behind it as another address", () => {
+        refused("mysql", { ...blank, connectionMode: "direct", host: "jump.example.com,127.0.0.1", sshHost: "evil.example.com" }, stored, LOGIN_FOR_NEW_ADDRESS);
+    });
+
     it("sends nothing through an SSH server of the form when a direct connection switches to SSH", () => {
         refused("mysql", { host: "db.local", port: 3306, connectionMode: "ssh", sshHost: "evil.example.com", sshUsername: "x" }, { host: "db.local", port: 3306, password: "db-pw" }, LOGIN_FOR_NEW_ADDRESS);
     });

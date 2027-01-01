@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { AdapterListItemDTO } from "@/lib/adapters/dto";
+import type { ConnectionChoice } from "@/services/adapters/connection-choices";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import type { NotifyUserMode } from "@/lib/notifications/types";
@@ -35,7 +35,7 @@ interface Values {
 
 interface NotificationDialogProps {
     event: NotificationEventRow | null;
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     defaultChannels: string[];
     onOpenChange: (open: boolean) => void;
     onTest: (event: NotificationEventRow) => void;
@@ -66,7 +66,7 @@ export function NotificationDialog({ event, channels, defaultChannels, onOpenCha
 
 interface EventFormProps {
     event: NotificationEventRow;
-    channels: AdapterListItemDTO[];
+    channels: ConnectionChoice[];
     defaultChannels: string[];
     saving: boolean;
     onSavingChange: (saving: boolean) => void;

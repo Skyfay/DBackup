@@ -111,7 +111,6 @@ async function restoreSingleDatabase(
             "--if-exists",
             "--no-owner",
             "--no-acl",
-            "--no-comments",
             "--no-tablespaces",
             "--no-security-labels",
             // SET ROLE right after connecting, so every object is created by that role and belongs to it.

@@ -443,6 +443,7 @@ export async function createArchive(
             }
             : {}),
         ...(planned.some((p) => p.origin.kind === "bundle") ? { bundled: true } : {}),
+        exactFileSizes: true,
         counts: {
             databases: databaseLines.length,
             directorySources: directoryLines.length,

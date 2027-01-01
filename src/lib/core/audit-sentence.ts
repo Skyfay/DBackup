@@ -229,6 +229,7 @@ function describe(entry: AuditEntryText, target: string | null): Omit<EntryDescr
                 const folder = text(details.path);
                 return { parts: [plain("Checked whether "), ...(folder ? [plain("the folder "), strong(folder)] : [plain("the top folder")]), plain(" of "), ...it, plain(" holds files")], glyph: "eye" };
             }
+            if (kind === "target_check") return { parts: [plain("Looked at where a restore into "), ...it, plain(" would write")], glyph: "eye" };
             if (kind === "token_check") return { parts: [plain("Checked the authorization of "), ...it], glyph: "eye" };
             if (kind === "sso_check") {
                 const host = text(details.host);

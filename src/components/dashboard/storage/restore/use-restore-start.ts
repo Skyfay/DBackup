@@ -7,7 +7,7 @@ import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import type { RestoreMode } from "@/components/dashboard/storage/restore-scope";
 import type { KeyOverrideBody } from "@/hooks/use-encryption-key-recovery";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import type { DbChoice, FolderChoice } from "./restore-model";
+import type { DbChoice, DbRow, FolderChoice } from "./restore-model";
 import { runHref } from "@/components/dashboard/history/run-links";
 
 /** Why the server turned a start down, and whether an admin login could help. */
@@ -27,10 +27,29 @@ interface Options {
     target: string;
     /** Every database with whether it is picked. Sent whole, since a missing one means all of them. */
     choices: DbChoice[];
+    /** What happens to each, which says for SQLite and Firebird which file a database goes into. */
+    rows: DbRow[];
+    /** SQLite and Firebird: adds the files the connection does not save to it once the restore is done. */
+    addToConnection: boolean;
     classicName: string;
     folders: FolderChoice[];
     excludePatterns: string[];
     keyOverrideRef: MutableRefObject<KeyOverrideBody>;
+}
+
+/** One database of the request. A file goes by its path unless it is a database the connection saves. */
+export function mappingOf(choice: DbChoice, row: DbRow | undefined) {
+    const entry = { originalName: choice.name, selected: choice.selected };
+    if (!row?.file || !choice.selected) return { ...entry, targetName: choice.targetName };
+    return row.file.database !== null ? { ...entry, targetName: row.file.database } : { ...entry, targetPath: row.file.path };
+}
+
+/** What the confirmation agreed to. */
+export interface RestoreConsent {
+    /** Overwrites databases customers hold on a shared server. */
+    overwriteCustomerDatabases: boolean;
+    /** Replaces a file the connection does not save, or one Firebird tells nothing about. */
+    overwriteUnsavedFiles: boolean;
 }
 
 /**
@@ -38,19 +57,19 @@ interface Options {
  * to the Backups page. A start the server turns down keeps the page and says why.
  */
 export function useRestoreStart(options: Options) {
-    const { file, destinationId, scope, sourceType, target, choices, classicName, folders, excludePatterns, keyOverrideRef } = options;
+    const { file, destinationId, scope, sourceType, target, choices, rows, addToConnection, classicName, folders, excludePatterns, keyOverrideRef } = options;
     const router = useRouter();
     const { autoRedirectOnJobStart } = useUserPreferences();
     const [restoring, setRestoring] = useState(false);
     const [failure, setFailure] = useState<RestoreFailure | null>(null);
     const [adminUser, setAdminUser] = useState(ADMIN_USERS[sourceType.toLowerCase()] ?? "root");
     const [adminPassword, setAdminPassword] = useState("");
-    // What the confirmation answered about the databases of customers, kept for a retry with an admin login.
-    const overwriteCustomers = useRef(false);
+    // What the confirmation answered, kept for a retry with an admin login.
+    const agreed = useRef<RestoreConsent | null>(null);
 
-    const start = useCallback(async (withAdmin = false, overwriteCustomerDatabases?: boolean) => {
+    const start = useCallback(async (withAdmin = false, consent?: RestoreConsent) => {
         if (!file) return;
-        if (overwriteCustomerDatabases !== undefined) overwriteCustomers.current = overwriteCustomerDatabases;
+        if (consent) agreed.current = consent;
         setRestoring(true);
         try {
             const payload = {
@@ -59,7 +78,7 @@ export function useRestoreStart(options: Options) {
                 scope,
                 targetSourceId: target || undefined,
                 targetDatabaseName: classicName.trim() || undefined,
-                databaseMapping: choices.length > 0 ? choices.map((choice) => ({ originalName: choice.name, targetName: choice.targetName, selected: choice.selected })) : undefined,
+                databaseMapping: choices.length > 0 ? choices.map((choice) => mappingOf(choice, rows.find((row) => row.id === choice.id))) : undefined,
                 directoryMapping: folders.length > 0
                     ? folders.map((folder) => ({
                         entryId: folder.entryId,
@@ -71,8 +90,10 @@ export function useRestoreStart(options: Options) {
                     : undefined,
                 ...(excludePatterns.length > 0 ? { excludePatterns } : {}),
                 privilegedAuth: withAdmin ? { user: adminUser, password: adminPassword } : undefined,
-                // Databases customers hold on a shared server, which the confirmation asked about.
-                ...(overwriteCustomers.current ? { overwriteCustomerDatabases: true } : {}),
+                // What the confirmation named and the person agreed to.
+                ...(agreed.current?.overwriteCustomerDatabases ? { overwriteCustomerDatabases: true } : {}),
+                ...(agreed.current?.overwriteUnsavedFiles ? { overwriteUnsavedFiles: true } : {}),
+                ...(addToConnection ? { addToConnection: true } : {}),
                 // The run happens in the background with nobody to ask, so the key travels with it.
                 ...keyOverrideRef.current,
             };
@@ -96,7 +117,7 @@ export function useRestoreStart(options: Options) {
         } finally {
             setRestoring(false);
         }
-    }, [file, scope, target, classicName, choices, folders, excludePatterns, adminUser, adminPassword, keyOverrideRef, destinationId, router, autoRedirectOnJobStart]);
+    }, [file, scope, target, classicName, choices, rows, addToConnection, folders, excludePatterns, adminUser, adminPassword, keyOverrideRef, destinationId, router, autoRedirectOnJobStart]);
 
     return { restoring, failure, dismissFailure: () => setFailure(null), start, adminUser, setAdminUser, adminPassword, setAdminPassword };
 }

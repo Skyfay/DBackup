@@ -22,7 +22,7 @@ SQLite in SSH mode requires an `SSH_KEY` [Credential Profile](/user-guide/securi
 | Field | Description |
 | :--- | :--- |
 | **Where the file is** | Pick **This machine** |
-| **Database file** | Absolute path to the `.sqlite` or `.db` file |
+| **Database file** | Absolute path to the `.sqlite` or `.db` file. **Add another file** adds more, see [Several Files](#several-files) |
 
 Local mode reads a file of the server DBackup runs on, so only a platform admin, signed in with a session in the home tenant, adds, changes, copies or tests such a source, and **This machine** is offered to nobody else. Anyone else opens it read-only and may still pick it in a job, see [Connections to the Server DBackup Runs On](/user-guide/admin/tenants#connections-to-the-server-dbackup-runs-on). No backup or restore reads or writes DBackup's own database, a file in its folder or in its temporary folder, also through a symbolic link, whoever saved the source.
 
@@ -36,8 +36,17 @@ The folder button beside **Database file** opens a browser that starts where the
 | **SSH host** | SSH server hostname, in the **SSH server** part |
 | **Port** | SSH port (default: `22`) |
 | **SSH login** | `SSH_KEY` credential profile (username + key or password) |
-| **Database file** | Remote path to the SQLite file, in the **Database file** part. The folder button browses the server over SSH |
+| **Database file** | Remote path to the SQLite file, in the **Database file** part. The folder button browses the server over SSH, and **Add another file** adds more files |
 | **sqlite3 binary** | Remote path to the `sqlite3` binary (default: `sqlite3`) |
+
+### Several Files
+
+An app that keeps its data in several SQLite files, like NetBird with `store.db`, `events.db` and `idp.db`, needs one connection. **Add another file** adds a row for each.
+
+- A job backs up every file of the connection, also the ones added later, or the ones you pick in it.
+- Jobs, backups and restores show a file under its file name. When two files are called the same, the later one gets its folder in front, like `app2-data.db`, and the form shows that name under the path.
+- A file keeps its name when its folder changes or when another file of that name is added. A file with another file name counts as another database, so pick it again in the jobs that select their databases.
+- The files are backed up one after the other, not at the same moment.
 
 ## Local Mode Setup
 
@@ -79,48 +88,17 @@ chmod 644 /path/to/database.db
 The `SSH_KEY` profile supports Password, Private Key (PEM), and SSH Agent. Configure the auth type when creating the profile.
 :::
 
-## Backup Process
+## How It Works
 
-DBackup uses the SQLite Online Backup API (`.backup` command):
+DBackup uses the SQLite Online Backup API (`.backup` command), once for each database file:
 
 ```bash
 sqlite3 /path/to/database.db ".backup /tmp/backup.db"
 ```
 
-This produces a proper binary `.db` file and is the correct way to back up SQLite databases, especially those using WAL mode. The old `.dump` approach (SQL text export) produced near-empty output for WAL-mode databases.
+The API is safe to run while the app uses the database. It produces a consistent binary snapshot, also in WAL mode. Each file is a dump of its own in the backup, so a restore brings back one of them alone.
 
-### Backup Safety
-
-The Online Backup API is safe to run on a live database:
-- Uses SQLite's built-in transaction handling
-- Produces a consistent binary snapshot
-- Works correctly with WAL mode databases
-- No locking issues - reads are non-blocking
-
-## SSH Remote Backup Flow
-
-For SSH mode, the process is:
-
-1. Connect to remote server via SSH
-2. Execute `.dump` command remotely
-3. Stream output back to DBackup
-4. Apply compression/encryption locally
-5. Upload to storage destination
-
-This means:
-- No large file transfers (streaming)
-- Remote server needs `sqlite3` installed
-- Bandwidth efficient
-
-## Remote File Browser
-
-When configuring SSH mode, you can:
-
-1. Click "Browse" to open remote file browser
-2. Navigate the remote filesystem
-3. Select the SQLite database file
-
-This helps find the correct path without manual entry.
+Over SSH, `sqlite3` runs on the remote server and writes the snapshot into a temporary file there. DBackup fetches it over the same connection and removes it. Compression and encryption happen on the DBackup side.
 
 ## Troubleshooting
 
@@ -173,41 +151,23 @@ Error: sqlite3: command not found
 
 ## Restore
 
-### Local Restore
+Start the restore from **Backups** and pick the SQLite connection it goes into, see [Restore](/user-guide/features/restore).
 
-1. Go to **Backups**
-2. Find your backup file
-3. Click **Restore**
-4. Select target SQLite source
-5. Choose restore mode:
-   - **Overwrite**: Replace entire database
-   - **Clean Slate**: Delete file first, then restore
+- A name the connection has goes into the file of that database. The current state is kept beside it as `<file>.bak-<timestamp>`.
+- Any other name becomes a new file of that name in the folder of the original.
+- With the permission **Change databases**, a file over SSH goes to any path, also into a new folder. On the server DBackup runs on only a platform admin picks another folder. See [Path of a File](/user-guide/features/restore#path-of-a-file).
 
-### Path Remapping
+`sqlite3` writes the backup into the existing file and takes its locks. An app that has the file open reads the restored data afterwards, and the file keeps its owner and its permissions. DBackup needs write access to the file and to its folder. Still, stop the app where you can, since it may hold old data in its own memory. With several files of one app, stop it for the whole restore, because the files are restored one after the other.
 
-You can restore to a different path:
-1. Enable "Remap Path" option
-2. Enter new destination path
-3. The backup will be restored to the new location
+### Another Page Size
 
-## Best Practices
+```
+The backup has another page size than the database, so no app may have the database open.
+```
 
-1. **Use WAL mode** for better concurrent access:
-   ```sql
-   PRAGMA journal_mode=WAL;
-   ```
+**Solution:** Stop the app that uses the database and restore again. SQLite cannot change the page size of a database in WAL mode while it is open. The database stays as it was until then.
 
-2. **Regular VACUUM** before backup for smaller files:
-   ```sql
-   VACUUM;
-   ```
+## Next Steps
 
-3. **Mount read-only** in Docker when possible
-
-4. **SSH key authentication** is more secure than passwords
-
-5. **Test restore** to verify backup integrity
-
-6. **Enable compression** - SQLite dumps compress very well
-
-7. **Consider encryption** for sensitive data
+- [Encrypt your backups](/user-guide/security/encryption)
+- [Restore a backup](/user-guide/features/restore)

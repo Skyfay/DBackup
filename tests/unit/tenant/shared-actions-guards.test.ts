@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
     addRule: vi.fn(),
     removeRule: vi.fn(),
     customerDatabases: vi.fn(),
-    unsavedFirebirdTargets: vi.fn(async () => [] as string[]),
+    unsavedFileTargets: vi.fn(async () => [] as string[]),
 }));
 
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
@@ -59,7 +59,7 @@ vi.mock("@/services/tenant/database-assignments", () => ({
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reachOf: mocks.reachOf } }));
 vi.mock("@/services/tenant/database-moves", () => ({ moveDatabase: mocks.move, moveTargets: mocks.targets }));
 vi.mock("@/services/tenant/shared-servers", () => ({ customersOfServer: mocks.customers }));
-vi.mock("@/services/restore/customer-databases", () => ({ customerDatabases: mocks.customerDatabases, unsavedFirebirdTargets: mocks.unsavedFirebirdTargets }));
+vi.mock("@/services/restore/customer-databases", () => ({ customerDatabases: mocks.customerDatabases, unsavedFileTargets: mocks.unsavedFileTargets }));
 vi.mock("@/services/tenant/shared-databases", () => ({ sharedOverview: vi.fn(), prepareSharedDownload: mocks.download, restoreSharedBackup: mocks.restore }));
 vi.mock("@/services/tenant/shared-on-demand", () => ({ requestSharedBackup: mocks.request, sharedBackupRun: mocks.run }));
 
@@ -159,7 +159,7 @@ describe("the databases of customers a restore page marks", () => {
     it("asks the confirmation for a Firebird path that is no saved alias of a server that gives databases away", async () => {
         mocks.granted = new Set([PERMISSIONS.STORAGE.RESTORE]);
         mocks.customerDatabases.mockResolvedValue([]);
-        mocks.unsavedFirebirdTargets.mockResolvedValueOnce(["/data/other.fdb"]);
+        mocks.unsavedFileTargets.mockResolvedValueOnce(["/data/other.fdb"]);
 
         expect(await getCustomerDatabases("shared-firebird", ["/data/other.fdb"])).toEqual({ success: true, data: [{ database: "/data/other.fdb", customer: null }] });
     });

@@ -5,6 +5,11 @@ import { databaseNameProblem } from "@/lib/adapters/database/common/database-nam
 export interface DatabaseMappingEntry {
     originalName: string;
     targetName: string;
+    /**
+     * SQLite and Firebird only: the whole path of the file it goes into, in place of a name, see
+     * `file-targets.ts`. Replaced by the checked target before the run starts.
+     */
+    targetPath?: string;
     selected: boolean;
 }
 
@@ -53,9 +58,16 @@ function readDatabaseMapping(mapping: unknown): DatabaseMappingEntry[] | undefin
             if (candidate.targetName !== undefined && typeof candidate.targetName !== "string") {
                 throw new ValidationError(`databaseMapping[${index}].targetName must be a string`, { field: "databaseMapping" });
             }
+            if (candidate.targetPath !== undefined && (typeof candidate.targetPath !== "string" || candidate.targetPath === "")) {
+                throw new ValidationError(`databaseMapping[${index}].targetPath must be a path`, { field: "databaseMapping" });
+            }
+            if (candidate.targetPath !== undefined && candidate.targetName) {
+                throw new ValidationError(`databaseMapping[${index}] names both a targetName and a targetPath, send only one of them`, { field: "databaseMapping" });
+            }
             return {
                 originalName: candidate.originalName,
                 targetName: candidate.targetName || candidate.originalName,
+                ...(candidate.targetPath !== undefined ? { targetPath: candidate.targetPath } : {}),
                 // Only an explicit true selects, as it always has. An entry without it is
                 // listed but not restored.
                 selected: candidate.selected === true,

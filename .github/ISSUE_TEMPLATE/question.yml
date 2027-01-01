@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Have a question about DBackup? Check the [documentation](https://dbackup.skyfay.dev) first - your answer might already be there.
+        Have a question about DBackup? Check the [documentation](https://docs.dbackup.app) first - your answer might already be there.
 
   - type: textarea
     id: question

@@ -116,7 +116,7 @@ archive format.
 ## Keeping a library at arm's length
 
 `storage/docker/` is worth reading as a pattern for an adapter built on a client library.
-Everything above `engine/dockerode-engine.ts` speaks volumes and containers; that one file
+Everything above `engine/dockerode-engine.ts` speaks volumes and containers, that one file
 speaks dockerode, and a lint guard holds the line. The point is not a second implementation
 - there will not be one - but that the grouping, the container bookkeeping and the crash
 recovery are testable against a fake with fourteen methods instead of a mock reproducing
@@ -739,7 +739,6 @@ brew install your-package
 | 9 | `Dockerfile` | System CLI tools (if needed) |
 | 10 | `scripts/setup-dev-macos.sh` | Local dev CLI setup (if needed) |
 | 11 | `docs/` | User guide + developer guide |
-| 12 | `changelog/unreleased/<branch>.md` | Changelog entry, which the release moves into `docs/changelog.md` |
 
 ### OAuth-Specific Additional Steps
 

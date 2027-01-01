@@ -17,7 +17,7 @@ CI runs `pnpm test:coverage` on every pull request (`.github/workflows/validate.
 | Folder | Holds |
 | :--- | :--- |
 | `tests/unit/` | Tests of services, adapters, the runner, routes, components and hooks, sorted like `src/` |
-| `tests/unit/lint-guards/` | Rules the code must follow, like no `console.*`, the design system and the changelog fragments |
+| `tests/unit/lint-guards/` | Rules the code must follow, like no `console.*`, the design system and the latest release on the website |
 | `tests/audit/` | Static scans: every Server Action checks a permission, no route sends a decrypted config |
 | `e2e/` | The end-to-end tests, `pnpm test:e2e`, see [End-to-End Tests](#end-to-end-tests) |
 

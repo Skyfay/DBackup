@@ -3,7 +3,11 @@
  * Allows cancellation of any running execution from the UI.
  */
 
-const controllers = new Map<string, AbortController>();
+// On globalThis, since a build loads this module once per bundle. The scheduler starts its runs in
+// another instance than the one of the route that cancels them, and both must see the same runs.
+const RUNNING_KEY = Symbol.for("dbackup.runningExecutions");
+const store = globalThis as typeof globalThis & { [RUNNING_KEY]?: Map<string, AbortController> };
+const controllers = (store[RUNNING_KEY] ??= new Map<string, AbortController>());
 
 /**
  * Register a new execution with an AbortController.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -30,9 +31,11 @@ vi.mock("@/services/databases/server-explorer-service", () => ({
     },
 }));
 
-import { GET as getServers } from "@/app/api/databases/servers/route";
-import { GET as getServer } from "@/app/api/databases/servers/[id]/route";
-import { GET as getVersions } from "@/app/api/databases/servers/[id]/versions/route";
+import { databaseRoutes } from "@/server/routes/databases";
+import { routeHandler } from "../server/serve-routes";
+const getServers = routeHandler(databaseRoutes, "GET", "/api/databases/servers");
+const getServer = routeHandler(databaseRoutes, "GET", "/api/databases/servers/:id");
+const getVersions = routeHandler(databaseRoutes, "GET", "/api/databases/servers/:id/versions");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });

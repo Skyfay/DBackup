@@ -55,11 +55,11 @@ describe("the rate limits", () => {
 
     it("count changes apart from reads, and no page or static file", async () => {
         const headers = { [CLIENT_ADDRESS_HEADER]: "198.51.100.7" };
-        expect((await statuses(21, () => app.send("/api/jobs", { method: "POST", headers })))[20]).toBe(429);
-        expect((await app.send("/api/jobs", { headers })).status).toBe(200);
+        expect((await statuses(21, () => app.send("/api/next", { method: "POST", headers })))[20]).toBe(429);
+        expect((await app.send("/api/next", { headers })).status).toBe(200);
         expect(await statuses(101, () => app.send("/_next/static/a.js", { headers }))).not.toContain(429);
         expect(await statuses(101, () => app.send("/", { headers }))).not.toContain(429);
-        expect((await statuses(100, () => app.send("/api/jobs", { headers })))[99]).toBe(429);
+        expect((await statuses(100, () => app.send("/api/next", { headers })))[99]).toBe(429);
     });
 
     it.each([[2, 3], [8, 9]])("follow the limit of %i saved in the settings, from another copy of the module", async (points, attempts) => {
@@ -89,7 +89,7 @@ describe("the header of the address a client sends itself", () => {
 
 describe("a change from another site", () => {
     it("is answered with 403 and never arrives, while the same one from DBackup does", async () => {
-        const post = (headers: Record<string, string>) => app.send("/api/jobs/j1/run", { method: "POST", headers: { cookie: SESSION, ...headers } });
+        const post = (headers: Record<string, string>) => app.send("/api/next/run", { method: "POST", headers: { cookie: SESSION, ...headers } });
         const refused = await post({ "sec-fetch-site": "cross-site", origin: "https://evil.example" });
         expect(refused.status).toBe(403);
         expect(JSON.parse(refused.body)).toEqual({ success: false, error: "Cross-site request refused" });

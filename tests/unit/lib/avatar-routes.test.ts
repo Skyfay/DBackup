@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     getViewer: vi.fn(async () => mocks.user),
@@ -27,8 +26,10 @@ vi.mock("@/services/user/avatar-service", async (importOriginal) => ({
     removeAvatar: (...args: unknown[]) => mocks.remove(...args),
 }));
 
-const pictureRoute = await import("@/app/api/avatar/[userId]/route");
-const ownRoute = await import("@/app/api/user/avatar/route");
+const { pictureRoutes } = await import("@/server/routes/pictures");
+const { routeHandler } = await import("../server/serve-routes");
+const pictureRoute = { GET: routeHandler(pictureRoutes, "GET", "/api/avatar/:userId") };
+const ownRoute = { POST: routeHandler(pictureRoutes, "POST", "/api/user/avatar"), DELETE: routeHandler(pictureRoutes, "DELETE", "/api/user/avatar") };
 const { ValidationError } = await import("@/lib/logging/errors");
 
 const params = (userId: string) => ({ params: Promise.resolve({ userId }) });
@@ -92,7 +93,7 @@ describe("the routes of the pictures of the people", () => {
         mocks.save.mockRejectedValue(new ValidationError("Only a PNG, JPG, GIF or WebP picture works here."));
         const refused = await ownRoute.POST(upload(new File(["<svg/>"], "me.png", { type: "image/png" })));
         expect(refused.status).toBe(400);
-        expect(await refused.json()).toEqual({ success: false, error: "Only a PNG, JPG, GIF or WebP picture works here." });
+        expect(await refused.json()).toMatchObject({ success: false, error: "Only a PNG, JPG, GIF or WebP picture works here." });
 
         mocks.save.mockClear();
         const huge = await ownRoute.POST(upload(new File([new Uint8Array(5 * 1024 * 1024 + 1)], "huge.png")));

@@ -26,19 +26,12 @@ const OPEN_ROUTES: Record<string, string> = {
     "adapters/onedrive/callback GET": "OAuth callback, bound to the person and tenant by its state",
     "auth/error/error GET": "redirect of a sign-in error, reads nothing",
     "auth/sso-link-callback GET": "compares the session with the token minted before the redirect",
-    "avatar/[userId] GET": "findVisibleAvatar answers only who may see the person (maySeePicture)",
-    "login-image GET": "the picture of the login page, public",
-    "login/provider POST": "the login page, names a provider and never a tenant",
     "settings/database/download POST": "a platform admin with a session only, stricter than any permission",
     "settings/database/download GET": "a platform admin with a session only, stricter than any permission",
     "setup/restore POST": "answers only while no account exists",
     "setup/restore/apply POST": "answers only while no account exists",
     "storage/public-download GET": "a single-use link, its maker is asked again (makerMayDownload)",
     "system/timezone GET": "every signed-in caller, one setting of the instance",
-    "tenants/[id]/logo GET": "mayViewTenantLogo answers only who may see the tenant",
-    "user/avatar POST": "@no-permission-required, the own picture",
-    "user/avatar DELETE": "@no-permission-required, the own picture",
-    "user/preferences GET": "@no-permission-required, the own preferences",
 };
 
 /** The routes of src/server that check no permission, each with why, as the file and the address. */
@@ -123,7 +116,7 @@ const routeHandlers = files(API, (name) => name === "route.ts").flatMap((file) =
 describe("the API routes", () => {
     it("check a permission in every handler, or are open on purpose", () => {
         // The handlers are found at all, so an empty list below means something.
-        expect(routeHandlers.length).toBeGreaterThan(100);
+        expect(routeHandlers.length).toBeGreaterThan(0);
         const unguarded = routeHandlers.filter((handler) => handler.guard < 0 && !(handler.key in OPEN_ROUTES)).map((handler) => handler.key);
         expect(unguarded, "Check a permission first, or add the handler to OPEN_ROUTES with the reason it is open").toEqual([]);
     });

@@ -21,15 +21,18 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({ headers: async () => app.headers }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => app.headers, runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // No session: every request here comes with an API key.
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: async () => null } } }));
 
 const { apiKeyService } = await import("@/services/auth/api-key-service");
 const { runAsTenant } = await import("@/lib/tenant/context");
-const tenantsRoute = await import("@/app/api/tenants/route");
-const tenantRoute = await import("@/app/api/tenants/[id]/route");
-const invitationsRoute = await import("@/app/api/tenants/[id]/invitations/route");
+const { tenantPeopleRoutes } = await import("@/server/routes/tenant-people");
+const { tenantRoutes } = await import("@/server/routes/tenants");
+const { routeHandler } = await import("../server/serve-routes");
+const tenantsRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants"), POST: routeHandler(tenantRoutes, "POST", "/api/tenants") };
+const tenantRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants/:id"), PATCH: routeHandler(tenantRoutes, "PATCH", "/api/tenants/:id"), DELETE: routeHandler(tenantRoutes, "DELETE", "/api/tenants/:id") };
+const invitationsRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenants/:id/invitations"), POST: routeHandler(tenantPeopleRoutes, "POST", "/api/tenants/:id/invitations") };
 
 const P = PERMISSIONS;
 let root = "";

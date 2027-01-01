@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The download of a shared database's dump hands the customer an address with the token alone,
  * never the destination of the server's tenant. The token holds once, for the user and the tenant
@@ -33,7 +34,9 @@ vi.mock("@/services/tenant/shared-databases", () => ({ prepareSharedDownload: mo
 vi.mock("@/services/tenant/shared-on-demand", () => ({ requestSharedBackup: vi.fn(), sharedBackupRun: vi.fn() }));
 
 const { generateSharedDownloadToken, consumeFileDownloadToken, claimLinkToken } = await import("@/lib/auth/download-tokens");
-const { GET } = await import("@/app/api/shared/download/route");
+const { generalRoutes } = await import("@/server/routes/general");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(generalRoutes, "GET", "/api/shared/download");
 const { downloadSharedBackup } = await import("@/app/actions/tenant/shared-databases");
 
 const REF = { sourceId: "shared-mysql", databaseName: "shop_acme", backupId: "a".repeat(32) };

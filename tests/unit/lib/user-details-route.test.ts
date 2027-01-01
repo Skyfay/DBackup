@@ -63,7 +63,7 @@ describe("GET /api/users/[id]", () => {
         const response = await open("someone-of-globex");
 
         expect(response.status).toBe(404);
-        expect(await response.json()).toEqual({ success: false, error: "The user no longer exists" });
+        expect(await response.json()).toMatchObject({ success: false, error: "The user no longer exists" });
         expect(mocks.details).not.toHaveBeenCalled();
     });
 

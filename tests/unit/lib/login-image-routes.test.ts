@@ -31,7 +31,9 @@ vi.mock("@/services/system/login-image-service", async (importOriginal) => ({
     removeLoginImage: () => mocks.remove(),
 }));
 
-const publicRoute = await import("@/app/api/login-image/route");
+const { pictureRoutes } = await import("@/server/routes/pictures");
+const { routeHandler } = await import("../server/serve-routes");
+const publicRoute = { GET: routeHandler(pictureRoutes, "GET", "/api/login-image") };
 const settingsRoute = await import("@/app/api/settings/login-image/route");
 const { ValidationError } = await import("@/lib/logging/errors");
 

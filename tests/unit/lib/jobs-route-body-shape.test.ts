@@ -21,8 +21,10 @@ vi.mock("@/services/jobs/job-list-service", () => ({ getJobList: vi.fn() }));
 vi.mock("@/services/jobs/job-audit", () => ({ jobAuditSnapshot: vi.fn(async () => null), jobChangeDetails: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor } }));
 
-const jobs = await import("@/app/api/jobs/route");
-const job = await import("@/app/api/jobs/[id]/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
+const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
 
 const request = (method: string, body: unknown) => new NextRequest("http://dbackup.test/api/jobs", { method, body: JSON.stringify(body) });
 const update = (body: unknown) => job.PUT(request("PUT", body), { params: Promise.resolve({ id: "job-1" }) });

@@ -45,13 +45,15 @@ vi.mock("@/services/storage/backup-audit", () => ({ backupAuditDetails: async ()
 vi.mock("@/services/storage/config-backup-access", () => ({ isConfigBackupFile: async () => false }));
 vi.mock("@/services/dashboard-service", () => ({ getStorageHistory: mocks.getStorageHistory }));
 
-const jobs = await import("@/app/api/jobs/route");
-const job = await import("@/app/api/jobs/[id]/route");
-const clone = await import("@/app/api/jobs/[id]/clone/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
+const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
+const clone = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/:id/clone") };
 const details = await import("@/app/api/adapters/[id]/details/route");
 const files = await import("@/app/api/storage/[id]/files/route");
 const history = await import("@/app/api/storage/[id]/history/route");
-const jobsBulk = await import("@/app/api/jobs/bulk/route");
+const jobsBulk = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/bulk") };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const errorOf = async (response: Response) => ((await response.json()) as { error?: string }).error ?? "";

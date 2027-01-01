@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PermissionError } from "@/lib/logging/errors";
 import type { AuthContext } from "@/lib/auth/access-control";
@@ -21,7 +22,9 @@ vi.mock("@/services/jobs/job-timeline-service", () => ({
     getJobTimeline: (...args: unknown[]) => mockGetJobTimeline(...args),
 }));
 
-const { GET } = await import("@/app/api/jobs/timeline/route");
+const { jobRunRoutes } = await import("@/server/routes/job-runs");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(jobRunRoutes, "GET", "/api/jobs/timeline");
 
 function user(permissions: string[]): AuthContext {
     return { userId: "user-1", permissions, isPlatformAdmin: false, authMethod: "session", tenantId: HOME_TENANT_ID, allTenants: false };

@@ -17,7 +17,8 @@ src/server/
 │   ├── body-limit.ts
 │   ├── gate.ts          Rate limits, cross-site check, redirect to the login page, API log
 │   └── request-scope.ts The headers of the request for its handler
-└── routes/              health.ts, auth.ts
+├── api-route.ts         How a route of the API is written
+└── routes/              The routes, a file per area
 scripts/build-server.mjs Bundles src/server to server/app.mjs, part of pnpm build
 ```
 
@@ -51,7 +52,9 @@ apiRoute(app, {
 - It says who gets in: `requires` with a right or a list of which any one is enough, `signedIn` with why no single right is asked for, or `open` with why it needs no login. Without one of them it does not compile. A right that depends on what is asked is checked in the handler with `checkPermissionWithContext(ctx, ...)`.
 - `query` and `body` are Zod schemas. A name of the query that takes a list may repeat. The body is read as JSON whatever content type it was sent with. What does not fit is answered with 400 and the sentence in `invalid`.
 - A request without a login gets 401, one without the right 403, and only then the query and the body are read.
-- What the handler throws is answered by `serviceRefusal` when it is a refusal written for the user. Anything else goes to the log, and the answer is 500 with the sentence in `failure`.
+- A request that did not work is answered with its sentence as `error` and as `message`.
+- `readBody` reads the body inside the handler, for a route that decides who may do what to a record before it looks at the body.
+- What the handler throws is answered by `serviceRefusal` when it is a refusal written for the user. Anything else goes to the log, and the answer is 500 with the sentence in `failure`. With `showsAdapterErrors` the words of a database server or a storage are shown instead.
 - Write the method and the address out. The permission matrix finds the route by them and knows it under the name it would have in Next.js, see `tests/CLAUDE.md`, so one that moves keeps its row.
 - A route in Fastify wins over one in Next.js, a wildcard included. `tests/unit/server/app.test.ts` fails when one takes a route that still lives in `src/app/api`.
 - A test calls it with `serveRoutes` from `tests/unit/server/serve-routes.ts`.

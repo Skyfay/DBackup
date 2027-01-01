@@ -14,7 +14,9 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/services/search/search-service", () => ({ searchRecords: (...args: unknown[]) => mocks.search(...args) }));
 vi.mock("@/services/user/account-visibility", () => ({ accountsSeenReach: (...args: unknown[]) => mocks.reach(...args) }));
 
-const { GET } = await import("@/app/api/search/route");
+const { generalRoutes } = await import("@/server/routes/general");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(generalRoutes, "GET", "/api/search");
 const request = (q: string) => new NextRequest(`http://localhost/api/search?q=${encodeURIComponent(q)}`);
 
 describe("the route of the global search", () => {

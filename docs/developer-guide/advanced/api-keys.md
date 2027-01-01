@@ -244,30 +244,24 @@ export function checkPermissionWithContext(
 ### Usage in API Routes
 
 ```typescript
-// src/app/api/jobs/[id]/run/route.ts
-export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const ctx = await getAuthContext(req.headers);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+// src/server/routes/job-runs.ts
+apiRoute(app, {
+  method: "POST",
+  url: "/api/jobs/:id/run",
+  requires: PERMISSIONS.JOBS.EXECUTE,
+  failure: "The job could not be started. The log of DBackup has the details.",
+  handler: async ({ ctx, params: { id } }) => {
+    const result = await backupService.executeJob(id, trigger);
 
-  checkPermissionWithContext(ctx, PERMISSIONS.JOBS.EXECUTE);
-
-  const result = await backupService.executeJob(params.id);
-
-  // Audit log with trigger source
-  await auditService.log({
-    action: AUDIT_ACTIONS.EXECUTE,
-    resource: AUDIT_RESOURCES.JOB,
-    userId: ctx.userId,
-    details: {
+    // The entry names the key through ctx
+    await auditService.logFor(ctx, AUDIT_ACTIONS.EXECUTE, AUDIT_RESOURCES.JOB, {
+      executionId: result.executionId,
       trigger: ctx.authMethod === "apikey" ? "api" : "manual",
-      apiKeyId: ctx.apiKeyId,
-    },
-  });
+    }, id);
 
-  return NextResponse.json(result);
-}
+    return Response.json(result);
+  },
+});
 ```
 
 ## Webhook Trigger System

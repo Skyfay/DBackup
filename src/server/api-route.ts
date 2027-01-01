@@ -11,7 +11,7 @@ import type { z } from "zod";
 import { checkAnyPermissionWithContext, checkPermissionWithContext, getAuthContext, type AuthContext } from "@/lib/auth/access-control";
 import type { Permission } from "@/lib/auth/permissions";
 import { logger } from "@/lib/logging/logger";
-import { wrapError } from "@/lib/logging/errors";
+import { AdapterError, wrapError } from "@/lib/logging/errors";
 import { permissionRefusal, serviceRefusal } from "@/lib/server/permission-refusal";
 import { readQuery } from "@/lib/server/query";
 import { requestHeaders } from "@/lib/server/request-headers";
@@ -42,10 +42,12 @@ interface Shape<Method extends string, Url extends string, Query extends z.ZodOb
     query?: Query;
     /** The JSON body it takes. A route that reads something else takes it from `request`. */
     body?: Body;
-    /** Answered with 400 when the query or the body does not fit, instead of the usual sentence. */
-    invalid?: string;
+    /** Answered with 400 when the query or the body does not fit, instead of the usual sentence. A function for the body makes it from what is wrong. */
+    invalid?: string | ((error: z.ZodError) => string | Response);
     /** Answered with 500 when the handler breaks. What broke goes to the log. */
     failure: string;
+    /** For a route that asks a database server or a storage: answers its words, an `AdapterError`, instead of `failure`. */
+    showsAdapterErrors?: true;
 }
 
 type Handler<Url extends string, Query extends z.ZodObject, Body extends z.ZodType, Context> =
@@ -62,8 +64,14 @@ type Access<Url extends string, Query extends z.ZodObject, Body extends z.ZodTyp
 
 const INVALID = "The request is not valid";
 
+/** The sentence of the first thing wrong with a body, for a schema whose messages are written for the user. */
+export const firstIssue = (error: z.ZodError): string => error.issues[0]?.message ?? INVALID;
+
+/** The answer of every request that did not work: the sentence as `error` and as `message`, since clients read one or the other. */
+const answerWith = (status: number, sentence: string): Response => Response.json({ success: false, error: sentence, message: sentence }, { status });
+
 /** A refusal with a sentence of the route, like 404 for a record that is gone. */
-export const refuse = (status: 400 | 403 | 404 | 409 | 413, error: string): Response => Response.json({ success: false, error }, { status });
+export const refuse = (status: 400 | 403 | 404 | 409 | 410 | 413 | 502, sentence: string): Response => answerWith(status, sentence);
 
 /** The JSON of a body, undefined for none and for text that is no JSON. */
 async function jsonOf(request: Request): Promise<unknown> {
@@ -72,6 +80,17 @@ async function jsonOf(request: Request): Promise<unknown> {
     } catch {
         return undefined;
     }
+}
+
+/**
+ * The body of a request, or the 400 of one that does not fit. Only for a route that checks who may
+ * do what to the record in its address before it looks at the body, any other gives `apiRoute` its `body`.
+ */
+export async function readBody<Body extends z.ZodType>(request: Request, schema: Body, invalid: NonNullable<Shape<string, string, z.ZodObject, Body>["invalid"]> = INVALID): Promise<{ body: z.output<Body>; refused?: undefined } | { body?: undefined; refused: Response }> {
+    const parsed = schema.safeParse(await jsonOf(request));
+    if (parsed.success) return { body: parsed.data };
+    const answer = typeof invalid === "string" ? invalid : invalid(parsed.error);
+    return { refused: typeof answer === "string" ? refuse(400, answer) : answer };
 }
 
 /** Registers a route on a scope with `addRequestScope` and `leaveBodyUnread`. */
@@ -99,16 +118,18 @@ export function apiRoute<Method extends "GET" | "POST" | "PUT" | "PATCH" | "DELE
 
                 const request = webRequest(sent);
                 const query = route.query ? readQuery(route.query, new URL(request.url).searchParams) : undefined;
-                if (query === null) return refuse(400, route.invalid ?? INVALID);
-                const body = route.body?.safeParse(await jsonOf(request));
-                if (body && !body.success) return refuse(400, route.invalid ?? INVALID);
+                if (query === null) return refuse(400, typeof route.invalid === "string" ? route.invalid : INVALID);
+                const read = route.body && await readBody(request, route.body, route.invalid);
+                if (read?.refused) return read.refused;
 
-                return await handler({ ctx, params, query: query as z.output<Query>, body: body?.data as z.output<Body>, request });
+                return await handler({ ctx, params, query: query as z.output<Query>, body: read?.body as z.output<Body>, request });
             } catch (error: unknown) {
                 const refusal = permissionRefusal(error) ?? serviceRefusal(error);
                 if (refusal) return refusal;
+                // What the server or the adapter said is what the form shows, anything else stays in the log.
+                if (route.showsAdapterErrors && error instanceof AdapterError) return answerWith(500, error.message);
                 log.error(route.failure, { params }, wrapError(error));
-                return Response.json({ success: false, error: route.failure }, { status: 500 });
+                return answerWith(500, route.failure);
             }
         },
     });

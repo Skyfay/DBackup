@@ -54,7 +54,7 @@ describe("a route of the API", () => {
         expect(refused.status).toBe(403);
         expect((await refused.json()).error).toContain("jobs:write or jobs:execute");
         signedIn(PERMISSIONS.JOBS.WRITE);
-        expect(await (await post("/api/probe/1/parts/2?limit=x")).json()).toEqual({ success: false, error: "Send a name" });
+        expect(await (await post("/api/probe/1/parts/2?limit=x")).json()).toEqual({ success: false, error: "Send a name", message: "Send a name" });
         for (const body of ["{broken", "", { name: 1 }]) expect((await post(undefined, body)).status).toBe(400);
         expect(work).not.toHaveBeenCalled();
     });
@@ -65,7 +65,7 @@ describe("a route of the API", () => {
         work.mockRejectedValueOnce(new Error("secret path /data"));
         const broken = await post();
         expect(broken.status).toBe(500);
-        expect(await broken.json()).toEqual({ success: false, error: "The probe failed" });
+        expect(await broken.json()).toEqual({ success: false, error: "The probe failed", message: "The probe failed" });
     });
 
     it("lets everyone with a login in, or everyone, when it says so", async () => {

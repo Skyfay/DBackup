@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What changing, deleting and revealing a credential profile writes to the audit log. A secret of
  * a profile is only ever marked as changed, never written with a value.
@@ -42,8 +43,11 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { encrypt } from "@/lib/crypto";
-const { PUT, DELETE } = await import("@/app/api/credentials/[id]/route");
-const { GET: reveal } = await import("@/app/api/credentials/[id]/reveal/route");
+const { credentialRoutes } = await import("@/server/routes/credentials");
+const { routeHandler } = await import("../server/serve-routes");
+const PUT = routeHandler(credentialRoutes, "PUT", "/api/credentials/:id");
+const DELETE = routeHandler(credentialRoutes, "DELETE", "/api/credentials/:id");
+const reveal = routeHandler(credentialRoutes, "GET", "/api/credentials/:id/reveal");
 
 const params = { params: Promise.resolve({ id: "c-1" }) };
 const row = (name: string, payload: Record<string, unknown>, description: string | null = null) => ({ name, description, data: encrypt(JSON.stringify(payload)) });

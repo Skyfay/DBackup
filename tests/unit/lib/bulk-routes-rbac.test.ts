@@ -1,4 +1,6 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -72,15 +74,16 @@ vi.mock("@/services/audit/record-names", () => {
 });
 
 vi.mock("@/lib/logging/logger", () => ({
-    logger: { child: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) },
+    logger: { child: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }) },
 }));
 
-const { POST: bulkJobs } = await import("@/app/api/jobs/bulk/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const bulkJobs = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
 const { POST: bulkAdapters } = await import("@/app/api/adapters/bulk/route");
 const { POST: bulkFiles } = await import("@/app/api/storage/[id]/files/bulk/route");
 
-const request = (body: unknown) =>
-    ({ json: async () => body }) as unknown as Parameters<typeof bulkJobs>[0];
+const request = (body: unknown) => new NextRequest("http://localhost/", { method: "POST", body: JSON.stringify(body) });
 
 const storageParams = { params: Promise.resolve({ id: "dest-1" }) };
 

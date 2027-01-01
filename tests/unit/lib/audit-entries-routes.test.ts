@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
@@ -24,7 +25,9 @@ vi.mock("@/services/sharing/destination-access", () => ({
     findDestination: async (id: string) => ({ row: { id, name: id === "nas" ? "NAS" : id }, mode: { kind: "own" }, tenantId: "default" }),
 }));
 
-const { PUT } = await import("@/app/api/jobs/[id]/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const PUT = routeHandler(jobRoutes, "PUT", "/api/jobs/:id");
 const { POST: RESTORE } = await import("@/app/api/storage/[id]/restore/route");
 
 /** A job as the audit snapshot reads it. */

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -34,9 +35,11 @@ vi.mock("@/services/databases/database-list-service", () => ({
     databaseListService: { readSources: (...args: unknown[]) => mocks.readSources(...args) },
 }));
 
-import { GET as getOverview } from "@/app/api/databases/route";
-import { POST as readNow } from "@/app/api/databases/read/route";
-import { GET as getRuns } from "@/app/api/databases/runs/route";
+import { databaseRoutes } from "@/server/routes/databases";
+import { routeHandler } from "../server/serve-routes";
+const getOverview = routeHandler(databaseRoutes, "GET", "/api/databases");
+const readNow = routeHandler(databaseRoutes, "POST", "/api/databases/read");
+const getRuns = routeHandler(databaseRoutes, "GET", "/api/databases/runs");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", tenantId: "t-acme", permissions, isPlatformAdmin: false });
 const read = (body: unknown) => readNow(new NextRequest("http://localhost/api/databases/read", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));

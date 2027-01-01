@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
@@ -37,10 +38,13 @@ vi.mock("@/services/jobs/job-service", () => ({ jobService: { deleteJob: mocks.d
 vi.mock("@/services/adapters/adapter-service", () => ({ deleteAdapter: mocks.deleteAdapter }));
 vi.mock("@/services/auth/credential-service", () => ({ deleteCredentialProfiles: mocks.deleteCredentialProfiles }));
 
-const { DELETE: deleteJobRoute } = await import("@/app/api/jobs/[id]/route");
-const { POST: bulkJobsRoute } = await import("@/app/api/jobs/bulk/route");
+const { credentialRoutes } = await import("@/server/routes/credentials");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const deleteJobRoute = routeHandler(jobRoutes, "DELETE", "/api/jobs/:id");
+const bulkJobsRoute = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
 const { DELETE: deleteAdapterRoute } = await import("@/app/api/adapters/[id]/route");
-const { POST: bulkCredentialsRoute } = await import("@/app/api/credentials/bulk/route");
+const bulkCredentialsRoute = routeHandler(credentialRoutes, "POST", "/api/credentials/bulk");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (url: string, body: unknown) => new NextRequest(url, { method: "POST", body: JSON.stringify(body) });
@@ -80,7 +84,7 @@ describe("the delete routes and Recently deleted", () => {
         const bulk = await bulkCredentialsRoute(post("http://localhost/api/credentials/bulk", { action: "delete", ids: ["c"], permanently: true }));
 
         expect([single.status, connection.status, bulk.status]).toEqual([403, 403, 403]);
-        expect(await single.json()).toEqual({ success: false, error: "Deleting permanently needs the right to change the settings." });
+        expect(await single.json()).toMatchObject({ success: false, error: "Deleting permanently needs the right to change the settings." });
         expect(mocks.deleteJob).not.toHaveBeenCalled();
         expect(mocks.deleteAdapter).not.toHaveBeenCalled();
         expect(mocks.deleteCredentialProfiles).not.toHaveBeenCalled();

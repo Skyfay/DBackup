@@ -37,7 +37,9 @@ export async function expectSameContentAfterRestore(app: App, target: Target, so
     const copy = original.restoreAs(suffix);
     await dropIn(lab, target.adapterId, target.service, copy.location, target.native);
     try {
-        const restored = await app.restore(destinationId, { file: backup.path, targetSourceId: sourceId, databaseMapping: { [original.name]: copy.name } });
+        // Firebird does not tell DBackup whether there is a file at a path, so the request confirms it.
+        const confirmed = target.adapterId === "firebird" ? { overwriteUnsavedFiles: true } : {};
+        const restored = await app.restore(destinationId, { file: backup.path, targetSourceId: sourceId, databaseMapping: { [original.name]: copy.name }, ...confirmed });
         expect(restored.status, problemOf(restored)).toBe("Success");
         const before = await fingerprintIn(lab, target.adapterId, target.service, original.location, target.native);
         const after = await fingerprintIn(lab, target.adapterId, target.service, copy.location, target.native);

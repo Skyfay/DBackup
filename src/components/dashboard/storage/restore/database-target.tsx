@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Notice, Section } from "./restore-parts";
+import { TargetRights } from "./target-rights";
 import type { RestoreDatabases } from "./use-restore-databases";
 
 /**
@@ -14,10 +15,10 @@ import type { RestoreDatabases } from "./use-restore-databases";
  * already, since the server would turn it down too, and so is a server DBackup cannot connect to.
  */
 export function DatabaseTarget({ databases }: { databases: RestoreDatabases }) {
-    const { engine, options, target, setTarget, loadingServer, compatibility, connectionsLoaded, problem, retryServer, isSqlite } = databases;
+    const { engine, options, target, setTarget, loadingServer, compatibility, connectionsLoaded, problem, retryServer, fileEngine, rights, ready } = databases;
     const name = options.find((option) => option.id === target)?.name ?? "the server";
     return (
-        <Section title="Restore into" note={isSqlite ? "A SQLite connection. Only connections of the same kind are offered." : `A ${engine} server of your connections. Only servers of the same kind are offered.`}>
+        <Section title="Restore into" note={fileEngine === "sqlite" ? "A SQLite connection. Only connections of the same kind are offered." : `A ${engine} server of your connections. Only servers of the same kind are offered.`}>
             <div className="max-w-xl">
                 <ConnectionPicker kind="database" options={options} value={target} onChange={setTarget} placeholder={`Pick a ${engine} server`} aria-label="Server to restore into" />
             </div>
@@ -36,6 +37,7 @@ export function DatabaseTarget({ databases }: { databases: RestoreDatabases }) {
                     {compatibility.text}
                 </p>
             )}
+            {ready && fileEngine && rights && <TargetRights engine={fileEngine} rights={rights} />}
             {connectionsLoaded && options.length === 0 && (
                 <p className="mt-3 text-sm text-muted-foreground">
                     There is no {engine} server in your connections yet. The list above adds one with New.

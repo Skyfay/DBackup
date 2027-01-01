@@ -42,7 +42,9 @@ async function run(host: ExecutionHost, argv: string[], failure: string): Promis
  * out of the way, since sqlite3 cannot write into it either.
  */
 async function keepExisting({ host, binary, dbPath, log }: Target): Promise<void> {
-    if (!(await host.stat(dbPath))) {
+    // An empty file holds nothing to keep, like the one the restore just created for a new database.
+    const there = await host.stat(dbPath);
+    if (!there || (there.size === 0 && !there.isDirectory)) {
         log("No existing database to back up.");
         return;
     }

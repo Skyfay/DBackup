@@ -59,6 +59,27 @@ The switch at the right of the toolbar shows the same as **Lines**: what comes b
 
 An older backup of one dump without the names of its databases goes into its original database, or under a new name.
 
+### Path of a File
+
+The databases of SQLite and Firebird are files, so each row shows a path in place of a name, and DBackup looks at the path while you type. What you may change depends on your permissions. A box under **Restore into** says it before you start.
+
+| You may | SQLite | Firebird |
+| :--- | :--- | :--- |
+| **Restore** | Overwrite the databases of the connection, or restore under a new name in the same folder | Restore into the databases saved in the connection |
+| **Restore** and **Change databases** | Any path over SSH, also in a new folder | Any path on the server, in a folder that exists |
+| Platform admin | Also any path on the server DBackup runs on | The same |
+
+- **New file**, **New folder** and **Overwrites** say what happens at the path. **Not allowed** says why under the field, and **Restore** waits until the path changes or the database is left out.
+- A file that is there and not part of the connection is only replaced with **Change databases**. The confirmation names it, since there may be no backup of it.
+- **Not checked** marks a Firebird path that is no saved database. Firebird does not say beforehand whether a file is there.
+- New files and folders over SSH belong to the SSH login of the connection.
+- The folders that hold DBackup's own database and files are refused for everyone.
+- **Back up the new file from now on** adds the new file to the connection once the restore is done. A file that was there before is not added. It shows only with **Change databases** and is off until you tick it.
+
+Through the API, `targetPath` names the path, see the [API reference](/user-guide/features/api-reference). An API key never reaches the files of the server DBackup runs on beyond the databases of the connection.
+
+A connection whose **Restore target** is switched off takes no restore, neither on the page nor through the API.
+
 ### Folders
 
 Every folder source of the backup is a row with:
@@ -162,7 +183,7 @@ sqlite3 /path/to/database.db ".restore backup.sqlite"
 ```
 
 - Replaces the content of the database file, and keeps the current state beside it as `<file>.bak-<timestamp>`
-- Another name becomes a new file in the same folder
+- Another name becomes a new file in the same folder, and with **Change databases** any path works, see [Path of a File](#path-of-a-file)
 - Each file of a connection with several restores on its own, see [SQLite](/user-guide/sources/sqlite#restore)
 
 ### Microsoft SQL Server
@@ -192,7 +213,7 @@ sqlpackage /Action:Import /SourceFile:backup.bacpac /TargetConnectionString:"...
 gbak -rep -user sysdba -password *** backup.fbk database.fdb
 ```
 
-- Restore target is limited to the source's pre-configured database aliases
+- Restores into the databases saved in the connection, and with **Change databases** into any path, see [Path of a File](#path-of-a-file)
 - Always replaces the target file's contents (no separate create-only step)
 - On a server that gives databases to customers, a target that is no saved alias asks for the same confirmation as a database a customer holds, since a path can still reach a customer's file under another name
 - See [Firebird source](/user-guide/sources/firebird) for alias configuration

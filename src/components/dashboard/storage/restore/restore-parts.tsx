@@ -27,13 +27,13 @@ export function OutcomeTag({ tone, icon = "none", children, className }: { tone:
     );
 }
 
-/** The arrow between a database and where it goes, amber when it overwrites, green and dashed when it is new. */
-export function FlowArrow({ tone }: { tone: OutcomeTone | null }) {
+/** The arrow between a database and where it goes, amber when it overwrites, green and dashed when it is new, grey and dashed when it cannot go there. */
+export function FlowArrow({ tone, dashed = tone === "success" }: { tone: OutcomeTone | null; dashed?: boolean }) {
     if (!tone) return <span aria-hidden="true" />;
     const color = tone === "warning" ? "stroke-warning" : tone === "success" ? "stroke-success" : "stroke-muted-foreground/60";
     return (
         <svg viewBox="0 0 56 14" className="h-3.5 w-12 shrink-0" aria-hidden="true">
-            <path d="M 2 7 L 48 7" className={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={tone === "success" ? "4 4" : undefined} fill="none" />
+            <path d="M 2 7 L 48 7" className={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={dashed ? "4 4" : undefined} fill="none" />
             <path d="M 44 2 L 51 7 L 44 12" className={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
     );

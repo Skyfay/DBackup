@@ -1,6 +1,7 @@
 import type { TriggerInfo } from "@/lib/runner";
 import type { KeyOverride } from "@/services/backup/key-resolution";
 import type { DatabaseMappingEntry } from "./database-mapping";
+import type { FileTargetPlan } from "./file-target-plan";
 import type { RestoreCaller } from "./restore-targets";
 
 /** Selects a directory entry (from a seekable v2 archive) to restore, and where to. */
@@ -108,6 +109,23 @@ export interface RestoreInput {
      * holds, see `assertTargetsConfirmed` in `customer-databases.ts`.
      */
     confirmedCustomerDatabases?: string[];
+    /**
+     * SQLite and Firebird: the request confirmed that the restore replaces a file the connection
+     * does not save, or a Firebird path nobody can look at. Without it such a target is refused,
+     * see `assertFileConfirmed` in `file-targets.ts`.
+     */
+    overwriteUnsavedFiles?: boolean;
+    /**
+     * SQLite and Firebird: adds each file the connection does not save yet to it, once its restore
+     * is done. Only for a caller who may change the connection, see `added-files.ts`.
+     */
+    addToConnection?: boolean;
+    /**
+     * SQLite and Firebird: where each database goes, as `RestoreService` checked it before the
+     * start, never from a request. The restore refuses a target that is another one by the time it
+     * writes, see `readyFileTarget`.
+     */
+    fileTargets?: FileTargetPlan;
     /**
      * Who started the restore, set by `RestoreService` from its caller, never by a request. The
      * restore of the directory sources writes the files only a platform admin may write by it, see

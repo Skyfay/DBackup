@@ -88,7 +88,7 @@ export interface DialogListItem {
     /** "warning" colors the detail, for an entry the action leaves out. */
     detailTone?: "muted" | "warning";
     /** A line under the name, such as why it failed. */
-    description?: string;
+    description?: React.ReactNode;
     icon?: IconComponent;
 }
 
@@ -128,7 +128,7 @@ function DialogItem({ item }: { item: DialogListItem }) {
                         </span>
                     )}
                 </div>
-                {item.description && <p className="mt-0.5 text-muted-foreground">{item.description}</p>}
+                {item.description && <div className="mt-0.5 text-muted-foreground">{item.description}</div>}
             </div>
         </li>
     );

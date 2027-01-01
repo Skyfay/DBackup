@@ -72,6 +72,7 @@ A new path that does one of these asks the named function, never a comparison of
 | Decrypts a whole file with a key it picks or tries | `wholeFileKeyRefusal`, since the name of a file does not say what it is |
 | Uses a saved login, a browse of a cloud drive included | `assertOffSharedLogins`. Sharing a destination asks `assertSharedLoginsAlone`. |
 | Writes restored files | `writeTargetRefusal` for the target, `callerReachesHost` for Docker volumes of the server, `restoredFileRefusal` for names like a backup or a sidecar |
+| Writes a restored SQLite or Firebird file | `planFileTargets` before the start and `readyFileTarget` before the write, over the rules of `resolveFileTarget` |
 | Saves or lists the folder of a directory source | `assertSourceFolder`, a restore folder `assertRestoreFolder` |
 | Uses a local path (Local Filesystem, SQLite, the shared folder of SQL Server) | `assertOffOwnData` or `resolveAdapterConfig` |
 | Lists every destination in a task | `scanRefusal` |

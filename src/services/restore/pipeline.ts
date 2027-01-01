@@ -18,7 +18,7 @@ import { createDecryptionStream } from "@/lib/crypto/stream";
 import { getDecompressionStream, CompressionType } from "@/lib/crypto/compression";
 import { LogEntry, LogLevel, LogType, RESTORE_STAGES } from "@/lib/core/logs";
 import { isMultiDbTar, readTarManifest } from "@/lib/adapters/database/common/tar-utils";
-import { legacySqliteTarget } from "./legacy-sqlite-target";
+import { legacyFileRestore } from "./legacy-file-target";
 import { logger } from "@/lib/logging/logger";
 import { wrapError, getErrorMessage, ServiceError } from "@/lib/logging/errors";
 import { verifyFileChecksum } from "@/lib/crypto/checksum";
@@ -660,13 +660,6 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
             dbConf.databaseMapping = databaseMapping;
         }
 
-        // A SQLite target is a file of the connection or a new one beside them, never a name on a server.
-        if (sourceConfig.adapterId === 'sqlite') {
-            dbConf.path = await legacySqliteTarget(input, dbConf);
-            dbConf.databases = undefined;
-            log(`SQLite target file: ${dbConf.path}`, 'info');
-        }
-
         if (privilegedAuth) {
             dbConf.privilegedAuth = privilegedAuth;
         }
@@ -676,7 +669,8 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
         const restoreFile = tempFile;
         if (!restoreFile) throw new Error("Restore source file was not staged");
 
-        const restoreResult = await withHost(sourceAdapter, dbConf, (restoreHost) => endedByAbort(sourceAdapter.restore(dbConf, restoreFile, withHostSignal(restoreHost, signal), (msg, level?: LogLevel, type?: LogType, details?: string) => {
+        // SQLite and Firebird write into files, which are looked at right before the write.
+        const restoreResult = await withHost(sourceAdapter, dbConf, (restoreHost) => legacyFileRestore(input, sourceConfig!, dbConf, restoreHost, log, (fileConf) => endedByAbort(sourceAdapter.restore(fileConf, restoreFile, withHostSignal(restoreHost, signal), (msg, level?: LogLevel, type?: LogType, details?: string) => {
             let finalLevel: LogLevel = level || 'info';
 
             if (!level) {
@@ -692,7 +686,7 @@ export async function runRestorePipeline(executionId: string, input: RestoreInpu
             currentProgress = p;
             currentDetail = detail || null;
             void logs.flush();
-        }), signal));
+        }), signal)));
 
         if (!restoreResult.success) {
             if (restoreResult.error) {

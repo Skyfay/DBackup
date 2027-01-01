@@ -13,6 +13,7 @@ import { RestoreConfirm } from "@/components/dashboard/storage/restore/restore-c
 import { RestoreBar, RestoreFailureCard, RestoreSteps, type RestoreStep } from "@/components/dashboard/storage/restore/restore-frame";
 import { RedisGuide } from "@/components/dashboard/storage/restore/redis-guide";
 import { RestoreHead } from "@/components/dashboard/storage/restore/restore-head";
+import { fileBlocker, fileSentence, newPaths } from "@/components/dashboard/storage/restore/file-target-model";
 import { databaseSentence, pickedCount, plural, restoreBlocker, restoreLabel } from "@/components/dashboard/storage/restore/restore-model";
 import { Notice, RestorePlaceholder } from "@/components/dashboard/storage/restore/restore-parts";
 import { DatabaseCopyRestore, isDatabaseCopyFile } from "@/components/dashboard/storage/restore/database-copy-restore";
@@ -20,7 +21,8 @@ import { SystemRestore } from "@/components/dashboard/storage/restore/system-res
 import { useRestoreAnalysis } from "@/components/dashboard/storage/restore/use-restore-analysis";
 import { useRestoreDatabases } from "@/components/dashboard/storage/restore/use-restore-databases";
 import { useRestoreFolders } from "@/components/dashboard/storage/restore/use-restore-folders";
-import { useRestoreStart } from "@/components/dashboard/storage/restore/use-restore-start";
+import { AddToConnection } from "@/components/dashboard/storage/restore/target-rights";
+import { useRestoreStart, type RestoreConsent } from "@/components/dashboard/storage/restore/use-restore-start";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewSwitch } from "@/components/ui/view-switch";
@@ -64,8 +66,12 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
     // A restore started for one database, like from a day of the Database Explorer, ticks only it.
     const databases = useRestoreDatabases(file, analysis.databases, analysis.sizes, sourceType, searchParams.getAll("pick"));
     const folders = useRestoreFolders({ file, destinationId, directories: analysis.directories, applyKeyResolution, interceptKeyRequest });
+    // The files a restore into SQLite or Firebird writes that the connection does not save yet.
+    const single = databases.single;
+    const newFiles = databases.rights?.anyPath ? [...newPaths(databases.rows), ...(single && (single.kind === "new" || single.kind === "unchecked") ? [single.path] : [])] : [];
+    const [addFiles, setAddFiles] = useState(false);
     const run = useRestoreStart({
-        file, destinationId, scope, sourceType, target: databases.target, choices: databases.choices, classicName: databases.classicName,
+        file, destinationId, scope, sourceType, target: databases.target, choices: databases.choices, rows: databases.rows, addToConnection: addFiles && newFiles.length > 0, classicName: databases.classicName,
         folders: folders.folders, excludePatterns: folders.excludePatterns, keyOverrideRef,
     });
     const [step, setStep] = useState<RestoreStep>("databases");
@@ -102,7 +108,10 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
             : restoreBlocker({
                 needsServer: validity.dbTargetNeeded,
                 server: databases.target,
-                blockedBy: unreachable ?? (databases.compatibility && !databases.compatibility.ok ? databases.compatibility.text : null),
+                blockedBy: unreachable
+                    ?? (databases.compatibility && !databases.compatibility.ok ? databases.compatibility.text : null)
+                    ?? (databases.fileEngine && databases.ready ? fileBlocker(databases.rows) : null)
+                    ?? (single?.kind === "refused" ? "Pick another place for the database" : single?.kind === "checking" ? "Looking at where the database goes" : null),
                 anything: validity.atLeastOneSelected,
                 folders: folders.folders,
                 planError: folders.planError,
@@ -113,7 +122,7 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
     // What happens to each database is only known once the server answered.
     const waiting = !databases.target ? "Pick the server the databases go to" : databases.loadingServer ? "Looking at the server" : unreachable;
     const detail = [
-        named ? (databases.ready || !validity.dbTargetNeeded ? databaseSentence(databases.rows) : waiting) : validity.classicMode ? (databases.classicName ? `The dump comes back as ${databases.classicName}` : "The dump goes back into its original database") : null,
+        named ? (databases.ready || !validity.dbTargetNeeded ? (databases.fileEngine ? fileSentence(databases.rows) : databaseSentence(databases.rows)) : waiting) : validity.classicMode ? (databases.classicName ? `The dump comes back as ${databases.classicName}` : "The dump goes back into its original database") : null,
         folders.plan ? `${folders.plan.fileCount.toLocaleString()} files, ${formatBytes(folders.plan.totalBytes)}` : null,
     ].filter(Boolean).join(" · ");
 
@@ -126,8 +135,8 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
         });
     };
 
-    const start = async (withAdmin: boolean, overwriteCustomerDatabases?: boolean) => {
-        await run.start(withAdmin, overwriteCustomerDatabases);
+    const start = async (withAdmin: boolean, consent?: RestoreConsent) => {
+        await run.start(withAdmin, consent);
         setConfirming(false);
     };
 
@@ -187,6 +196,9 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
                 ) : (
                     !analysis.error && <Notice tone="warning" title="Nothing to restore here">This backup holds no folder this page can restore.</Notice>
                 )}
+                {current === "databases" && databases.ready && databases.fileEngine && newFiles.length > 0 && (
+                    <AddToConnection engine={databases.fileEngine} paths={newFiles} serverName={serverName ?? "the server"} checked={addFiles} onChange={setAddFiles} />
+                )}
                 <RestoreBar
                     title={title}
                     detail={detail}
@@ -200,14 +212,18 @@ export function RestoreClient({ canManageVault = false, canDownload = false, can
                     open={confirming}
                     onOpenChange={setConfirming}
                     rows={databases.rows}
-                    singleDump={validity.classicMode ? { name: databases.classicName.trim() } : null}
+                    singleDump={validity.classicMode ? {
+                        name: databases.classicName.trim(),
+                        outcome: !single ? undefined : single.kind === "new" ? "new" : single.kind === "unchecked" ? "not checked" : "overwrites",
+                        replacesUnsaved: single?.kind === "unsaved" || single?.kind === "unchecked",
+                    } : null}
                     folders={folders.folders}
                     targets={folders.targets}
                     serverName={serverName}
                     shapeOf={folders.shapeOf}
                     label={restoreLabel(dbCount, folderCount)}
                     pending={run.restoring}
-                    onConfirm={(overwriteCustomerDatabases) => void start(false, overwriteCustomerDatabases)}
+                    onConfirm={(consent) => void start(false, consent)}
                 />
             </>
         );

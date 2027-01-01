@@ -7,6 +7,7 @@
  */
 
 import { databaseNameProblem } from "@/lib/adapters/database/common/database-name";
+import { SQLITE_SIDE_FILE } from "@/lib/core/restore-target-path";
 
 export interface SqliteDatabase {
     name: string;
@@ -54,12 +55,12 @@ export function nameSqliteFiles(files: readonly SqliteDatabase[], saved: readonl
 }
 
 /** The folder of a file with its last separator, empty for a bare name. */
-function folderOf(filePath: string): string {
+export function folderOf(filePath: string): string {
     return filePath.slice(0, filePath.length - (filePath.split(/[\\/]/).pop() ?? "").length);
 }
 
 /** A path without doubled separators and `.` or `..` parts, to tell whether two name one file. */
-function plainPath(filePath: string): string {
+export function plainPath(filePath: string): string {
     const parts: string[] = [];
     for (const part of filePath.split("/")) {
         if (part === "" || part === ".") continue;
@@ -129,9 +130,6 @@ export function sqlitePathOf(config: Config, name: string): string {
     return found.path;
 }
 
-/** Files SQLite keeps beside a database, which a restore must never write a database into. */
-const SIDE_FILE = /-(wal|shm|journal)$/;
-
 /**
  * The file a restore writes into. The name of a database of the connection is its file. Any other
  * name becomes a new file of that name, beside the database the backup came from when the
@@ -147,7 +145,7 @@ export function sqliteTargetPath(config: Config, targetName: string, originalNam
     if (/[/\\]/.test(targetName) || ["", ".", ".."].includes(targetName)) {
         throw new Error(`Invalid SQLite target name '${targetName}': expected a file name without a directory`);
     }
-    if (SIDE_FILE.test(targetName)) {
+    if (SQLITE_SIDE_FILE.test(targetName)) {
         throw new Error(`Invalid SQLite target name '${targetName}': SQLite keeps files of its own under names with this ending`);
     }
     const beside = databases.find((entry) => entry.name === originalName) ?? databases[0];

@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         checkPermissionWithContext(ctx, PERMISSIONS.STORAGE.RESTORE);
 
         const body = await req.json();
-        const { file, scope, targetSourceId, targetDatabaseName, databaseMapping, directoryMapping, excludePatterns, privilegedAuth, profileIdOverride, overwriteCustomerDatabases } = body;
+        const { file, scope, targetSourceId, targetDatabaseName, databaseMapping, directoryMapping, excludePatterns, privilegedAuth, profileIdOverride, overwriteCustomerDatabases, overwriteUnsavedFiles, addToConnection } = body;
 
         // A path that leaves the destination answers 400, see `assertBackupPath`.
         const badPath = backupPathRefusal(file);
@@ -63,6 +63,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
             triggerInfo: { type: "Manual", label: startedBy },
             // Databases customers hold now on a shared server go back only once this is true.
             overwriteCustomerDatabases: overwriteCustomerDatabases === true,
+            // SQLite and Firebird: a file the connection does not save is replaced only once this is true.
+            overwriteUnsavedFiles: overwriteUnsavedFiles === true,
+            addToConnection: addToConnection === true,
         }, ctx);
 
         // Written once the restore was accepted and runs, with where it goes and what it picked.
@@ -75,6 +78,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
             targetDatabaseName,
             databaseMapping,
             directoryMapping,
+            fileTargets: result.fileTargets,
         });
         // The customers whose databases it overwrote, which their own History never shows, with
         // their ids, so the log of the home tenant shows the entry only to whoever reaches them all.
@@ -84,7 +88,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         await auditService.logFor(ctx, AUDIT_ACTIONS.RESTORE, AUDIT_RESOURCES.BACKUP, { ...details, ...named }, params.id);
 
         // result contains { success: true, executionId: string, message: "Restore started" }
-        const { overwritten: _overwritten, ...answer } = result;
+        const { overwritten: _overwritten, fileTargets: _fileTargets, ...answer } = result;
         return NextResponse.json(answer, { status: 202 });
 
     } catch (error: unknown) {

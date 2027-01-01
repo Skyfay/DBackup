@@ -154,7 +154,8 @@ Error: sqlite3: command not found
 Start the restore from **Backups** and pick the SQLite connection it goes into, see [Restore](/user-guide/features/restore).
 
 - A name the connection has goes into the file of that database. The current state is kept beside it as `<file>.bak-<timestamp>`.
-- Any other name becomes a new file of that name in the folder of the original, and overwrites no database of the connection.
+- Any other name becomes a new file of that name in the folder of the original.
+- With the permission **Change databases**, a file over SSH goes to any path, also into a new folder. On the server DBackup runs on only a platform admin picks another folder. See [Path of a File](/user-guide/features/restore#path-of-a-file).
 
 `sqlite3` writes the backup into the existing file and takes its locks. An app that has the file open reads the restored data afterwards, and the file keeps its owner and its permissions. DBackup needs write access to the file and to its folder. Still, stop the app where you can, since it may hold old data in its own memory. With several files of one app, stop it for the whole restore, because the files are restored one after the other.
 

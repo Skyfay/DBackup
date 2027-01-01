@@ -43,6 +43,14 @@ vi.mock('@/lib/core/registry', () => ({
 }));
 
 // A destination whose adapter is not registered yet registers them all first.
+// The look at a new SQLite file on its server, whose folder holds nothing of that name.
+vi.mock('@/lib/adapters/database/sqlite/target-file', () => ({
+    inspectTargetFile: vi.fn(async (_host: unknown, target: string, saved: string[]) => ({
+        path: target, kind: 'missing', folder: '/data', newFolders: [], writable: true, saved: saved.map(() => ({ same: false, folder: '/data' })),
+    })),
+    createTargetFile: vi.fn(async () => async () => undefined),
+}));
+
 vi.mock('@/lib/adapters', () => ({ registerAdapters: vi.fn() }));
 
 vi.mock('@/lib/adapters/config-resolver', () => ({

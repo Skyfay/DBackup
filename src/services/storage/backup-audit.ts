@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { logger } from "@/lib/logging/logger";
 import { NotFoundError, wrapError } from "@/lib/logging/errors";
 import { normalizeDatabaseMapping } from "@/services/restore/database-mapping";
+import type { FileTarget } from "@/services/restore/file-targets";
 import { findDestination, type DestinationLookup } from "@/services/sharing/destination-access";
 import type { FileRestoreTarget } from "@/services/restore/file-restore";
 import type { RestoreScope } from "@/services/restore/types";
@@ -89,6 +90,8 @@ export interface RestoreAuditInput {
     databaseMapping?: unknown;
     /** Entries with the connection each folder goes into. */
     directoryMapping?: unknown;
+    /** SQLite and Firebird: the file of each database, as the restore checked it. */
+    fileTargets?: readonly FileTarget[];
 }
 
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value : null);
@@ -108,6 +111,21 @@ function restoredDatabases(mapping: unknown, targetDatabaseName: unknown): strin
     }
     const single = text(targetDatabaseName);
     return single ? [single] : [];
+}
+
+/**
+ * The databases of a restore into files, each with the file it goes into when the connection does
+ * not save it, the folders the restore creates and the unknown files it replaces.
+ */
+function restoredFiles(targets: readonly FileTarget[]): { databases: string[]; newFolders?: string[]; replacedFiles?: string[] } {
+    const shownTarget = (target: FileTarget) => target.database ?? target.path;
+    const newFolders = targets.flatMap((target) => target.newFolders);
+    const replaced = targets.filter((target) => target.state === "unsaved" || target.state === "unchecked").map((target) => target.path);
+    return {
+        databases: targets.map((target) => (shownTarget(target) === target.originalName ? target.originalName : `${target.originalName} as ${shownTarget(target)}`)),
+        ...(newFolders.length > 0 ? { newFolders: [...new Set(newFolders)] } : {}),
+        ...(replaced.length > 0 ? { replacedFiles: replaced } : {}),
+    };
 }
 
 /** The connections the picked folders go into. */
@@ -130,13 +148,15 @@ export async function restoreAuditDetails(input: RestoreAuditInput): Promise<Rec
 
     const [backup, names] = await Promise.all([backupAuditDetails(input.destinationId, input.file), connectionNames(targetIds)]);
     const target = targetIds.flatMap((id) => names.get(id) ?? []).join(", ");
-    const databases = withDatabases ? restoredDatabases(input.databaseMapping, input.targetDatabaseName) : [];
+    const files = withDatabases && input.fileTargets ? restoredFiles(input.fileTargets) : null;
+    const { databases, ...fileDetails } = files ?? { databases: withDatabases ? restoredDatabases(input.databaseMapping, input.targetDatabaseName) : [] };
 
     return {
         action: "restore",
         ...backup,
         ...(target ? { target } : {}),
         ...(databases.length > 0 ? { databases } : {}),
+        ...fileDetails,
         ...(input.executionId ? { executionId: input.executionId } : {}),
     };
 }

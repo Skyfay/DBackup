@@ -27,6 +27,9 @@ import type { openArchiveForRestore } from "./file-restore";
 import type { ArchiveRestoreCallbacks } from "./archive-restore";
 import { sharedLogScrubber, type RunLog } from "./shared-restore-log";
 import { assertTargetsConfirmed } from "./customer-databases";
+import { addRestoredFile } from "./added-files";
+import { readyFileTarget, type ReadyFile } from "./file-target-plan";
+import { shownTarget } from "./file-targets";
 import type { RestoreInput } from "./types";
 import { findDestination } from "@/services/sharing/destination-access";
 import { listedDatabases } from "@/services/tenant/shared-servers";
@@ -131,8 +134,11 @@ export async function restoreDatabases(
     // refuses it where the login could do more than that owner.
     if (input.shared) dbConf.sharedRestore = true;
 
-    const targetFor = (dbName: string) =>
-        resolveDatabaseTarget(dbName, dbMapping, input.targetDatabaseName, selectedDbNames.length);
+    // A file the service checked before the start goes by that, anything else by its name.
+    const targetFor = (dbName: string) => {
+        const checked = input.fileTargets?.get(dbName);
+        return checked ? shownTarget(checked) : resolveDatabaseTarget(dbName, dbMapping, input.targetDatabaseName, selectedDbNames.length);
+    };
 
     // The run of a customer lands in their History, so every line of it, the adapter's included,
     // names their database and nothing else of the server or the backup. The provider's run reads
@@ -165,9 +171,12 @@ export async function restoreDatabases(
     // One transport for the whole database portion: the version probe, the
     // prepare step and every restoreOne share a single connection.
     let host: ReturnType<typeof createHost>;
+    // The same connection without the signal, for what cleans up after a cancel.
+    let plainHost: ReturnType<typeof createHost>;
     try {
         // A cancelled restore ends whatever command it runs at that moment.
-        host = withHostSignal(createHost(resolveTransport(sourceAdapter, dbConf)), signal);
+        plainHost = createHost(resolveTransport(sourceAdapter, dbConf));
+        host = withHostSignal(plainHost, signal);
     } catch (error) {
         space.release();
         throw error;
@@ -223,6 +232,7 @@ export async function restoreDatabases(
 
             // From here on a cancel leaves the target as far as the restore got.
             let writing = false;
+            let file: ReadyFile | null = null;
             try {
                 record?.startDatabase(dbName);
                 log(`Fetching dump for '${dbName}' (${archive.ranged ? "ranged read" : "from downloaded archive"})...`, 'info');
@@ -243,14 +253,17 @@ export async function restoreDatabases(
 
                 // Checked again right before the write, since staging the dump takes a while and the
                 // tenant of the server may give the database away, take it back or move it meanwhile.
-                await assertTargetsConfirmed(input, [targetName]);
+                // A file is looked at again as well, with every link there is now.
+                file = await readyFileTarget(input, sourceConfig, dbConf, { originalName: dbName, targetName }, host);
+                if (!file) await assertTargetsConfirmed(input, [targetName]);
                 signal?.throwIfAborted();
+                for (const folder of file?.target.newFolders ?? []) log(`Created the folder ${folder}`, 'info');
                 log(`Restoring database: ${dbName} → ${targetName}`, 'info');
                 writing = true;
                 await endedByAbort(sourceAdapter.restoreOne(
-                    dbConf,
+                    file?.config ?? dbConf,
                     dumpPath,
-                    targetName,
+                    file?.targetName ?? targetName,
                     host,
                     (msg, level, type, details) => log(msg, level, type, details),
                     (percent, detail) => {
@@ -265,10 +278,13 @@ export async function restoreDatabases(
                 restoredDatabases.push(targetName);
                 record?.endDatabase(dbName, true);
                 log(`Database restored: ${targetName}`, 'success');
+                if (file) await addRestoredFile(input, file.target, log);
             } catch (e: unknown) {
+                // A new file and its folders go again, so a failed restore leaves nothing half written.
+                await file?.undo?.(plainHost).catch(() => {});
                 if (signal?.aborted) {
                     record?.endDatabase(dbName, false);
-                    if (writing) log(`The restore of '${targetName}' was stopped, so the database may be incomplete.`, 'warning');
+                    if (writing && !file?.undo) log(`The restore of '${targetName}' was stopped, so the database may be incomplete.`, 'warning');
                     throw signal.reason;
                 }
                 // The log scrubs the line for a customer's run, the provider's run keeps the error whole.

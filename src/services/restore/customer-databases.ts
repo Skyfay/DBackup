@@ -145,7 +145,7 @@ async function givesToCustomers(sourceId: string): Promise<boolean> {
  * The names of the databases a backup holds, as its metadata lists them, null when it lists none or
  * cannot be read. An archive and a backup of an earlier version both list them there.
  */
-async function backupDatabaseNames(input: RestoreInput): Promise<string[] | null> {
+export async function backupDatabaseNames(input: RestoreInput): Promise<string[] | null> {
     try {
         const { adapter, config } = await resolveStorageAdapter(input.storageConfigId);
         const meta = await readBackupMetadata(adapter, config, input.file);
@@ -185,12 +185,15 @@ function overwriteRefusal(held: readonly CustomerDatabase[], ending: string): Va
  * The customers' databases an ordinary restore overwrites, refused unless the request confirms it.
  * A customer's own restore of its database never asks, and a restore of files writes no database.
  * A backup whose databases are unknown counts every database of the server and `targetDatabaseName`.
+ *
+ * @param checked What a restore into files writes into, when its targets were checked already, see
+ *   `planFileTargets`. They follow every link, which the names of the request do not.
  */
-export async function assertCustomerDatabasesConfirmed(input: RestoreInput): Promise<CustomerDatabase[]> {
+export async function assertCustomerDatabasesConfirmed(input: RestoreInput, checked?: string[]): Promise<CustomerDatabase[]> {
     if (input.shared || !input.targetSourceId || input.scope === "files") return [];
     // A server nobody was given anything on asks nothing, without reading the backup.
     if (!(await givesToCustomers(input.targetSourceId))) return [];
-    const names = await restoredNames(input);
+    const names = checked ?? await restoredNames(input);
     const held = names
         ? await customerDatabases(input.targetSourceId, names)
         : uniqueByName([

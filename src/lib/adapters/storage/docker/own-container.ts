@@ -48,12 +48,16 @@ export function containerIdsIn(text: string): string[] {
     return [...ids];
 }
 
+/** Whether Docker or Podman left its marker file, which a server that only hosts containers lacks, while its mounts name their ids too. */
+export async function hasContainerMarker(): Promise<boolean> {
+    return (await exists("/.dockerenv")) || (await exists("/run/.containerenv"));
+}
+
 /** Reads what this process knows of its own container. */
 export async function ownContainerHints(): Promise<OwnContainerHints> {
     const [mountinfo, cgroup] = await Promise.all([readOrEmpty("/proc/self/mountinfo"), readOrEmpty("/proc/self/cgroup")]);
     const ids = [...new Set([...containerIdsIn(mountinfo), ...containerIdsIn(cgroup)])];
-    const marker = (await exists("/.dockerenv")) || (await exists("/run/.containerenv"));
-    return { inContainer: ids.length > 0 || marker, ids, hostname: os.hostname() };
+    return { inContainer: ids.length > 0 || (await hasContainerMarker()), ids, hostname: os.hostname() };
 }
 
 /**

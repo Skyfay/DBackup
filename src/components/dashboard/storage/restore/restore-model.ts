@@ -3,8 +3,8 @@
  * view and the sentences of the bar. Plain functions without React, so the rules can be tested.
  */
 
-import { sqliteTargetPath } from "@/lib/adapters/database/sqlite/databases";
 import type { ArchiveTreeSelection } from "@/components/dashboard/storage/archive-tree-selection";
+import type { FileState } from "./file-target-model";
 
 /** A database of the backup and the name it gets on the server it is restored into. */
 export interface DbChoice {
@@ -12,6 +12,10 @@ export interface DbChoice {
     name: string;
     targetName: string;
     selected: boolean;
+    /** SQLite and Firebird only: the file it goes to, in place of a name. */
+    path?: string;
+    /** The path was picked for a copy, so a file found there moves it on to the next free name. */
+    copy?: boolean;
 }
 
 /** A database the server has right now, from its statistics. */
@@ -25,9 +29,10 @@ export interface ServerDatabase {
 
 /**
  * What a restore does to a database. `unverified` is a target DBackup cannot look into, like a
- * Firebird path, `stays` one only the server has, which the restore leaves as it is.
+ * Firebird path, `refused` a path it may not write, `checking` one it still looks at, `stays` a
+ * database only the server has, which the restore leaves as it is.
  */
-export type DbOutcome = "overwrite" | "new" | "unverified" | "out" | "stays";
+export type DbOutcome = "overwrite" | "new" | "unverified" | "refused" | "checking" | "out" | "stays";
 
 export interface DbRow {
     id: string;
@@ -39,8 +44,8 @@ export interface DbRow {
     /** Its name on the server afterwards. */
     target: string;
     outcome: DbOutcome;
-    /** SQLite only: the file it is written into, or why it cannot be. */
-    file?: { path: string } | { problem: string };
+    /** SQLite and Firebird only: the file it is written into and what lies there. */
+    file?: FileState;
     /** Bytes of the database of that name on the server now. */
     thereSize: number | null;
     /**
@@ -77,11 +82,11 @@ export function customerOverwrites(rows: DbRow[]): DbRow[] {
 }
 
 /** The rows of the list: every database of the backup, then the ones only the server has. */
-export function buildDbRows(choices: DbChoice[], server: ServerDatabase[], sizes: Map<string, number>, unverified: boolean, holders: CustomerHolders = new Map()): DbRow[] {
+export function buildDbRows(choices: DbChoice[], server: ServerDatabase[], sizes: Map<string, number>, holders: CustomerHolders = new Map()): DbRow[] {
     const byName = new Map(server.map((database) => [database.name, database]));
     const rows: DbRow[] = choices.map((choice) => {
         const there = byName.get(choice.targetName);
-        const outcome: DbOutcome = !choice.selected ? "out" : unverified ? "unverified" : there ? "overwrite" : "new";
+        const outcome: DbOutcome = !choice.selected ? "out" : there ? "overwrite" : "new";
         return {
             id: choice.id,
             source: choice.name,
@@ -110,18 +115,16 @@ export function buildDbRows(choices: DbChoice[], server: ServerDatabase[], sizes
     return [...rows, ...staying];
 }
 
-export type DbFilter = "all" | "overwrite" | "new" | "stays" | "out";
+export type DbFilter = "all" | "overwrite" | "new" | "unverified" | "refused" | "stays" | "out";
 
 export function matchesFilter(row: DbRow, filter: DbFilter): boolean {
-    if (filter === "all") return true;
-    if (filter === "new") return row.outcome === "new" || row.outcome === "unverified";
-    return row.outcome === filter;
+    return filter === "all" || row.outcome === filter;
 }
 
 export function filterCounts(rows: DbRow[]): Record<DbFilter, number> {
-    const counts: Record<DbFilter, number> = { all: rows.length, overwrite: 0, new: 0, stays: 0, out: 0 };
+    const counts: Record<DbFilter, number> = { all: rows.length, overwrite: 0, new: 0, unverified: 0, refused: 0, stays: 0, out: 0 };
     for (const row of rows) {
-        for (const filter of ["overwrite", "new", "stays", "out"] as const) {
+        for (const filter of ["overwrite", "new", "unverified", "refused", "stays", "out"] as const) {
             if (matchesFilter(row, filter)) counts[filter]++;
         }
     }
@@ -143,7 +146,7 @@ export interface LineGroup {
 export function lineGroups(rows: DbRow[]): LineGroup[] {
     const fromBackup = rows.filter((row) => row.source !== null);
     const groups: LineGroup[] = [];
-    for (const outcome of ["overwrite", "new", "unverified"] as const) {
+    for (const outcome of ["overwrite", "new"] as const) {
         const same = fromBackup.filter((row) => row.picked && row.outcome === outcome && row.target === row.source);
         if (same.length > 0) groups.push({ key: `same:${outcome}`, outcome, rows: same, renamed: false });
     }
@@ -153,19 +156,6 @@ export function lineGroups(rows: DbRow[]): LineGroup[] {
     const out = fromBackup.filter((row) => !row.picked);
     if (out.length > 0) groups.push({ key: "out", outcome: "out", rows: out, renamed: false });
     return groups;
-}
-
-/** The rows of a restore into SQLite with the file each one goes into, by the rule of the adapter. */
-export function withSqliteFiles(rows: DbRow[], server: ServerDatabase[]): DbRow[] {
-    const databases = server.flatMap(({ name, path }) => (path ? [{ name, path }] : []));
-    if (databases.length === 0) return rows;
-    return rows.map((row) => {
-        try {
-            return { ...row, file: { path: sqliteTargetPath({ databases }, row.target, row.source ?? undefined) } };
-        } catch (error) {
-            return { ...row, file: { problem: error instanceof Error ? error.message : "This name cannot be used." } };
-        }
-    });
 }
 
 /**

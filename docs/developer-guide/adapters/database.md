@@ -532,6 +532,8 @@ A SQLite connection lists its files under a name each in `databases`, like the a
 
 `restoreOne()` never deletes a database file, because an app that has it open would go on reading and writing the deleted one. It creates a copy with `cp`, which keeps the permissions, and fills it with `.backup`, which also holds what still lies in the `-wal` file, and writes with `.restore` into the existing file. When the page sizes differ and the target is in WAL mode, SQLite refuses that, so the adapter leaves WAL mode first, which fails while an app has the database open. Only a file `sqlite3` cannot read as a database keeps the plain copy and is replaced.
 
+Which file a restore of SQLite or Firebird may write into is decided in `src/services/restore/file-targets.ts`, never in the adapter. `resolveFileTarget` turns a name or a `targetPath` into the real file, with every link resolved on the machine that writes (`inspectTargetFile` in `sqlite/target-file.ts`, a plain `sh` script). Any path takes `sources:write` in the tenant of the connection, and a local file a platform admin with a session in the home tenant (`mayPickAnyPath`). `planFileTargets` checks every target before the run starts, `readyFileTarget` again right before each write, and a new file is created with `O_EXCL` first and removed again when the restore fails. The restore page asks the same rules through `POST /api/adapters/{id}/restore-target`.
+
 On a connection that gives databases to customers, `customer-databases.ts` treats a restore target like one on Firebird: a file name counts as every database whose file is called like it, and a target that is no database of the connection asks the same confirmation.
 
 ## Redis Adapter

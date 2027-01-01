@@ -253,7 +253,7 @@ export async function getServerCustomers(sourceId: string): Promise<{ success: t
 export async function getCustomerDatabases(sourceId: string, names: string[]): Promise<{ success: true; data: { database: string; customer: string | null }[] } | { success: false; error: string }> {
     const viewer = await checkPermission(PERMISSIONS.STORAGE.RESTORE);
     const id = IdSchema.safeParse(sourceId);
-    const wanted = z.array(z.string().min(1).max(200)).max(1000).safeParse(names);
+    const wanted = z.array(z.string().min(1).max(4096)).max(1000).safeParse(names);
     if (!id.success || !wanted.success) return { success: false, error: "Invalid request" };
     try {
         const held = await customerDatabases(id.data, wanted.data);

@@ -10,11 +10,12 @@ import { connectionPlace, credentialPlace } from "@/services/audit/record-names"
  * or asking whether it makes snapshots. It reaches a server of the caller's choosing like the test
  * of a connection, so the audit log keeps it once it ran, whether the server answered or not.
  * `volume_list` and `volume_sizes` read the volumes of a Docker connection, `path_check` whether a
- * folder of a restore target holds files, `token_check` whether a saved login of a cloud drive is
+ * folder of a restore target holds files, `target_check` the files a restore of SQLite would write
+ * into, `token_check` whether a saved login of a cloud drive is
  * still authorized, `storage_check` lists destinations again for Check now, and `sso_check` reads
  * the endpoints of a sign-in provider from the address its dialog names.
  */
-export type ProbeAction = "folder_browse" | "snapshot_check" | "volume_list" | "volume_sizes" | "path_check" | "token_check" | "storage_check" | "sso_check";
+export type ProbeAction = "folder_browse" | "snapshot_check" | "volume_list" | "volume_sizes" | "path_check" | "target_check" | "token_check" | "storage_check" | "sso_check";
 
 /** Who looked, as a route knows them: a request with its API key, or the session of a viewer. */
 export type ProbeActor = Pick<AuthContext, "userId" | "authMethod" | "apiKeyId">;

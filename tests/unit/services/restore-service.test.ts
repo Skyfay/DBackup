@@ -356,8 +356,10 @@ describe('RestoreService', () => {
             return mockStorageAdapter;
         });
 
-        // DB Configs, the first read by the check of the tenant of the target.
+        // DB Configs, the first read by the check of the tenant of the target, then by the ones of its switch and its files.
         prismaMock.adapterConfig.findUnique
+            .mockResolvedValueOnce(mockSourceConfig as any)
+            .mockResolvedValueOnce(mockSourceConfig as any)
             .mockResolvedValueOnce(mockSourceConfig as any)
             .mockResolvedValueOnce(mockSourceConfig as any)
             .mockResolvedValueOnce(mockStorageConfig as any)

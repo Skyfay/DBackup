@@ -31,7 +31,9 @@ process.chdir(__dirname);
 // `pnpm start` in a checkout reads its .env. What is set already counts, and the image has no such file.
 if (fs.existsSync(path.join(__dirname, ".env"))) process.loadEnvFile(path.join(__dirname, ".env"));
 
-const port = parseInt(process.env.PORT || "3000", 10);
+// The app warns about a PORT that is none, see src/lib/server/env-validation.ts.
+const askedPort = /^\d+$/.test(process.env.PORT ?? "") ? Number(process.env.PORT) : 0;
+const port = askedPort >= 1 && askedPort <= 65535 ? askedPort : 3000;
 const hostname = process.env.HOSTNAME || "0.0.0.0";
 const disableHttps = process.env.DISABLE_HTTPS === "true";
 const certsDir = process.env.CERTS_DIR || "/data/certs";

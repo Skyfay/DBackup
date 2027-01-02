@@ -36,6 +36,9 @@ _resolve_secret BETTER_AUTH_SECRET
 # cannot be undone and the app would then refuse to start with the same key anyway.
 sh /usr/local/lib/dbackup/check-encryption-key.sh
 
+# An empty line like DATABASE_URL= in a compose file counts as not set, Prisma would stop at it.
+export DATABASE_URL="${DATABASE_URL:-file:/data/db/dbackup.db}"
+
 # ─── Configurable UID/GID ────────────────────────────────────
 # Defaults match the build-time user (1001:1001).
 # Override with PUID/PGID env vars to match host user permissions.

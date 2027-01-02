@@ -37,6 +37,13 @@ describe("the login page after a sign-in a provider refused for a tenant", () =>
         expect(problem.title).toBe("Not through this provider");
     });
 
+    it("says that a sign-in was not finished instead of blaming the provider", async () => {
+        const { code, problem } = await problemAfter("state_mismatch");
+
+        expect(code).toBe("state_mismatch");
+        expect(problem.title).toBe("Sign-in not finished");
+    });
+
     it("falls back to a general failure for an error it does not know", async () => {
         const { code, problem } = await problemAfter("something else");
 

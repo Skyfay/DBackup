@@ -104,7 +104,7 @@ A new path that does one of these asks the named function, never a comparison of
 
 ### better-auth endpoints
 
-The browser calls some better-auth endpoints itself, so page checks are not enough. `beforeAuth` in `src/lib/auth/index.ts` refuses them through `profile-guard.ts`. A new endpoint that changes the profile goes into `PROFILE_ENDPOINTS`, or into `SERVER_ONLY_ENDPOINTS` when an action of DBackup wraps it, and gets its audit entry in `security-audit.ts`. DBackup trusts no device, so a truthy `trustDevice` is refused. `sign-up-guard.ts` refuses a sign-up from the browser once an account exists.
+The browser calls some better-auth endpoints itself, so page checks are not enough. `beforeAuth` in `src/lib/auth/index.ts` refuses them through `profile-guard.ts`. A new endpoint that changes the profile goes into `PROFILE_ENDPOINTS`, or into `SERVER_ONLY_ENDPOINTS` when an action of DBackup wraps it, and gets its audit entry in `security-audit.ts`. `main-address-guard.ts` refuses a provider or a passkey at another address than `BETTER_AUTH_URL`, and names that address only to one of `TRUSTED_ORIGINS`. DBackup trusts no device, so a truthy `trustDevice` is refused. `sign-up-guard.ts` refuses a sign-up from the browser once an account exists.
 
 ## Audit log
 

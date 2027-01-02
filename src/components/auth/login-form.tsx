@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { wrapError } from "@/lib/logging/errors"
 import { logger } from "@/lib/logging/logger"
 import type { DomainProvider, LoginProvider } from "@/services/auth/login-page-service"
+import { addressProblem } from "./address-problems"
 import { needsSecondFactor, signInError, ssoProblem, type LoginProblem } from "./login-problems"
 import { SecondFactorStep } from "./second-factor-step"
 import { SignInStep, type LoginValues } from "./sign-in-step"
@@ -129,7 +130,9 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
                 ...(loginHint ? { loginHint } : {}),
             })
             if (result.error) {
-                failed(result.error.message)
+                const address = addressProblem(result.error, `${provider.name} signs you in`)
+                if (address) setProblem(address)
+                else failed(result.error.message)
                 return false
             }
             return true
@@ -184,7 +187,9 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
         }
         try {
             const result = await signIn.passkey({ fetchOptions: { onSuccess: () => router.push(target) } })
-            if (result?.error) failed(String(result.error.message ?? ""))
+            const address = result?.error ? addressProblem(result.error, "Passkeys work") : null
+            if (address) setProblem(address)
+            else if (result?.error) failed(String(result.error.message ?? ""))
         } catch (error: unknown) {
             failed(error instanceof Error ? error.message : undefined)
         } finally {
@@ -234,6 +239,11 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
                         if (needsSecondFactor(context.error)) {
                             setFactors(null)
                             setStep("factor")
+                            return
+                        }
+                        const address = addressProblem(context.error)
+                        if (address) {
+                            setProblem(address)
                             return
                         }
                         form.setError("password", { message: signInError(context.error) }, { shouldFocus: true })

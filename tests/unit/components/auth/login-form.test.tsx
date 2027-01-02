@@ -91,6 +91,47 @@ describe("the sign-in of the login page", () => {
         expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
     });
 
+    it("links the main address when a provider cannot sign in at the open one", async () => {
+        const user = renderForm();
+        mocks.sso.mockResolvedValue({ error: { status: 403, code: "OTHER_ADDRESS", message: "refused", mainAddress: "https://backup.example.ch" } });
+
+        await user.click(screen.getByRole("button", { name: "Continue with Pocket ID" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Pocket ID signs you in only at https://backup.example.ch, not at the address you opened.");
+        expect(screen.getByRole("link", { name: "https://backup.example.ch" })).toHaveAttribute("href", "https://backup.example.ch");
+    });
+
+    it("says the same for a passkey instead of the error of the browser", async () => {
+        const user = renderForm();
+        mocks.passkey.mockResolvedValue({ error: { status: 403, code: "OTHER_ADDRESS", message: "refused", mainAddress: "https://backup.example.ch" } });
+
+        await user.click(screen.getByRole("button", { name: "Sign in with a passkey" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Passkeys work only at https://backup.example.ch");
+    });
+
+    it("names the variables at an address DBackup does not know, instead of Invalid origin at the password", async () => {
+        const user = renderForm();
+        answer(mocks.email, { error: { status: 403, code: "INVALID_ORIGIN", message: "Invalid origin" } });
+
+        await user.type(screen.getByLabelText("Email"), "manu@example.ch");
+        await user.type(screen.getByLabelText("Password"), "correct horse");
+        await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+        const note = await screen.findByRole("alert");
+        expect(note).toHaveTextContent("DBackup does not know this address");
+        expect(note).toHaveTextContent(`You opened ${window.location.origin}.`);
+        expect(note).toHaveTextContent("BETTER_AUTH_URL or adds it to TRUSTED_ORIGINS and restarts DBackup.");
+        expect(screen.queryByText("Invalid origin")).not.toBeInTheDocument();
+        expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("does not blame the provider when the sign-in took too long or ended in another browser", () => {
+        renderForm({ errorCode: "state_mismatch" });
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Sign-in not finished");
+    });
+
     it("asks for the email first when a provider claims a domain, and its button says where it goes", async () => {
         const user = renderForm({ providers: [authentik, pocket] });
 

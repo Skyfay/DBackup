@@ -275,7 +275,8 @@ describe("the sign-in of the login page", () => {
             await user.click(screen.getByRole("button", { name: "Sign in" }));
 
             await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(invitation));
-            expect(mocks.email).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: invitation }));
+            // better-auth would load the page a second time for a callbackURL.
+            expect(mocks.email).toHaveBeenCalledWith(expect.not.objectContaining({ callbackURL: expect.anything() }));
         });
 
         it("goes there after the second factor", async () => {

@@ -31,11 +31,16 @@ setup("creates the first account and prepares the instance", async ({ page }) =>
 
     // The tests send more requests in a minute than a person does.
     await page.goto("/dashboard/settings?part=rate-limits");
+    let changed = false;
     for (const [label, value] of [["Sign-ins, requests", "1000"], ["Reads through the API, requests", "10000"], ["Changes through the API, requests", "1000"]]) {
-        await page.getByLabel(label, { exact: true }).fill(value);
+        const limit = page.getByLabel(label, { exact: true });
+        changed ||= (await limit.inputValue()) !== value;
+        await limit.fill(value);
     }
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    // The button exists only while there is something to save. A retry finds the limits saved already.
+    const save = page.getByRole("button", { name: "Save changes" });
+    if (changed) await save.click();
+    await expect(save).toBeHidden();
 
     // The Vault key the backups of the tests are encrypted with. Keys are made on this page only.
     await page.goto("/dashboard/vault?tab=encryption");

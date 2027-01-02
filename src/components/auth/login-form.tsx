@@ -207,10 +207,10 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
         setLoading(true)
         setProblem(null)
         try {
+            // Without a callbackURL, for which better-auth would load the page a second time as a new document.
             await signIn.email({
                 email,
                 password,
-                callbackURL: target,
                 fetchOptions: {
                     onSuccess: (context) => {
                         if (context.data?.twoFactorRedirect) {

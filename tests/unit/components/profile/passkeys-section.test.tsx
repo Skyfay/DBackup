@@ -6,7 +6,7 @@ import { PasskeysSection } from "@/components/dashboard/profile/passkeys-section
 const mocks = vi.hoisted(() => ({ addPasskey: vi.fn(), success: vi.fn(), error: vi.fn() }));
 
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error, info: vi.fn() } }));
-vi.mock("@/app/actions/auth/user", () => ({ togglePasskeyTwoFactor: vi.fn() }));
+vi.mock("@/client/actions/auth/user", () => ({ togglePasskeyTwoFactor: vi.fn() }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { passkey: { addPasskey: mocks.addPasskey } } }));
 
 async function addPasskey() {

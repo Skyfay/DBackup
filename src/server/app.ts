@@ -4,6 +4,9 @@
  * `server/dev.ts`, which call `handle` for each request.
  */
 
+// First, the modules below read the environment while they load.
+import "@/lib/server/env-settled";
+
 import { Server, type IncomingMessage, type ServerResponse } from "node:http";
 import fastifyCompress from "@fastify/compress";
 import Fastify, { type FastifyInstance } from "fastify";

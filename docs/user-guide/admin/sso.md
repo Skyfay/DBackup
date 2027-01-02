@@ -42,7 +42,7 @@ Each provider shows where it signs in, who is linked through it, the last sign-i
 The **Provider ID** is the end of the callback URL, like `https://backup.example.com/api/auth/sso/callback/pocket-id`. It can be changed while the provider is new and stays once it is saved.
 
 ::: tip The address in the callback URL
-The callback URL starts with `BETTER_AUTH_URL`. Set it to the address people open DBackup at, or the provider sends them back to the wrong place.
+The callback URL starts with `BETTER_AUTH_URL`. Set it to the address people open DBackup at, or the provider sends them back to the wrong place. Signing in through a provider works only at that address, not at a further one from `TRUSTED_ORIGINS`.
 :::
 
 ## Changing a Provider
@@ -189,6 +189,19 @@ The reverse proxy in front of the provider does not send `X-Forwarded-Proto`, so
 ### The provider could not be reached
 
 DBackup reads the configuration of the provider from the server, not from the browser. Check that the container resolves the host of the provider and trusts its certificate.
+
+A certificate from your own CA is not trusted by default. Mount the certificate of the CA as a PEM file, name it in `NODE_EXTRA_CA_CERTS` and start the container again:
+
+```yaml
+services:
+  dbackup:
+    environment:
+      - NODE_EXTRA_CA_CERTS=/certs/my-ca.crt
+    volumes:
+      - ./my-ca.crt:/certs/my-ca.crt:ro
+```
+
+The user of the container (`PUID`) has to be able to read the file. DBackup trusts this CA beside the public ones.
 
 ## Next Steps
 

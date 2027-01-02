@@ -33,6 +33,7 @@ Complete reference for all environment variables in DBackup.
 | `DBACKUP_AUTO_LOCK` | Set to `1` in the CI image to automatically lock every backup triggered via the API | - |
 | `DISABLE_EMAIL_LOGIN` | Set to `true` to switch off password sign-in | `false` |
 | `OIDC_AUTO_REDIRECT` | SSO provider ID to redirect to instead of showing the login page | - |
+| `NODE_EXTRA_CA_CERTS` | Path of a PEM file with further CAs to trust, like the one of an SSO provider with its own certificate. Node.js reads it at start, see [SSO / OIDC](/user-guide/admin/sso#the-provider-could-not-be-reached) | - |
 
 ### Notes
 
@@ -41,6 +42,7 @@ Complete reference for all environment variables in DBackup.
   ```bash
   TRUSTED_ORIGINS="https://192.168.1.10:3000,http://localhost:3000"
   ```
+  SSO and passkeys still work only at `BETTER_AUTH_URL`
 - **PORT** changes the internal port. When using custom ports, set both `PORT` and update your port mapping accordingly
 - **DATABASE_URL** has a sensible default and typically doesn't need to be set
 - **SQLITE_WAL_MODE** enables [WAL (Write-Ahead Logging)](https://www.sqlite.org/wal.html) mode by default so readers and the writer don't block each other. Set to `false` only if `/data` is on a filesystem that doesn't support WAL's shared-memory locking (e.g. some network shares/NFS mounts) - this falls back to SQLite's default rollback journal
@@ -111,8 +113,11 @@ openssl rand -base64 32
 DBackup validates all environment variables at startup using Zod schemas (`src/lib/server/env-validation.ts`).
 
 - **Required variables** (`ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`): Missing or invalid values produce a clear error box in the logs and **abort startup**.
-- **Optional variables**: Invalid values (e.g., non-URL in `BETTER_AUTH_URL`, non-numeric `PORT`) are logged as warnings but don't prevent startup.
-- **Defaults**: Optional variables have sensible defaults applied automatically if not set.
+- **Optional variables**: An invalid value (e.g., `backup.example.com` without `https://` in `BETTER_AUTH_URL`, a `PORT` that is no number) is ignored with a warning that names the variable, and its default counts. `TRUSTED_PROXIES` and `TRUSTED_PROXY_HEADER` are the exception, an invalid value of either one stops the start.
+- **Empty values**: An optional variable set to nothing, like `LOG_LEVEL=`, counts as not set.
+- **Path in `BETTER_AUTH_URL`**: It is cut off with a warning, since DBackup runs only at the root of an address.
+
+Modules of the app read the environment while they load, so `src/lib/server/env-settled.ts` is the first import of `src/server/app.ts` and removes what does not fit before any of them runs.
 
 ## Docker Secrets (`_FILE` convention)
 

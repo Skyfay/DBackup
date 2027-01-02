@@ -4,6 +4,7 @@ import { Link2, Loader2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { getMySsoConnections, initiateSsoConnect, unlinkMySsoAccount, type ConnectableProvider } from "@/client/actions/auth/sso-connections";
 import type { SsoConnection } from "@/client/types";
+import { addressMessage } from "@/components/auth/address-problems";
 import { ssoProblem } from "@/components/auth/login-problems";
 import { ProviderTile } from "@/components/oidc/provider-logo";
 import { DateDisplay } from "@/components/utils/date-display";
@@ -90,7 +91,7 @@ export function SignInProviders({ canManage }: { canManage: boolean }) {
         }
     };
 
-    const link = async (providerId: string) => {
+    const link = async ({ providerId, name }: ConnectableProvider) => {
         setLinking(providerId);
         try {
             const result = await initiateSsoConnect(providerId);
@@ -100,7 +101,12 @@ export function SignInProviders({ canManage }: { canManage: boolean }) {
                 return;
             }
             // The browser goes to the provider, so the spinner stays until it leaves.
-            await authClient.signIn.sso({ providerId, callbackURL: result.callbackURL, errorCallbackURL: LINK_ERROR_URL, requestSignUp: false });
+            const started = await authClient.signIn.sso({ providerId, callbackURL: result.callbackURL, errorCallbackURL: LINK_ERROR_URL, requestSignUp: false });
+            if (!started?.error) return;
+            const address = addressMessage(started.error, `${name} can be linked`);
+            if (address) toast.error(address.title, { description: address.text });
+            else toast.error(started.error.message || "The provider could not be linked.");
+            setLinking(null);
         } catch (error) {
             log.warn("Linking a provider failed", { providerId }, wrapError(error));
             toast.error("The provider could not be linked.");
@@ -153,7 +159,7 @@ export function SignInProviders({ canManage }: { canManage: boolean }) {
                                     <p className="truncate text-xs text-muted-foreground">Not linked, signs you in with one click once it is</p>
                                 </div>
                                 {canManage && (
-                                    <Button type="button" variant="outline" size="sm" disabled={linking !== null} onClick={() => void link(provider.providerId)}>
+                                    <Button type="button" variant="outline" size="sm" disabled={linking !== null} onClick={() => void link(provider)}>
                                         {linking === provider.providerId ? <Loader2 className="animate-spin" /> : <Link2 />}
                                         Link
                                     </Button>

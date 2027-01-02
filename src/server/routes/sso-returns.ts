@@ -20,6 +20,8 @@ const ERROR_CODES: Record<string, string> = {
     // verified. A link DBackup refuses itself goes to the login page directly, see sso-hooks.ts.
     "account not linked": "sso_email_unconfirmed",
     account_not_linked: "sso_email_unconfirmed",
+    // The time ran out, or another browser came back from the provider.
+    state_mismatch: "state_mismatch",
     // A provider of a tenant refused an email of another domain, see sso-guard.ts.
     "tenant sign-in refused": "sso_tenant_refused",
     // A provider of the platform refused a new account of a domain a tenant claims, see sso-guard.ts.

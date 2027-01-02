@@ -57,6 +57,20 @@ describe("the first start of a new DBackup", () => {
         expect(mocks.push).toHaveBeenCalledWith("/dashboard?from=sign-in");
     });
 
+    it("says at an address DBackup does not know which variables to set", async () => {
+        const user = userEvent.setup();
+        mocks.signUp.mockImplementation(async ({ fetchOptions }: { fetchOptions: { onError: (context: unknown) => void } }) => fetchOptions.onError({ error: { status: 403, code: "INVALID_ORIGIN", message: "Invalid origin" } }));
+        render(<FirstStart allowSignUp passwordRules={STANDARD} />);
+
+        await user.click(screen.getByRole("button", { name: /Start fresh/ }));
+        await user.type(screen.getByLabelText("Email"), "manu@example.ch");
+        await user.type(screen.getByLabelText("Password"), "Long enough 1");
+        await user.click(screen.getByRole("button", { name: "Create account" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("sets this one as BETTER_AUTH_URL or adds it to TRUSTED_ORIGINS");
+        expect(screen.queryByText("Invalid origin")).not.toBeInTheDocument();
+    });
+
     it("keeps the name and the email out of the first password", async () => {
         const user = userEvent.setup();
         render(<FirstStart allowSignUp passwordRules={STANDARD} />);

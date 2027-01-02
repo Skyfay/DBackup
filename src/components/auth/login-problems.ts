@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { domainOfEmail } from "@/lib/auth/sso-domain";
 
 /**
@@ -7,7 +8,7 @@ import { domainOfEmail } from "@/lib/auth/sso-domain";
 
 export interface LoginProblem {
     title: string;
-    text: string;
+    text: ReactNode;
 }
 
 /** An error as better-auth hands it to `onError`. */
@@ -15,6 +16,8 @@ export interface AuthError {
     status?: number;
     code?: string;
     message?: string;
+    /** The address of BETTER_AUTH_URL, when the open one is another trusted one, see `main-address-guard.ts`. */
+    mainAddress?: string;
 }
 
 /** The answers a provider sends back in `?error=`, set by the sign-in hooks. */
@@ -53,6 +56,9 @@ const SSO_PROBLEMS: Record<string, LoginProblem> = {
         title: "Your organization has its own sign-in",
         text: "Your email belongs to an organization that signs in through its own provider. Enter your email above to sign in through it.",
     },
+    // The time ran out, or the provider came back to a browser that did not start it. better-auth
+    // leads to the login page with this code itself when it no longer knows the sign-in.
+    state_mismatch: { title: "Sign-in not finished", text: "It took too long or ended in another browser. Start it again." },
     sso_error: { title: "Sign-in failed", text: "The provider answered with an error. Try again." },
 };
 

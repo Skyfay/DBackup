@@ -46,6 +46,16 @@ describe("adding a passkey in the profile", () => {
         expect(mocks.addPasskey).not.toHaveBeenCalled();
     });
 
+    it("names the main address when passkeys do not work at the open one", async () => {
+        vi.stubGlobal("PublicKeyCredential", class {});
+        mocks.addPasskey.mockResolvedValue({ error: { status: 403, code: "OTHER_ADDRESS", message: "refused", mainAddress: "https://backup.example.ch" } });
+
+        await addPasskey();
+
+        await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Open DBackup at its main address", { description: "Passkeys work only at https://backup.example.ch." }));
+        expect(mocks.success).not.toHaveBeenCalled();
+    });
+
     it("asks the browser for the passkey when it can", async () => {
         vi.stubGlobal("PublicKeyCredential", class {});
 

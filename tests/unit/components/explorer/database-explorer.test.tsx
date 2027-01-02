@@ -147,7 +147,8 @@ describe("Database Explorer", () => {
         serve({ data: { ...overview, coverage: false, jobs: [], databases: overview.databases.map((database) => ({ ...database, jobIds: [], lastBackup: null })) } });
         page("timeline");
 
-        expect(await screen.findByText("shop")).toBeInTheDocument();
+        // The list is read once more as soon as it is known that there is no timeline, which draws the row anew.
+        await waitFor(() => expect(screen.getByText("shop")).toBeInTheDocument());
         expect(screen.queryByText("Backed up by")).not.toBeInTheDocument();
         expect(screen.queryByRole("tab", { name: "Timeline view" })).not.toBeInTheDocument();
     });

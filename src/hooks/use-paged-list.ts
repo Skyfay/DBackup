@@ -6,6 +6,14 @@ import { wrapError } from "@/lib/logging/errors";
 
 const log = logger.child({ component: "usePagedList" });
 
+/** How long a load waits for the next key while someone types in the search. */
+const TYPING_MS = 250;
+
+/** What is typed in the search, a filter of text. A picked filter holds a list. */
+function typedText(filters: ColumnFiltersState): string {
+    return JSON.stringify(filters.filter(({ value }) => typeof value === "string").map(({ id, value }) => [id, value]));
+}
+
 export interface PagedResult<T> {
     rows: T[];
     total: number;
@@ -55,10 +63,13 @@ export function usePagedList<T>({
     const [isLoading, setIsLoading] = useState(false);
     // False until the first page arrived or failed, so the table shows its rows loading, not an empty list.
     const [loaded, setLoaded] = useState(false);
-    const firstLoad = useRef(true);
     // Starts with the rows per page of the profile.
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: initialPageSize ?? defaults.pageSize });
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initialFilters ?? []);
+
+    // The search the last load went out with, so only typing waits.
+    const typed = typedText(columnFilters);
+    const loadedTyped = useRef(typed);
 
     const inFlight = useRef(false);
     // Each request takes a ticket. A response only lands when it is still the newest one, so
@@ -102,18 +113,17 @@ export function usePagedList<T>({
         setColumnFilters(updater);
     }, []);
 
-    // Typing in the search box changes filters on every keystroke, so the first fetch after a
-    // change waits briefly. The very first one has nothing to wait for. Polling and page changes
-    // go through the same path, which keeps the in-flight guard the single place that serialises
-    // requests.
+    // Typing in the search box changes the filters on every keystroke, so its load waits briefly.
+    // Another page, a picked filter and the first load go out at once, still through a timer: a
+    // list that goes back to its first page after such a change then asks once and not twice.
     useEffect(() => {
         if (!enabled) return;
         const timer = setTimeout(() => {
-            firstLoad.current = false;
+            loadedTyped.current = typed;
             refresh(true);
-        }, firstLoad.current ? 0 : 250);
+        }, typed === loadedTyped.current ? 0 : TYPING_MS);
         return () => clearTimeout(timer);
-    }, [enabled, refresh]);
+    }, [enabled, refresh, typed]);
 
     useEffect(() => {
         if (!enabled || pollMs <= 0) return;

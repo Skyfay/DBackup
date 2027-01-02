@@ -17,19 +17,21 @@ This document lists the database engines and versions supported by DBackup.
 
 ## Docker Container Tools
 
-DBackup's Docker image is built on `node:24-slim` (Debian 12 bookworm) and includes:
+DBackup's Docker image is built on `debian:bookworm-slim` (Debian 12) with Node.js 24 and includes:
 
 | Package | Version | Supported Databases |
 | :--- | :--- | :--- |
-| `mariadb-client` | Debian 12 package, MariaDB 10.11 | MySQL 5.7+, MariaDB 10+ |
-| `postgresql-client-19` | 19.x from the PGDG repository | PostgreSQL 12-19 |
-| `mongodb-database-tools` | 100.16.1 | MongoDB 4-8 |
+| `mariadb`, `mariadb-dump` and `mariadb-admin` | Debian 12 package, MariaDB 10.11 | MySQL 5.7+, MariaDB 10+ |
+| `pg_dump`, `pg_restore` and `psql` | 19.x from the PGDG repository | PostgreSQL 12-19 |
+| `mongodump` and `mongorestore` | 100.16.1 | MongoDB 4-8 |
 | `sqlite3` | Debian 12 package | SQLite 3.x |
 | `redis-tools` | Debian 12 package | Redis, Valkey |
 | Firebird `gbak` and `isql` | 5.0.3 | Firebird 3-5 |
 | `sqlpackage` | 170.5.96, on the .NET 10 runtime | Azure SQL Database |
 
 The image has no MySQL client of its own. DBackup calls `mariadb-dump`, `mariadb` and `mariadb-admin` first, so MySQL servers are backed up with the MariaDB tools too.
+
+Other tools of these packages, like `pg_dumpall` or `mongoexport`, are not in the image. `scripts/check-image.js` lists every program the image has to have, and the build starts each of them.
 
 ## PostgreSQL
 
@@ -321,9 +323,8 @@ When a new database version is released:
    ```
 
 2. **Update Docker image** (if needed):
-   ```dockerfile
-   RUN apt-get install -y --no-install-recommends postgresql-client-19
-   ```
+   - The stage `sql-clients` of the `Dockerfile` takes `pg_dump`, `pg_restore` and `psql` out of `postgresql-client-19`.
+   - `PROGRAMS` in `scripts/check-image.js` holds the version the build expects.
 
 3. **Add the version to the dev lab**, see [Adding an Engine or Version](/developer-guide/reference/dev-lab#adding-an-engine-or-version)
 

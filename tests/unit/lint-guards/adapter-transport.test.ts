@@ -328,7 +328,7 @@ describe("transport lint guards", () => {
     });
 
     // Timeout raised well above the default, because this is the one test here that
-    // imports the entire adapter registry - aws-sdk, googleapis, dropbox, ssh2, mssql
+    // imports the entire adapter registry - aws-sdk, @googleapis/drive, dropbox, ssh2, mssql
     // and everything else behind it. On its own that takes under two seconds, but in
     // the full suite it competes with 300-odd other files for CPU and occasionally
     // crossed the 5 s default. The test asserts a structural property and has no

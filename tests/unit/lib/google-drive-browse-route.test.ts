@@ -16,11 +16,9 @@ vi.mock("@/services/auth/credential-service", () => ({
 }));
 // The drive of these tests is no destination shared with customers, which a test of its own covers.
 vi.mock("@/services/adapters/shared-login", () => ({ assertOffSharedLogins: vi.fn(async () => undefined) }));
-vi.mock("googleapis", () => ({
-    google: {
-        auth: { OAuth2: class { setCredentials() {} } },
-        drive: () => ({ files: { get: mocks.get, list: mocks.list } }),
-    },
+vi.mock("@googleapis/drive", () => ({
+    auth: { OAuth2: class { setCredentials() {} } },
+    drive: () => ({ files: { get: mocks.get, list: mocks.list } }),
 }));
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: "home-drive", profileId: null, credentialIds: ["config-login"] }) }));
 vi.mock("@/lib/logging/logger", () => ({

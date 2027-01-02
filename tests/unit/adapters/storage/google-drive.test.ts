@@ -22,17 +22,15 @@ const { mockDrive, mockSetCredentials, mockFs, mockPipeline } = vi.hoisted(() =>
     },
 }));
 
-vi.mock("googleapis", () => {
-    // Class-based mock so `new google.auth.OAuth2(...)` works
+vi.mock("@googleapis/drive", () => {
+    // Class-based mock so `new auth.OAuth2(...)` works
     class MockOAuth2 {
         setCredentials = mockSetCredentials;
     }
 
     return {
-        google: {
-            auth: { OAuth2: MockOAuth2 },
-            drive: vi.fn(() => mockDrive),
-        },
+        auth: { OAuth2: MockOAuth2 },
+        drive: vi.fn(() => mockDrive),
     };
 });
 

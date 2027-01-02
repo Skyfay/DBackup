@@ -1,6 +1,6 @@
 import { StorageAdapter, FileInfo, DirectoryBrowseEntry, StorageReadOptions } from "@/lib/core/interfaces";
 import { GoogleDriveSchema } from "@/lib/adapters/definitions";
-import { google, drive_v3 } from "googleapis";
+import { auth, drive as driveClient, drive_v3 } from "@googleapis/drive";
 import { Readable, Transform } from "stream";
 import fs from "fs/promises";
 import { createReadStream, createWriteStream } from "fs";
@@ -55,7 +55,7 @@ function createDriveClient(config: GoogleDriveConfig): drive_v3.Drive {
         throw new Error("Google Drive is not authorized. Please click 'Authorize with Google' to connect your account.");
     }
 
-    const oauth2Client = new google.auth.OAuth2(
+    const oauth2Client = new auth.OAuth2(
         config.clientId,
         config.clientSecret
     );
@@ -64,7 +64,7 @@ function createDriveClient(config: GoogleDriveConfig): drive_v3.Drive {
         refresh_token: config.refreshToken,
     });
 
-    const drive = google.drive({ version: "v3", auth: oauth2Client });
+    const drive = driveClient({ version: "v3", auth: oauth2Client });
     clientAccounts.set(drive, accountKey(config));
     return drive;
 }

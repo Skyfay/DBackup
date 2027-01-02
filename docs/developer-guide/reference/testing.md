@@ -88,7 +88,7 @@ The SSO tests sign in through Dex, an OpenID Connect provider in the same Compos
 | `postgres` | PostgreSQL 12 and 18, and 12 over SSH |
 | `mysql` | MySQL 5.7 and 9, MariaDB 10.4 and 11.8, and 5.7 and 10.4 over SSH |
 | `mongodb` | MongoDB 4.4 and 8.0 |
-| `mssql` | SQL Server 2017 and 2022 |
+| `mssql` | SQL Server 2017 and 2022, and an export and import with the `sqlpackage` of the image, which backs up Azure SQL Database |
 | `small` | Redis 6 and 8, Valkey 7.2 and 8, Firebird 3 and 5, SQLite over SSH, and a folder |
 | `customer` | PostgreSQL, MySQL, Redis and SQLite of a server with the packages of Ubuntu, over its OpenSSH, with the fallback to `mysqldump` |
 | `storage` | One backup to every destination, each listing it, restoring it and deleting it, and a test message on every notification channel |

@@ -67,6 +67,8 @@ scripts
 !scripts/backup-before-migrate.js
 !scripts/check-encryption-key.sh
 !scripts/copy-prisma-cli.js
+!scripts/trim-prisma.js
+!scripts/check-image.js
 !scripts/build-server.mjs
 !scripts/compress-client.mjs
 !scripts/copy-api-reference.mjs

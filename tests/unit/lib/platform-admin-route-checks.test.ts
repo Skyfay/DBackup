@@ -23,7 +23,7 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
 }));
 vi.mock("@/services/system/db-version-service", () => ({ listVersionHistory: (...args: unknown[]) => mocks.history(...args) }));
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: (...args: unknown[]) => mocks.credential(...args) }));
-vi.mock("googleapis", () => ({ google: {} }));
+vi.mock("@googleapis/drive", () => ({ auth: {}, drive: () => ({}) }));
 vi.mock("dropbox", () => ({ Dropbox: class {} }));
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },

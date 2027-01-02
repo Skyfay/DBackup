@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth/client";
+import { passkeyBlocker } from "@/lib/auth/passkey-support";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { SecretField, StepDialog } from "./security-dialogs";
@@ -129,6 +130,11 @@ export function PasskeysSection({ userId, canManage, canEndFactor, passkeyFactor
     const asksPassword = passkeyFactor && hasPassword;
 
     const add = async (name: string) => {
+        const blocker = passkeyBlocker();
+        if (blocker) {
+            toast.error(blocker);
+            return false;
+        }
         try {
             const result = await authClient.passkey.addPasskey({ name });
             if (result?.error) {

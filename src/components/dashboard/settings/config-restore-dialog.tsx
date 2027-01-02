@@ -1,9 +1,7 @@
-"use client";
-
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, RotateCw, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { RestartWait } from "@/components/config-restore/restart-wait";
 import { RestoreContents } from "@/components/config-restore/restore-contents";
 import { EncryptionKeyResolutionDialog, type KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";
@@ -43,7 +41,7 @@ interface Answer<T> {
 
 type Step = "file" | "check" | "restarting";
 
-/** The size of the files in a form, to refuse one the proxy would cut off before it is sent. */
+/** The size of the files in a form, to refuse one the server would refuse before it is sent. */
 function filesSize(formData: FormData): number {
     return ["backupFile", "metaFile"].reduce((sum, key) => {
         const file = formData.get(key);
@@ -62,7 +60,6 @@ async function post<T>(url: string, body: FormData | object): Promise<{ status: 
  * version is imported as a whole and says in a toast what it could not bring back.
  */
 export function ConfigRestoreDialog({ open, onOpenChange }: ConfigRestoreDialogProps) {
-    const router = useRouter();
     const [step, setStep] = useState<Step>("file");
     const [checked, setChecked] = useState<Checked | null>(null);
     const [busy, setBusy] = useState(false);
@@ -151,7 +148,7 @@ export function ConfigRestoreDialog({ open, onOpenChange }: ConfigRestoreDialogP
             }
             onOpenChange(false);
             reset();
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Restoring a configuration failed", {}, wrapError(error));
             setProblem("The restore failed.");

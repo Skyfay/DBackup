@@ -7,7 +7,7 @@ import type { UserRow } from "@/services/user/users-types";
 
 const mocks = vi.hoisted(() => ({ setUserPassword: vi.fn() }));
 
-vi.mock("@/app/actions/auth/user-security", () => ({ setUserPassword: (...args: unknown[]) => mocks.setUserPassword(...args) }));
+vi.mock("@/client/actions/auth/user-security", () => ({ setUserPassword: (...args: unknown[]) => mocks.setUserPassword(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const LENA = { id: "u1", name: "Lena Graf", email: "lena@example.ch", methods: [{ kind: "password" }], sessions: 0 } as unknown as UserRow;

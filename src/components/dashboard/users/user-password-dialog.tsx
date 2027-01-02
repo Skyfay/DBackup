@@ -1,9 +1,7 @@
-"use client";
-
 import { useId, useState } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { setUserPassword } from "@/app/actions/auth/user-security";
+import { setUserPassword } from "@/client/actions/auth/user-security";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Button } from "@/components/ui/button";

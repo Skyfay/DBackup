@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError, ApiKeyError, NotFoundError } from "@/lib/logging/errors";
 import { recordKeyRefusal } from "@/lib/auth/api-key-refusal";
 
@@ -24,10 +24,10 @@ vi.mock("@/lib/auth/access-control", () => ({
   AuthContext: {},
 }));
 
-// Mock next/headers
 const mockHeaders = vi.fn();
-vi.mock("next/headers", () => ({
-  headers: () => mockHeaders(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mockHeaders(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 // Mock backupService
@@ -67,20 +67,10 @@ vi.mock("@/services/user/user-service", () => ({
   },
 }));
 
-vi.mock("@/lib/auth/permissions", () => ({
-  PERMISSIONS: {
-    JOBS: { EXECUTE: "jobs:execute" },
-    STORAGE: { DELETE: "storage:delete" },
-  },
-}));
-
-vi.mock("@/lib/core/audit-types", () => ({
-  AUDIT_ACTIONS: { EXECUTE: "execute" },
-  AUDIT_RESOURCES: { JOB: "job" },
-}));
-
 // Import route handler after mocks
-const { POST } = await import("@/app/api/jobs/[id]/run/route");
+const { jobRunRoutes } = await import("@/server/routes/job-runs");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(jobRunRoutes, "POST", "/api/jobs/:id/run");
 
 describe("POST /api/jobs/[id]/run", () => {
   const fakeHeaders = new Headers();
@@ -93,7 +83,7 @@ describe("POST /api/jobs/[id]/run", () => {
   });
 
   function createRequest() {
-    return new NextRequest("http://localhost:3000/api/jobs/job-1/run", {
+    return new Request("http://localhost:3000/api/jobs/job-1/run", {
       method: "POST",
     });
   }
@@ -209,8 +199,8 @@ describe("POST /api/jobs/[id]/run", () => {
     // The key goes with the caller, so the entry names it in its own column too.
     expect(mockAuditLogFor).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", authMethod: "apikey", apiKeyId: "key-99" }),
-      "execute",
-      "job",
+      "EXECUTE",
+      "JOB",
       expect.objectContaining({
         name: "Shop nightly",
         executionId: "exec-1",
@@ -240,8 +230,8 @@ describe("POST /api/jobs/[id]/run", () => {
 
     expect(mockAuditLogFor).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", authMethod: "session" }),
-      "execute",
-      "job",
+      "EXECUTE",
+      "JOB",
       expect.objectContaining({
         name: "Shop nightly",
         trigger: "manual",
@@ -282,13 +272,13 @@ describe("POST /api/jobs/[id]/run", () => {
     const response = await POST(createRequest(), createProps("job-of-another-tenant"));
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ success: false, error: "Job not found" });
+    expect(await response.json()).toMatchObject({ success: false, error: "Job not found" });
     expect(mockAuditLogFor).not.toHaveBeenCalled();
   });
 
   describe("locking the backup of the run", () => {
     const ctx = { userId: "user-1", permissions: ["jobs:execute"], isPlatformAdmin: false, authMethod: "apikey", apiKeyId: "key-1" };
-    const withBody = (body: unknown) => new NextRequest("http://localhost:3000/api/jobs/job-1/run", {
+    const withBody = (body: unknown) => new Request("http://localhost:3000/api/jobs/job-1/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),

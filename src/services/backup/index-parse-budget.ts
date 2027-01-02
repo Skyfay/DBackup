@@ -1,3 +1,4 @@
+import { processState } from "@/lib/core/process-state";
 import { INDEX_MAX_INFLATED_BYTES, indexInflateLimit } from "@/lib/archive/limits";
 
 /**
@@ -46,4 +47,4 @@ export function createParseBudget(maxTextBytes: number = PARSE_MAX_TEXT_BYTES): 
 }
 
 /** The budget of every index parse of this process. */
-export const parseWithinBudget: ParseBudget = createParseBudget();
+export const parseWithinBudget: ParseBudget = processState("archive.parseBudget", () => createParseBudget());

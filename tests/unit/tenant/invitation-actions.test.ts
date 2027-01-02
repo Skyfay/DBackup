@@ -18,10 +18,9 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     getViewer: vi.fn(async () => mocks.viewer),
     currentSessionId: vi.fn(async () => null),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
-vi.mock("@/services/tenant/invitation-service", () => ({ INVITATION_MAX_DAYS: 30, invitationService: mocks.invitations }));
+vi.mock("@/services/tenant/invitation-service", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/services/tenant/invitation-service")>()), invitationService: mocks.invitations }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: { setActive: vi.fn(), find: vi.fn(async (id: string) => ({ id, name: "Acme GmbH" })) } }));
 vi.mock("@/services/user/group-service", () => ({ groupService: { find: vi.fn(async () => ({ id: "g-ops", name: "Operators", permissions: "[]", fullAccess: false })) } }));
 
@@ -37,7 +36,7 @@ function revokeWith(group: { name: string; permissions: string; fullAccess: bool
     });
 }
 
-const { acceptInvitation, createInvitation, listInvitations, revokeInvitation } = await import("@/app/actions/tenant/invitation");
+const { acceptInvitation, createInvitation, listInvitations, revokeInvitation } = await import("@/server/actions/tenant/invitation");
 
 const ALL_TENANTS_REFUSAL = "All tenants only reads. Open the tenant of the record to change it.";
 const ROOT = { id: "root", name: "Manu", isPlatformAdmin: true, tenantId: null, allTenants: true, permissions: [PERMISSIONS.USERS.READ, PERMISSIONS.USERS.WRITE] };

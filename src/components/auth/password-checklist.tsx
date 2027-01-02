@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle, CircleCheck } from "lucide-react";
 import { checkPassword, type PasswordOwner, type PasswordRules } from "@/lib/auth/password-policy";
 import { cn } from "@/lib/utils";

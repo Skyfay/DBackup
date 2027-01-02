@@ -11,7 +11,7 @@ const actions = vi.hoisted(() => ({
     createRetentionPolicy: vi.fn(),
     updateRetentionPolicy: vi.fn(),
 }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 
 const policy = (id: string, name: string, config: object, extra: { isDefault?: boolean; isSystem?: boolean; used?: number } = {}) => ({
     id,

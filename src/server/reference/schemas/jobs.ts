@@ -1,0 +1,138 @@
+import { z } from "zod";
+
+import { moment, object } from "../describe";
+
+export const JobConnection = object({
+    id: z.string(),
+    name: z.string().meta({ example: "Production MySQL" }),
+    adapterId: z.string().meta({ example: "mysql" }),
+    lastStatus: z.enum(["ONLINE", "DEGRADED", "OFFLINE"]).describe("Result of the latest health check."),
+}).meta({ id: "JobConnection", description: "A connection as the job list shows it, never with its config, which holds hosts and secrets." });
+
+export const JobRunSummary = object({
+    id: z.string().describe("Execution ID"),
+    status: z.enum(["Pending", "Running", "Success", "Partial", "Failed", "Cancelled"]),
+    startedAt: moment(),
+    endedAt: moment().nullable(),
+}).meta({ id: "JobRunSummary", description: "The newest run, live or finished." });
+
+export const JobOverview = object({
+    status: z.string().nullable().describe("Running or Pending while a run is live, otherwise the status of the last finished run. Null before the first run."),
+    runs: z.array(JobRunSummary).describe("The latest runs, oldest first, the live one included"),
+    lastRun: JobRunSummary.nullable().describe("The newest run, live or finished"),
+    error: z.string().nullable().describe("The last error of the last finished run, when it failed or finished partially"),
+    live: object({
+        executionId: z.string(),
+        status: z.enum(["Running", "Pending"]),
+        startedAt: moment(),
+        stage: z.string().nullable().meta({ description: "The pipeline stage, like \"Uploading\". Null until the run reports one.", example: "Uploading" }),
+        progress: z.int().nullable().describe("From 0 to 100."),
+    }).nullable().describe("The run that is still going, with how far it got"),
+    nextRunAt: moment().nullable().describe("When the scheduler runs the job next. Null for a paused job."),
+}).meta({ id: "JobOverview", description: "How a job is doing." });
+
+export const JobListItem = object({
+    id: z.string(),
+    name: z.string().meta({ example: "Daily MySQL Backup" }),
+    schedule: z.string().meta({ example: "0 2 * * *" }),
+    enabled: z.boolean(),
+    sourceId: z.string().nullable(),
+    databases: z.string().meta({ description: "JSON array of database names, empty for all of them", example: "[\"mydb\", \"analytics\"]" }),
+    compression: z.enum(["NONE", "GZIP", "BROTLI"]),
+    pgCompression: z.string().describe("Native PostgreSQL dump compression like `ZSTD:3`, empty for the default"),
+    encryptionProfileId: z.string().nullable(),
+    encryptionProfile: object({ id: z.string(), name: z.string() }).nullable(),
+    schedulePresetId: z.string().nullable(),
+    schedulePreset: object({ id: z.string(), name: z.string(), schedule: z.string() }).nullable().describe("The preset whose schedule the job follows instead of its own"),
+    namingTemplateId: z.string().nullable(),
+    namingTemplate: object({ id: z.string(), name: z.string() }).nullable(),
+    notificationEvents: z.string().meta({ example: "PARTIAL|FAILED" }),
+    skipVerification: z.boolean(),
+    backupMode: z.enum(["FULL", "INCREMENTAL"]),
+    fullEveryDays: z.int(),
+    verifyByHash: z.boolean(),
+    createdAt: moment(),
+    source: JobConnection.nullable().describe("The database the job dumps. Null for a job that only backs up folders."),
+    destinations: z.array(object({
+        configId: z.string(),
+        priority: z.int(),
+        retention: z.string().describe("JSON retention policy of this destination"),
+        retentionPolicyId: z.string().nullable(),
+        retentionPolicy: object({ name: z.string() }).nullable(),
+        config: JobConnection,
+    })),
+    sources: z.array(object({
+        configId: z.string(),
+        priority: z.int(),
+        path: z.string(),
+        excludePatterns: z.array(z.string()),
+        excludePatternPresetIds: z.array(z.string()),
+        stopContainers: z.boolean(),
+        config: JobConnection,
+    })).describe("The folders the job backs up"),
+    notifications: z.array(object({ id: z.string(), name: z.string(), adapterId: z.string() })),
+    notificationTemplates: z.array(object({ templateId: z.string(), priority: z.int(), template: object({ name: z.string() }) })),
+    overview: JobOverview,
+    tenantId: z.string(),
+}).meta({ id: "JobListItem", description: "A job as the job list returns it." });
+
+export const JobDestination = object({
+    id: z.string(),
+    configId: z.string(),
+    priority: z.int(),
+    retention: z.string().describe("JSON retention policy"),
+    config: object({ id: z.string(), name: z.string(), type: z.string(), adapterId: z.string() }).describe("The destination connection, never with its config."),
+    jobId: z.string(),
+    createdAt: moment(),
+    updatedAt: moment(),
+    retentionPolicyId: z.string().nullable(),
+}).meta({ id: "JobDestination" });
+
+export const Job = object({
+    id: z.string(),
+    name: z.string().meta({ example: "Daily MySQL Backup" }),
+    schedule: z.string().meta({ example: "0 2 * * *" }),
+    enabled: z.boolean(),
+    sourceId: z.string().nullable(),
+    compression: z.enum(["NONE", "GZIP", "BROTLI"]),
+    encryptionProfileId: z.string().nullable(),
+    databases: z.string().meta({ description: "JSON array of database names", example: "[\"mydb\", \"analytics\"]" }),
+    destinations: z.array(JobDestination),
+    source: object({ id: z.string(), name: z.string(), type: z.string(), adapterId: z.string() }).nullable().describe("The source connection, never with its config, which holds hosts and secrets."),
+    createdAt: moment(),
+    encryptionProfile: object({ id: z.string(), name: z.string() }).nullable(),
+    schedulePreset: object({ id: z.string(), name: z.string(), schedule: z.string() }).nullable(),
+    executions: z.array(object({ status: z.string(), startedAt: moment() })),
+    sources: z.array(object({
+        config: object({ type: z.string(), id: z.string(), name: z.string(), adapterId: z.string() }),
+        excludePatternPresets: z.array(object({ id: z.string() })),
+        id: z.string(),
+        path: z.string(),
+        jobId: z.string(),
+        createdAt: moment(),
+        configId: z.string(),
+        updatedAt: moment(),
+        priority: z.int(),
+        excludePatterns: z.string(),
+        useStagingCache: z.boolean(),
+        stopContainers: z.boolean(),
+    })),
+    notifications: z.array(object({ type: z.string(), id: z.string(), name: z.string(), adapterId: z.string() })),
+    notificationTemplates: z.array(object({
+        template: object({ id: z.string(), name: z.string() }),
+        id: z.string(),
+        jobId: z.string(),
+        templateId: z.string(),
+        priority: z.int(),
+    })),
+    tenantId: z.string(),
+    updatedAt: moment(),
+    pgCompression: z.string(),
+    namingTemplateId: z.string().nullable(),
+    schedulePresetId: z.string().nullable(),
+    notificationEvents: z.string(),
+    skipVerification: z.boolean(),
+    backupMode: z.string(),
+    fullEveryDays: z.int(),
+    verifyByHash: z.boolean(),
+}).meta({ id: "Job" });

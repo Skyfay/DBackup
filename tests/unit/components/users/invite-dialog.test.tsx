@@ -8,7 +8,7 @@ import type { UsersGroup } from "@/services/user/users-types";
 
 const mocks = vi.hoisted(() => ({ createInvitation: vi.fn(), copy: vi.fn() }));
 
-vi.mock("@/app/actions/tenant/invitation", () => ({ createInvitation: (...args: unknown[]) => mocks.createInvitation(...args) }));
+vi.mock("@/client/actions/tenant/invitation", () => ({ createInvitation: (...args: unknown[]) => mocks.createInvitation(...args) }));
 vi.mock("@/lib/clipboard", () => ({ COPY_FAILED: "Copying failed.", copyToClipboard: (...args: unknown[]) => mocks.copy(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 

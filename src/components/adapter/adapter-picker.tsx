@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { AdapterDefinition } from "@/lib/adapters/definitions";

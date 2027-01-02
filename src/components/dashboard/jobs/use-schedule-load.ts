@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import type { ScheduleLoad } from "@/lib/core/schedule-conflicts";
 

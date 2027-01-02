@@ -4,7 +4,7 @@
  * with `wrapError`. The message of an error can name a path, a host, a line of a driver or the
  * settings of a destination of another tenant. A refusal written for the user, a `ValidationError`,
  * `NotFoundError`, `ConflictError` or `PermissionError`, answers with its own sentence and its own
- * status through `requestRefusal` or `serviceRefusal` in `src/lib/server/permission-refusal.ts`.
+ * status through `serviceRefusal` in `src/lib/server/permission-refusal.ts`.
  *
  * The guard looks at every `Response.json` and `NextResponse.json` of a route whose status is 500 or
  * not written as a number below 500, and refuses one whose body holds `.message` or
@@ -17,28 +17,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const API = path.resolve(__dirname, "../../../src/app/api");
+const SERVER = path.resolve(__dirname, "../../../src/server");
 
 /**
  * The routes whose purpose is the answer of a server the caller points them at, a connection form
  * or a picker that reads it, where what the server said, like a refused login or a missing
- * database, is what the caller has to fix.
+ * database, is what the caller has to fix. Most of
+ * them say `showsAdapterErrors` instead, which shows nothing but the words of an `AdapterError`.
  */
 const SERVER_ANSWERS = new Set([
-    "adapters/access-check/route.ts",
-    "adapters/database-stats/route.ts",
-    "adapters/database-table-data/route.ts",
-    "adapters/database-tables/route.ts",
-    "adapters/[id]/browse/route.ts",
-    "adapters/[id]/databases/route.ts",
-    "adapters/test-ssh/route.ts",
-    "system/filesystem/remote/route.ts",
-    // The restore page reads the answer of the target server to its check, like missing rights to
-    // create a database, and offers to sign in as an admin of it.
-    "storage/[id]/restore/route.ts",
     // The snapshot check of a connection form answers what the server the form points at said, like
     // a VSS agent that does not answer, to whoever fills in that form.
-    "adapters/check-snapshot/route.ts",
+    "routes/connection-forms.ts",
+    // The restore page reads the answer of the target server to its check, like missing rights to
+    // create a database, and offers to sign in as an admin of it.
+    "routes/restores.ts",
 ]);
 
 /**
@@ -48,7 +41,7 @@ const SERVER_ANSWERS = new Set([
 const WRITTEN_FOR_USER = /\binstanceof\s+(?:PermissionError|ValidationError|NotFoundError|ConflictError|UnsupportedSettingError|TenantNotEmptyError|ServiceError)\b/;
 
 const LEAK = /\.message\b|getErrorMessage\(/;
-const CALL = /(?:NextResponse|Response)\.json\(/g;
+const CALL = /(?:(?:NextResponse|Response)\.json|\brefuse)\(/g;
 
 function routeFiles(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -94,7 +87,7 @@ function catchAround(source: string, at: number): { name: string; body: number }
  */
 function caughtWordsAnswers(source: string): number[] {
     const helpers = [...source.matchAll(/const\s+(\w+)\s*=\s*\([^)]*\)\s*(?::\s*\w+\s*)?=>\s*(?:NextResponse|Response)\.redirect\(/g)].map((found) => found[1]);
-    const answer = new RegExp(`(?:(?:NextResponse|Response)\\.(?:json|redirect)${helpers.map((name) => `|\\b${name}`).join("")})\\(`, "g");
+    const answer = new RegExp(`(?:(?:NextResponse|Response)\\.(?:json|redirect)|\\brefuse${helpers.map((name) => `|\\b${name}`).join("")})\\(`, "g");
     const lines: number[] = [];
     for (const match of source.matchAll(answer)) {
         const caught = catchAround(source, match.index);
@@ -137,11 +130,11 @@ function leakingAnswers(source: string): number[] {
 
 describe("the answer of a route that broke", () => {
     it("is a fixed sentence, never the message of the error", () => {
-        const leaking = routeFiles(API)
-            .map((file) => path.relative(API, file).split(path.sep).join("/"))
+        const leaking = routeFiles(SERVER)
+            .map((file) => path.relative(SERVER, file).split(path.sep).join("/"))
             .filter((file) => !SERVER_ANSWERS.has(file))
-            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(API, file), "utf8")).map((line) => `${file}:${line}`));
-        expect(leaking, "Answer a fixed sentence and log the error with wrapError, see serviceRefusal for refusals").toEqual([]);
+            .flatMap((file) => leakingAnswers(fs.readFileSync(path.join(SERVER, file), "utf8")).map((line) => `${file}:${line}`));
+        expect(leaking, "Answer a fixed sentence, or let apiRoute answer and log the error").toEqual([]);
     });
 
     it("finds the message of an error however the answer carries it", () => {
@@ -167,8 +160,13 @@ describe("the answer of a route that broke", () => {
         expect(leakingAnswers(answer(`if (error instanceof TenantNotEmptyError) return NextResponse.json({ error: error.message }, { status: 409 });`))).toEqual([]);
     });
 
+    it("finds the words of a caught error in a refusal of a route of the server", () => {
+        const answer = (body: string) => `try { work(); } catch (error) {\n${body}\n}`;
+        expect(leakingAnswers(answer("return refuse(400, getErrorMessage(error));"))).toEqual([2]);
+        expect(leakingAnswers(answer("if (error instanceof ConflictError) return refuse(400, error.message);\nthrow error;"))).toEqual([]);
+    });
+
     it("keeps the list of routes that pass the answer of a server current", () => {
-        const gone = [...SERVER_ANSWERS].filter((file) => !fs.existsSync(path.join(API, file)));
-        expect(gone).toEqual([]);
+        expect([...SERVER_ANSWERS].filter((file) => leakingAnswers(fs.readFileSync(path.join(SERVER, file), "utf8")).length === 0)).toEqual([]);
     });
 });

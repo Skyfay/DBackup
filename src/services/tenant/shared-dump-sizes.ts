@@ -1,5 +1,6 @@
 import { resolveStorageAdapter } from "@/lib/archive/storage-source";
 import { entryKey } from "@/lib/archive/types";
+import { processState } from "@/lib/core/process-state";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { archiveIndexService } from "@/services/backup/archive-index-service";
@@ -32,7 +33,7 @@ export interface DumpRequest {
 }
 
 /** Sizes kept, by backup and database. Null for one that could not be read, tried again later. */
-const known = new Map<string, { size: DumpSize | null; at: number }>();
+const known = processState("sharing.dumpSizes", () => new Map<string, { size: DumpSize | null; at: number }>());
 const KEEP = 20_000;
 const RETRY_MS = 15 * 60_000;
 /** Reads at once, so a long list does not open dozens of connections to one destination. */

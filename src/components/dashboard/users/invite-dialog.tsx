@@ -1,12 +1,10 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Check, Copy, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { createInvitation } from "@/app/actions/tenant/invitation";
+import { createInvitation } from "@/client/actions/tenant/invitation";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

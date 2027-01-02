@@ -1,5 +1,3 @@
-"use client";
-
 import { Plus } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { cn } from "@/lib/utils";

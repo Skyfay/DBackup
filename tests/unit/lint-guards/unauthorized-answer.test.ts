@@ -14,9 +14,9 @@ const SRC = path.resolve(__dirname, "../../../src");
 /** The 401 answers that are about something else than the login of the request. */
 const OWN_401 = new Set([
     // A download link that is spent or ran out, its token is the login.
-    "app/api/storage/public-download/route.ts",
+    "server/routes/download-links.ts",
     // OneDrive refused to refresh the token of the connection.
-    "app/api/system/filesystem/onedrive/route.ts",
+    "server/routes/folders.ts",
     // The answer itself.
     "lib/server/unauthorized.ts",
 ]);
@@ -31,10 +31,10 @@ function sourceFiles(dir: string): string[] {
 
 describe("the answer to a request without a login", () => {
     it("comes from unauthorized() in every route, with the reason of a turned away key", () => {
-        const own = [...sourceFiles(path.join(SRC, "app")), ...sourceFiles(path.join(SRC, "lib/server"))]
+        const own = [...sourceFiles(path.join(SRC, "lib/server")), ...sourceFiles(path.join(SRC, "server"))]
             .map((file) => path.relative(SRC, file))
             .filter((file) => !OWN_401.has(file))
-            .filter((file) => /status:\s*401\b/.test(fs.readFileSync(path.join(SRC, file), "utf8")));
+            .filter((file) => /status:\s*401\b|\.(?:code|status)\(401\)/.test(fs.readFileSync(path.join(SRC, file), "utf8")));
         expect(own, "Answer with unauthorized() from @/lib/server/unauthorized").toEqual([]);
     });
 });

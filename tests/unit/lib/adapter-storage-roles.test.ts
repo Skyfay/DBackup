@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Storage adapter roles.
  *
@@ -8,7 +9,6 @@
  * role-change guard, and the clone.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { NextRequest } from "next/server";
 
 vi.stubEnv("ENCRYPTION_KEY", "a".repeat(64));
 
@@ -28,7 +28,7 @@ vi.mock("@/lib/auth/access-control", () => ({
 // The roles are about the own connections, nothing another tenant shares is listed beside them.
 vi.mock("@/services/sharing/connection-options", () => ({ providedItems: vi.fn().mockResolvedValue([]) }));
 
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue({}), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 // The configuration backup goes through nothing here.
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: null, profileId: null, credentialIds: [] }) }));
@@ -69,9 +69,11 @@ vi.mock("@/lib/prisma", () => ({
     },
 }));
 
-const { GET } = await import("@/app/api/adapters/route");
-const { PUT } = await import("@/app/api/adapters/[id]/route");
-const { POST: CLONE } = await import("@/app/api/adapters/[id]/clone/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
+const PUT = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
+const CLONE = routeHandler(connectionRoutes, "POST", "/api/adapters/:id/clone");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
@@ -84,7 +86,7 @@ afterEach(() => {
 
 describe("GET /api/adapters – role filter", () => {
     it("narrows the query to one role when asked", async () => {
-        await GET(new NextRequest("http://localhost/api/adapters?type=storage&role=DESTINATION"));
+        await GET(new Request("http://localhost/api/adapters?type=storage&role=DESTINATION"));
 
         expect(mockFindMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: { type: "storage", storageRole: "DESTINATION" } })
@@ -92,7 +94,7 @@ describe("GET /api/adapters – role filter", () => {
     });
 
     it("accepts the role case-insensitively, so a hand-written link works", async () => {
-        await GET(new NextRequest("http://localhost/api/adapters?type=storage&role=source"));
+        await GET(new Request("http://localhost/api/adapters?type=storage&role=source"));
 
         expect(mockFindMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: { type: "storage", storageRole: "SOURCE" } })
@@ -100,7 +102,7 @@ describe("GET /api/adapters – role filter", () => {
     });
 
     it("returns both roles when none is given - the job form needs them in one request", async () => {
-        await GET(new NextRequest("http://localhost/api/adapters?type=storage"));
+        await GET(new Request("http://localhost/api/adapters?type=storage"));
 
         expect(mockFindMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: { type: "storage" } })
@@ -108,7 +110,7 @@ describe("GET /api/adapters – role filter", () => {
     });
 
     it("ignores an unknown role instead of returning nothing", async () => {
-        await GET(new NextRequest("http://localhost/api/adapters?type=storage&role=nonsense"));
+        await GET(new Request("http://localhost/api/adapters?type=storage&role=nonsense"));
 
         expect(mockFindMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: { type: "storage" } })
@@ -118,7 +120,7 @@ describe("GET /api/adapters – role filter", () => {
 
 describe("PUT /api/adapters/[id] – role change guard", () => {
     const req = (body: unknown) =>
-        new NextRequest("http://localhost/api/adapters/a-1", { method: "PUT", body: JSON.stringify(body) });
+        new Request("http://localhost/api/adapters/a-1", { method: "PUT", body: JSON.stringify(body) });
 
     it("refuses turning a destination into a source while a job backs up to it", async () => {
         mockFindUnique.mockResolvedValue({ type: "storage", adapterId: "sftp", lastError: null, config: "{}", storageRole: "DESTINATION" });
@@ -189,7 +191,7 @@ describe("POST /api/adapters/[id]/clone – role handling", () => {
         storageRole: "SOURCE",
     };
     const req = (body: unknown) =>
-        new NextRequest("http://localhost/api/adapters/a-1/clone", { method: "POST", body: JSON.stringify(body) });
+        new Request("http://localhost/api/adapters/a-1/clone", { method: "POST", body: JSON.stringify(body) });
 
     it("keeps the original's role - a cloned source must not come back as a destination", async () => {
         mockFindUnique.mockResolvedValue(original);

@@ -1,5 +1,3 @@
-"use client";
-
 import { KeyRound } from "lucide-react";
 import { UserAvatar, YouTag } from "@/components/dashboard/users/user-cells";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

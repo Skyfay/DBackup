@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn() }));
 vi.mock("@/components/dashboard/sign-in/sign-in-tab", () => ({ SignInTab: () => null }));
 vi.mock("@/components/dashboard/users/users-tab", () => ({ UsersTab: () => null }));
 vi.mock("@/components/dashboard/platform/platform-group-list", () => ({ PlatformGroupList: () => null }));

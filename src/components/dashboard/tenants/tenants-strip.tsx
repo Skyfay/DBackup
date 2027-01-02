@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, CalendarClock, Database, TriangleAlert, Users } from "lucide-react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { namesFor } from "@/lib/core/tab-attention";

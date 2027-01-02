@@ -6,7 +6,7 @@ import { PERMISSIONS } from "@/lib/auth/permissions";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 const actions = vi.hoisted(() => ({ getExcludePatternPresets: vi.fn() }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 // The preset dialog has a page of its own to test, here it only has to open.
 vi.mock("@/components/settings/templates/exclude-pattern-preset-dialog", () => ({
     ExcludePatternPresetDialog: ({ open, preset }: { open: boolean; preset?: { name: string } }) => (open ? <div role="dialog">{preset ? `Edit ${preset.name}` : "New preset"}</div> : null),

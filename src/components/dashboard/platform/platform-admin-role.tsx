@@ -1,9 +1,7 @@
-"use client";
-
 import { useState, type ReactNode } from "react";
 import { ShieldMinus, ShieldPlus } from "lucide-react";
 import { toast } from "sonner";
-import { setPlatformAdmin } from "@/app/actions/tenant/members";
+import { setPlatformAdmin } from "@/client/actions/tenant/members";
 import type { BackupAction } from "@/components/dashboard/storage/explorer/backup-actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { wrapError } from "@/lib/logging/errors";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Database } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { kindNames } from "@/components/adapter/connection-columns";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { OctagonPause, TriangleAlert, Unlink } from "lucide-react";
 import { Label } from "@/components/ui/label";

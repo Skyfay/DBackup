@@ -167,16 +167,11 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Environment variables for build
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_OPTIONS="--max-old-space-size=6144"
-
-# Generate Prisma Client, build Next.js app, and compile custom server
-# --mount=type=cache persists the Next.js incremental build cache (.next/cache)
-# across Docker builds via GitHub Actions cache (type=gha,mode=max in release.yml).
-# Next.js reuses webpack/SWC artefacts for unchanged modules, cutting rebuild time significantly.
-RUN --mount=type=cache,id=next-cache,target=/app/.next/cache \
-    pnpm prisma generate && pnpm run build && npx tsc -p tsconfig.server.json
+# Generate the Prisma client, build the pages and the server, and compile the custom server in front
+# of it. The bundle of the server holds every package but the generated client, which finds its
+# engine beside itself and is copied out with it.
+RUN pnpm prisma generate && pnpm run build && npx tsc -p tsconfig.server.json && \
+    node scripts/copy-prisma-cli.js node_modules /opt/prisma-client @prisma/client
 
 # 3. Runner Phase (The actual image)
 FROM base AS runner
@@ -197,7 +192,6 @@ COPY --from=builder --link --chown=1001:1001 /app/scripts/backup-before-migrate.
 COPY --from=builder --link /app/scripts/check-encryption-key.sh /usr/local/lib/dbackup/check-encryption-key.sh
 
 ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
 
 # Default environment variables (can be overridden at runtime)
 ENV DATABASE_URL="file:/data/db/dbackup.db"
@@ -207,12 +201,12 @@ ENV PUID=1001
 ENV PGID=1001
 
 RUN groupadd --system --gid 1001 nodejs && \
-    useradd --system --uid 1001 --gid nodejs --no-create-home nextjs
+    useradd --system --uid 1001 --gid nodejs --no-create-home dbackup
 
 # Copy built files (--link for better layer caching)
-COPY --from=builder --link --chown=1001:1001 /app/public ./public
-COPY --from=builder --link --chown=1001:1001 /app/.next/standalone ./
-COPY --from=builder --link --chown=1001:1001 /app/.next/static ./.next/static
+# The pages with the files of public/, and the one package the server loads beside its bundle
+COPY --from=builder --link --chown=1001:1001 /app/dist/client ./dist/client
+COPY --from=builder --link --chown=1001:1001 /opt/prisma-client/node_modules ./node_modules
 COPY --from=builder --link --chown=1001:1001 /app/prisma ./prisma
 
 # Create runtime data directory + install the Prisma CLI for migrations
@@ -232,8 +226,11 @@ RUN mkdir -p /data/db /data/certs && \
 RUN test -n "$(find /opt/prisma-cli -type f -name 'schema-engine-*' | head -1)" || \
     (echo "ERROR: the Prisma schema engine is missing from the image, migrations would download it at startup" && exit 1)
 
-# Copy compiled custom HTTPS server (replaces default Next.js server entry point)
+# The compiled custom server, which listens over HTTPS
 COPY --from=builder --link --chown=1001:1001 /app/custom-server.js ./custom-server.js
+# The server every request reaches first, bundled by scripts/build-server.mjs
+COPY --from=builder --link --chown=1001:1001 /app/server/app.mjs ./server/app.mjs
+COPY --from=builder --link --chown=1001:1001 /app/server/address-step.js ./server/address-step.js
 COPY --from=builder --link --chown=1001:1001 /app/server/client-address.js ./server/client-address.js
 COPY --from=builder --link --chown=1001:1001 /app/server/stop-on-signal.js ./server/stop-on-signal.js
 

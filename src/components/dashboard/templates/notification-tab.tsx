@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { Bell, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { createNotificationTemplate, setDefaultNotificationTemplate, unsetDefaultNotificationTemplate } from "@/app/actions/templates";
-import { bulkDeleteNotificationTemplates } from "@/app/actions/templates-bulk";
+import { createNotificationTemplate, setDefaultNotificationTemplate, unsetDefaultNotificationTemplate } from "@/client/actions/templates";
+import { bulkDeleteNotificationTemplates } from "@/client/actions/templates-bulk";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { NotificationTemplateDialog } from "@/components/settings/templates/notification-template-dialog";
 import type { BulkAction } from "@/components/ui/data-table";

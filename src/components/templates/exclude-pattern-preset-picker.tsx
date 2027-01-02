@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { Filter } from "lucide-react";
-import type { ExcludePatternPreset } from "@prisma/client";
+import type { ExcludePatternPreset } from "@/client/types";
 import { toast } from "sonner";
-import { getExcludePatternPresets } from "@/app/actions/templates";
+import { getExcludePatternPresets } from "@/client/actions/templates";
 import { useCan } from "@/components/permissions/permissions-context";
 import { ExcludePatternPresetDialog } from "@/components/settings/templates/exclude-pattern-preset-dialog";
 import { Badge } from "@/components/ui/badge";

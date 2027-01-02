@@ -7,7 +7,7 @@ import type { UserRow } from "@/services/user/users-types";
 
 const mocks = vi.hoisted(() => ({ setPlatformAdmin: vi.fn(), success: vi.fn(), error: vi.fn() }));
 
-vi.mock("@/app/actions/tenant/members", () => ({ setPlatformAdmin: (...args: unknown[]) => mocks.setPlatformAdmin(...args) }));
+vi.mock("@/client/actions/tenant/members", () => ({ setPlatformAdmin: (...args: unknown[]) => mocks.setPlatformAdmin(...args) }));
 vi.mock("sonner", () => ({ toast: { success: (...args: unknown[]) => mocks.success(...args), error: (...args: unknown[]) => mocks.error(...args) } }));
 
 const LENA: UserRow = {

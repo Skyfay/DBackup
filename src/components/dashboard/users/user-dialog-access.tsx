@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { setUserPlatformGroup } from "@/app/actions/auth/platform-group";
-import { setTenantMember } from "@/app/actions/tenant/members";
+import { setUserPlatformGroup } from "@/client/actions/auth/platform-group";
+import { setTenantMember } from "@/client/actions/tenant/members";
 import { asksFirst, NO_PLATFORM_GROUP, platformChoiceOf, platformGroupLock, platformGroupNote, platformGroupOf, PlatformGroupPick } from "@/components/dashboard/platform/user-platform-group";
 import { useTenantName } from "@/components/tenant/tenant-view";
 import { usePageModel } from "@/hooks/use-page-model";

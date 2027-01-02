@@ -1,5 +1,3 @@
-"use client";
-
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { connectionVersion } from "@/lib/adapters/connection-summary";

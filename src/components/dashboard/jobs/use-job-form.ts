@@ -1,10 +1,8 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { getExcludePatternPresets, getNotificationTemplates } from "@/app/actions/templates";
+import { getExcludePatternPresets, getNotificationTemplates } from "@/client/actions/templates";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import { jobDefaults, jobSchema, parsePgMajorVersion, toJobPayload, type AdapterOption, type JobFormJob, type JobFormValues } from "./job-form-schema";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Globe, MonitorSmartphone } from "lucide-react";
 import { regionGroups, zoneEntry } from "@/components/dashboard/settings/timezone-field";

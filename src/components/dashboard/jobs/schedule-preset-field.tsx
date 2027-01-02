@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { CalendarClock, Plus } from "lucide-react";
-import type { SchedulePreset } from "@prisma/client";
-import { getSchedulePresets } from "@/app/actions/templates";
+import type { SchedulePreset } from "@/client/types";
+import { getSchedulePresets } from "@/client/actions/templates";
 import { useCan } from "@/components/permissions/permissions-context";
 import { SchedulePresetDialog } from "@/components/settings/templates/schedule-preset-dialog";
 import { Button } from "@/components/ui/button";

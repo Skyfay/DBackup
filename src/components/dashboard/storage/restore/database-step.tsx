@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewSwitch } from "@/components/ui/view-switch";

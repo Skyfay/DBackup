@@ -1,5 +1,3 @@
-"use client";
-
 import { CircleCheck, LockKeyhole, Settings2, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { JobIcon } from "@/components/dashboard/storage/explorer/explorer-cells";

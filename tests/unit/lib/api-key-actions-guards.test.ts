@@ -24,12 +24,11 @@ vi.mock("@/lib/auth/access-control", () => ({
     }),
     getViewer: vi.fn(async () => mocks.viewer),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/auth/api-key-service", () => ({ apiKeyService: mocks.keys }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/tenant/shared-servers", () => ({ sharesWithCustomers: vi.fn(async () => false) }));
 
-const { bulkDeleteApiKeys, bulkToggleApiKeys, createApiKey, deleteApiKey, rotateApiKey, toggleApiKey, updateApiKey } = await import("@/app/actions/auth/api-key");
+const { bulkDeleteApiKeys, bulkToggleApiKeys, createApiKey, deleteApiKey, rotateApiKey, toggleApiKey, updateApiKey } = await import("@/server/actions/auth/api-key");
 
 /** What the service does with a guard: run it for every key, record a refusal as a failure. */
 async function bulkWith(ids: string[], guard?: (id: string) => Promise<void>) {

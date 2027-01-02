@@ -1,5 +1,3 @@
-"use client";
-
 import { Scissors, Unplug, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipHead, TooltipTrigger } from "@/components/ui/tooltip";
 import { DateDisplay } from "@/components/utils/date-display";

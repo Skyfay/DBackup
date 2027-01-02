@@ -1,9 +1,9 @@
+// @vitest-environment node
 /**
  * What editing a connection writes to the audit log: the fields that changed with their values,
  * and a changed secret only as changed, never with a value.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 vi.stubEnv("ENCRYPTION_KEY", "c".repeat(64));
 
@@ -23,7 +23,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermissionWithContext: vi.fn(),
     hasPermissionWithContext: () => true,
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: (...args: unknown[]) => mocks.logFor(...args) } }));
 vi.mock("@/lib/adapters/credential-validation", () => ({ validateCredentialAssignments: vi.fn() }));
@@ -41,7 +41,9 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { encryptConfig } from "@/lib/crypto";
-const { PUT } = await import("@/app/api/adapters/[id]/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const PUT = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
 
 const SAVED = { host: "db.local", port: 3306, user: "backup", password: "old-database-password" };
 
@@ -69,7 +71,7 @@ function stored(overrides: Record<string, unknown> = {}) {
 }
 
 const edit = (body: Record<string, unknown>) =>
-    PUT(new NextRequest("http://localhost/api/adapters/a-1", { method: "PUT", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "a-1" }) });
+    PUT(new Request("http://localhost/api/adapters/a-1", { method: "PUT", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "a-1" }) });
 
 describe("the audit entry of an edited connection", () => {
     beforeEach(() => {

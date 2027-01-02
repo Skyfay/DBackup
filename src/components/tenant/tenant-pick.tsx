@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Building2, Loader2 } from "lucide-react";
 import { tenantInitials, isHomeTenant } from "@/components/layout/tenant-switch";

@@ -1,15 +1,10 @@
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { logger } from '@/lib/logging/logger';
+import { RATE_LIMIT_DEFAULTS } from './defaults';
+
+export { RATE_LIMIT_DEFAULTS };
 
 const log = logger.child({ module: "RateLimit" });
-
-// ── Default Values ─────────────────────────────────────────────
-
-export const RATE_LIMIT_DEFAULTS = {
-    auth: { points: 5, duration: 60 },
-    api: { points: 100, duration: 60 },
-    mutation: { points: 20, duration: 60 },
-} as const;
 
 export interface RateLimitConfig {
     auth: { points: number; duration: number };
@@ -39,10 +34,8 @@ interface LimiterState {
 }
 
 /**
- * The limiters live on `globalThis`, not in this module. The proxy is built as a bundle of its own
- * with its own copy of this module, while the server action that saves the limits and the start
- * that reads them run in the bundle of the app. One process holds both, so a key of the process
- * gives them the same limiters and the same counters.
+ * The limiters live on `globalThis`, not in this module, so the counters and the limits of the
+ * settings stay when `pnpm dev` loads it anew after a change.
  */
 const STATE_KEY = Symbol.for("dbackup.rateLimiters");
 
@@ -101,8 +94,8 @@ function rebuildLimiters(config: RateLimitConfig): boolean {
 // ── Public API ─────────────────────────────────────────────────
 
 /**
- * Applies the limits read from the database to the limiters of the process, which the proxy
- * counts with. Called by `reloadRateLimits()` at the start and after the limits are saved.
+ * Applies the limits read from the database to the limiters of the process, which
+ * `src/server/hooks/gate.ts` counts with. Called by `reloadRateLimits()` at the start and after the limits are saved.
  */
 export function applyRateLimitConfig(config: RateLimitConfig): void {
     if (!rebuildLimiters(config)) return;

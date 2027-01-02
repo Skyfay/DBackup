@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Unlink, X } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

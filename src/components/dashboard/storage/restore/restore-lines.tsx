@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OutcomeTone } from "./restore-parts";

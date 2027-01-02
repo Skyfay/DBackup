@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Download, Loader2, Package, Search, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";

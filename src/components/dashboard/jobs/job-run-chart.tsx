@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { getStatusStyle } from "@/components/dashboard/widgets/execution-status";
 import { useDateFormatter } from "@/hooks/use-date-formatter";

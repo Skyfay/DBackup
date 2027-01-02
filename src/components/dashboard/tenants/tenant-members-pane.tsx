@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useEffect, useId, useState } from "react";
 import { Loader2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
-import { getTenantMembers, setPlatformAdmin, setTenantMember, type TenantMembersData } from "@/app/actions/tenant/members";
+import { getTenantMembers, setPlatformAdmin, setTenantMember, type TenantMembersData } from "@/client/actions/tenant/members";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";

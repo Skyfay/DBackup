@@ -40,7 +40,6 @@ vi.mock("@/lib/auth/access-control", async () => {
         tenantRefusal: (ctx: { tenantId: string | null; allTenants?: boolean }) => (ctx.tenantId ? null : ctx.allTenants ? "All tenants only reads." : "You work in no tenant yet."),
     };
 });
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 // Like the service: every tenant for a platform admin, the reach of the platform group with the right to manage the accounts.
 vi.mock("@/services/user/user-service", () => ({
@@ -80,7 +79,7 @@ vi.mock("@/services/trash/account-groups", async () => {
     };
 });
 
-const { purgeDeletedAction, restoreDeletedAction, undoDeleteAction } = await import("@/app/actions/settings/trash");
+const { purgeDeletedAction, restoreDeletedAction, undoDeleteAction } = await import("@/server/actions/settings/trash");
 
 /** Carla works in Acme alone. Deleted from the home tenant, her entry waits in Acme. */
 const CARLA: Entry = { id: "t-carla", kind: "user", recordId: "u-carla", name: "Carla", permission: "users:write", superAdminOnly: false, deletedById: "nina", deletedAt: new Date(), tenantId: "acme" };

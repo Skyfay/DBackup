@@ -9,7 +9,7 @@ import { freeKeyName } from "@/components/settings/encryption-key-dialog";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const actions = vi.hoisted(() => ({ createEncryptionProfile: vi.fn() }));
-vi.mock("@/app/actions/backup/encryption", () => actions);
+vi.mock("@/client/actions/backup/encryption", () => actions);
 
 const KEYS: EncryptionOption[] = [
     { id: "spare", name: "Spare key", description: null, jobCount: 0 },

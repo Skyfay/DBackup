@@ -1,5 +1,3 @@
-"use client";
-
 import { Archive, HardDrive } from "lucide-react";
 import { PageHead } from "@/components/ui/page-head";
 import { PageTabs, type PageTab } from "@/components/ui/page-tabs";

@@ -23,7 +23,7 @@ Users, sessions and the system settings belong to no tenant. A group belongs to 
 
 ## The Scope
 
-`src/lib/tenant/context.ts` keeps the scope of the code that runs now in an `AsyncLocalStorage`, one per process on `globalThis`, since Next.js builds several module graphs that would otherwise each have their own.
+`src/lib/tenant/context.ts` keeps the scope of the code that runs now in an `AsyncLocalStorage`, one per process on `globalThis`, since `pnpm dev` loads modules anew after a change and each copy would otherwise have its own.
 
 ```typescript
 type TenantScope = { kind: "tenant"; tenantId: string } | { kind: "system" } | { kind: "all" };
@@ -108,7 +108,7 @@ Everything that runs without a request names its scope:
 
 | Entry point | Scope |
 | :--- | :--- |
-| `src/instrumentation.ts` | `startServer` in `runAsSystem`: recovery of stale runs, the scheduler, the checks at start |
+| `start()` in `src/server/app.ts` | `startServer` in `runAsSystem`: recovery of stale runs, the scheduler, the checks at start |
 | Scheduler, `src/lib/server/scheduler.ts` | `refresh()` reads the jobs of every tenant in `runAsSystem`, a due job runs in `runAsTenant(job.tenantId)`, a system task in `runAsSystem` |
 | Queue, `processQueue()` | Reads the pending runs of every tenant in `runAsSystem`, starts each in `runAsTenant(execution.tenantId)`. Only the runs it starts (`QUEUED_RUNS`, a run of a job or a backup) fill its slots, so a restore or a check of copies of one tenant holds no backup of another |
 | System tasks, `systemTaskService.runTask` | `runAsSystem`, also when someone starts one from a page. The integrity check records one run per tenant, each in `runAsTenant` of that tenant with its own copies, the home tenant first (`system-task-runs.ts`, `integrityService.tenantsToCheck`). A check of backup copies someone starts from a page records its run in their own tenant. Execution retention keeps the newest runs per tenant, and the permission sync writes only `AVAILABLE_PERMISSIONS` into a full access group, never a right of the platform |
@@ -239,7 +239,7 @@ A connection that reaches the server DBackup runs on, its files, its Docker, its
 - `createAdapter`, `cloneAdapter` and a change of the place in `updateAdapter` go through `assertMayReachHost`, which in the home tenant calls `assertMayManageHostLocal` and outside it refuses `hostLocalReason` for everyone.
 - `updateAdapter` asks `assertMayManageHostLocal` of the stored config too, so a rename or a switch back to SSH of such a connection is a platform admin's as well, and so do `updateAdapterFlags` and `restoreFromTrash` for a connection. They lay the saved logins over leniently, a login that cannot be read leaves the config alone. `restoreFromTrash` also asks the checks of a save of a connection, `validateCredentialAssignments`, `savedLoginRefusal` with the caller the action passes and `assertOffSharedPlaces` for a storage connection, where a login deleted since the snapshot counts as none.
 - Every config of a form that a route runs before it is saved, a test, `access-check`, `check-snapshot`, `test-ssh`, `browse-location`, the SSH browse of `system/filesystem/remote` and the reads of the Database Explorer, goes through `overlayCredentialsOnConfig` or `assertConfigOffHost`.
-- `GET /api/system/filesystem`, the browser of a local path, answers `checkPlatformAdmin()` in the home tenant alone.
+- `GET /api/system/filesystem`, the browser of a local path, answers a platform admin with a session in the home tenant alone.
 - An SSH key profile with `authType: "agent"` reaches every connection that logs in with it without a save of the connection, so `createCredentialProfile` and `updateCredentialProfile` refuse it unless `mayReachHost()` (`loginHostReason` in `host-local.ts`). A profile saved that way before stays usable, a run cannot tell who set it.
 - The folders and volumes of a saved connection that reaches the server (`adapters/[id]/browse`, `adapters/[id]/volumes` and its `sizes`) take `jobs:write` or `storage:restore` beside `destinations:read` (`HOST_FOLDER_PICKERS`, `savedConnectionReachesHost` in `location-browse-service.ts`), the rights of whoever picks them in a job or a restore. A member who may only see the connections lists none.
 - A restore into a SQLite file of the server writes only into the files the connection saves and new ones beside them, any other path only for `callerReachesHost` (`mayPickAnyPath` in `src/services/restore/file-targets.ts`). Over SSH and for Firebird another path needs `sources:write` in the tenant of the connection.
@@ -396,7 +396,7 @@ An MSP creates its customers from a script, so the tenants, their members, their
 | `GET`, `PUT /api/adapters/[id]/share` | `platform-sharing:read` or `:write` in the tenant of the connection | `connectionShareService`, `share-audit.ts` |
 | `GET`, `POST /api/adapters/[id]/database-assignments/rules`, `DELETE .../rules/[ruleId]` | The same in the tenant of the server | `databaseAssignmentService`, `assignment-audit.ts` |
 
-The Server Actions of the pages and the routes call the same functions, which check the reach and write the audit entries, so a rule never lives twice. `TenantAdminActor` is who acts: the person of a session or the owner of a key, `isPlatformAdmin` only for a session, the API key the entries name, and the reach. A route reads the reach once with `routeActor(ctx)`, an action leaves it out and `managesTenant` asks the platform group per check, as before. `tenantRouteAccess(ctx, tenantId, write)` in `src/lib/auth/tenant-route-access.ts` decides the way into a tenant's members and invitations: the platform first, with its right and a reached tenant, else the tenant itself with `users:*` while the request works in it, else 404 for a tenant beyond the reach of someone with the platform right and 403 for anyone else. `serviceRefusal` in `src/lib/server/permission-refusal.ts` answers a refusal of a service with 403, 400, 404 or 409 and its sentence.
+The actions of the pages and the routes call the same functions, which check the reach and write the audit entries, so a rule never lives twice. `TenantAdminActor` is who acts: the person of a session or the owner of a key, `isPlatformAdmin` only for a session, the API key the entries name, and the reach. A route reads the reach once with `routeActor(ctx)`, an action leaves it out and `managesTenant` asks the platform group per check, as before. `tenantRouteAccess(ctx, tenantId, write)` in `src/lib/auth/tenant-route-access.ts` decides the way into a tenant's members and invitations: the platform first, with its right and a reached tenant, else the tenant itself with `users:*` while the request works in it, else 404 for a tenant beyond the reach of someone with the platform right and 403 for anyone else. `serviceRefusal` in `src/lib/server/permission-refusal.ts` answers a refusal of a service with 403, 400, 404 or 409 and its sentence.
 
 Why a key gets these rights, and why only like this:
 

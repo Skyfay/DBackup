@@ -1,5 +1,3 @@
-"use client";
-
 import { useFormContext } from "react-hook-form";
 import type { AdapterDefinition } from "@/lib/adapters/definitions";
 import type { CredentialProfileSummary } from "@/components/settings/credential-profile-dialog";

@@ -1,13 +1,11 @@
 /**
  * Database Maintenance Flag
  *
- * Set while VACUUM or a database snapshot runs. Both hold Prisma's single SQLite connection for
- * as long as they take, so every other query waits behind them and fails once the pool timeout
- * is reached. Anything that would start a backup, restore or system task checks this flag first
- * and holds off instead.
+ * Set while VACUUM or a database snapshot runs. Nothing else writes to the database meanwhile, and
+ * without WAL nothing reads it either. Anything that would start a backup, restore or system task
+ * checks this flag first and holds off instead.
  *
- * Kept on globalThis so the queue, the services and the API routes see the same value even when
- * the bundler gives them separate module instances.
+ * Kept on globalThis so everyone sees the same value, also after `pnpm dev` loaded this module anew.
  */
 
 import { ServiceError } from "@/lib/logging/errors";

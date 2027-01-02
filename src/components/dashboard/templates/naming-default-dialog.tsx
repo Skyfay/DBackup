@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { FileText, Star } from "lucide-react";
 import { toast } from "sonner";
-import { updateNamingTemplate } from "@/app/actions/templates";
+import { updateNamingTemplate } from "@/client/actions/templates";
 import { ConfirmDialog, DialogItemList } from "@/components/ui/confirm-dialog";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";

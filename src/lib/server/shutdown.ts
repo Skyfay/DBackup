@@ -64,7 +64,7 @@ export function isShutdownRequested(): boolean {
 
 /**
  * Registers SIGTERM and SIGINT handlers for graceful shutdown.
- * Called once during application instrumentation.
+ * Called once by `startServer`.
  *
  * Shutdown sequence:
  * 1. Set shutdown flag (prevents new jobs from starting)

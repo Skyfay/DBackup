@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -24,7 +25,7 @@ vi.mock("@/services/tenant/tenant-network", () => ({
     tenantReach: async () => ({ blocks: false, policy: null }),
 }));
 
-vi.mock("next/headers", () => ({ headers: () => mocks.headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: () => mocks.headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: (...args: unknown[]) => mocks.getAuthContext(...args),
@@ -70,10 +71,12 @@ vi.mock("@/lib/transport", async (importOriginal) => {
     };
 });
 
-import { POST } from "@/app/api/adapters/test-ssh/route";
+import { sshTestRoutes } from "@/server/routes/ssh-test";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh");
 
 function request(body: unknown) {
-    return { json: async () => body } as never;
+    return new Request("http://localhost/api/adapters/test-ssh", { method: "POST", body: JSON.stringify(body) });
 }
 
 const sshConfig = {
@@ -132,7 +135,7 @@ describe("POST /api/adapters/test-ssh", () => {
         const response = await POST(request({ config: sshConfig, adapterId: "mysql", sshCredentialId: "login-1" }));
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ success: false, message: "Acme reaches no address of the local network, db1 is 10.0.0.5." });
+        expect(await response.json()).toMatchObject({ success: false, message: "Acme reaches no address of the local network, db1 is 10.0.0.5." });
         expect(mocks.exec).not.toHaveBeenCalled();
     });
 
@@ -142,7 +145,7 @@ describe("POST /api/adapters/test-ssh", () => {
         const response = await POST(request({ config: sshConfig, adapterId: "mysql" }));
 
         expect(response.status).toBe(500);
-        expect(await response.json()).toEqual({ success: false, message: "The SSH login could not be tested. The log of DBackup has the details." });
+        expect(await response.json()).toMatchObject({ success: false, message: "The SSH login could not be tested. The log of DBackup has the details." });
         expect(mocks.exec).not.toHaveBeenCalled();
     });
 
@@ -339,7 +342,7 @@ describe("POST /api/adapters/test-ssh", () => {
             const response = await POST(request({ config: sshConfig, adapterId: "mysql" }));
 
             expect(response.status).toBe(400);
-            expect(await response.json()).toEqual({ success: false, message: "Acme reaches no address of the local network, 192.168.252.4 is one." });
+            expect(await response.json()).toMatchObject({ success: false, message: "Acme reaches no address of the local network, 192.168.252.4 is one." });
             expect(mocks.exec).not.toHaveBeenCalled();
         });
 

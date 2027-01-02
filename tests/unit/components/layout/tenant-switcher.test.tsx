@@ -9,11 +9,8 @@ const push = vi.fn();
 const refresh = vi.fn();
 let pathname = "/dashboard/jobs";
 
-vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push, refresh }) }));
-vi.mock("next/image", () => ({
-    // eslint-disable-next-line @next/next/no-img-element
-    default: ({ alt, priority: _priority, ...props }: Record<string, unknown>) => <img alt={alt as string} {...props} />,
-}));
+vi.mock("@/client/page-changes", () => ({ pagesChanged: () => refresh() }));
+vi.mock("@/client/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "system", setTheme: vi.fn() }) }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { name: "Manu", email: "manu@example.com", image: null } }, isPending: false }),
@@ -21,7 +18,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 const switchTenant = vi.fn();
 const getTenantSummaries = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({
     switchTenant: (id: string) => switchTenant(id),
     getTenantSummaries: () => getTenantSummaries(),
     createTenant: vi.fn(),

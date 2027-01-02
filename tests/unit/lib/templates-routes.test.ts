@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -17,8 +18,7 @@ const mocks = vi.hoisted(() => ({
     getSchedulePresets: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/lib/auth/access-control")>();
     return {
@@ -45,10 +45,13 @@ vi.mock("@/services/templates/schedule-preset-service", () => ({
     getSchedulePresets: (...args: unknown[]) => mocks.getSchedulePresets(...args),
 }));
 
-import { GET as getTemplates } from "@/app/api/templates/route";
-import { getRetentionPolicyTargets } from "@/app/actions/templates-retention";
-import { deleteSchedulePreset, getSchedulePresets } from "@/app/actions/templates";
-import { bulkDeleteSchedulePresets } from "@/app/actions/templates-bulk";
+import { templateRoutes } from "@/server/routes/templates";
+import { routeHandler } from "../server/serve-routes";
+import { getRetentionPolicyTargets } from "@/server/actions/templates-retention";
+import { deleteSchedulePreset, getSchedulePresets } from "@/server/actions/templates";
+import { bulkDeleteSchedulePresets } from "@/server/actions/templates-bulk";
+
+const getTemplates = routeHandler(templateRoutes, "GET", "/api/templates");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "default", allTenants: false });
 

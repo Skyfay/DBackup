@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";

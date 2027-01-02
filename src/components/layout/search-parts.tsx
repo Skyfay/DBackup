@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { Command as CommandKey } from "lucide-react";
 import { cn } from "@/lib/utils";

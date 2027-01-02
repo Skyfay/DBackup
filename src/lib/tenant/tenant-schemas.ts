@@ -3,7 +3,7 @@ import { MAX_ALLOWED_RANGES, MAX_RANGE_LENGTH } from "@/lib/network/local-networ
 import { ON_DEMAND_MAX, ON_DEMAND_MIN, ON_DEMAND_OFF } from "@/lib/tenant/sharing";
 
 /**
- * What the platform sends about a tenant, checked the same way for the Server Actions of
+ * What the platform sends about a tenant, checked the same way for the actions of
  * Platform > Tenants and for `/api/tenants`.
  */
 

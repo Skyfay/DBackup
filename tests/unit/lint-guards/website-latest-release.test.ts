@@ -25,7 +25,6 @@ function slugify(heading: string): string {
         .replace(/&amp;/g, "&")
         .normalize("NFKD")
         .replace(/[̀-ͯ]/g, "")
-        // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f]/g, "")
         .replace(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, "-")
         .replace(/-{2,}/g, "-")

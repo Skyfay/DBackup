@@ -41,7 +41,6 @@ vi.mock("@/lib/auth/access-control", () => ({
         return mocks.viewer;
     }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { shapeOf: mocks.shapeOf } }));
@@ -52,7 +51,7 @@ vi.mock("@/services/user/tenant-group-templates", () => ({
     templateRights: (ids: Iterable<string>) => [...ids].filter((id) => !id.startsWith("settings:")),
 }));
 
-const { bulkDeleteTenantGroupTemplates, previewTenantGroupTemplate, saveTenantGroupTemplate, deleteTenantGroupTemplate } = await import("@/app/actions/auth/tenant-group-template");
+const { bulkDeleteTenantGroupTemplates, previewTenantGroupTemplate, saveTenantGroupTemplate, deleteTenantGroupTemplate } = await import("@/server/actions/auth/tenant-group-template");
 
 const values = (over: Partial<{ permissions: string[]; allTenants: boolean; tenantIds: string[] }> = {}) => ({
     name: "Client",

@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { ArrowRight, HardDrive, Hash, Layers, TriangleAlert, Unlink, type LucideIcon } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

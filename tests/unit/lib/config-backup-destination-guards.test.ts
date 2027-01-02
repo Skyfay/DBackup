@@ -7,7 +7,6 @@
  * the platform keeps. Only a platform admin with a session does any of that.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { CONFIG_BACKUP_DESTINATION_LOCKED, CONFIG_BACKUP_LOGIN_APPLY_LOCKED } from "@/lib/core/config-backup-locks";
 import { CONFIG_BACKUP_ADMIN_ONLY } from "@/lib/server/config-backup-guard";
 
@@ -37,8 +36,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -94,24 +92,32 @@ vi.mock("@/services/sharing/share-audit", () => ({ logShareChange: vi.fn() }));
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reachOf: async () => null } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor, log: vi.fn() } }));
 
-const { POST: testConnectionRoute } = await import("@/app/api/adapters/test-connection/route");
-const { POST: browseLocationRoute } = await import("@/app/api/adapters/browse-location/route");
-const { POST: accessCheckRoute } = await import("@/app/api/adapters/access-check/route");
-const { POST: cloneRoute } = await import("@/app/api/adapters/[id]/clone/route");
-const { DELETE: deleteFileRoute } = await import("@/app/api/storage/[id]/files/route");
-const { POST: bulkFilesRoute } = await import("@/app/api/storage/[id]/files/bulk/route");
-const { POST: restoreFilesRoute } = await import("@/app/api/storage/[id]/restore-files/route");
-const { PUT: shareRoute } = await import("@/app/api/adapters/[id]/share/route");
-const { POST: checkSnapshotRoute } = await import("@/app/api/adapters/check-snapshot/route");
-const { POST: testSshRoute } = await import("@/app/api/adapters/test-ssh/route");
-const { POST: remoteBrowseRoute } = await import("@/app/api/system/filesystem/remote/route");
-const { POST: createRoute } = await import("@/app/api/adapters/route");
-const { PUT: updateRoute } = await import("@/app/api/adapters/[id]/route");
-const { lockBackup } = await import("@/app/actions/storage/lock");
-const { saveConnectionShare } = await import("@/app/actions/tenant/connection-share");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { sshTestRoutes } = await import("@/server/routes/ssh-test");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { folderRoutes } = await import("@/server/routes/folders");
+const { restoreRoutes } = await import("@/server/routes/restores");
+const { routeHandler } = await import("../server/serve-routes");
+const testConnectionRoute = routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection");
+const browseLocationRoute = routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location");
+const accessCheckRoute = routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check");
+const cloneRoute = routeHandler(connectionRoutes, "POST", "/api/adapters/:id/clone");
+const deleteFileRoute = routeHandler(backupFileRoutes, "DELETE", "/api/storage/:id/files");
+const bulkFilesRoute = routeHandler(backupFileRoutes, "POST", "/api/storage/:id/files/bulk");
+const restoreFilesRoute = routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore-files");
+const shareRoute = routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/share");
+const checkSnapshotRoute = routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot");
+const testSshRoute = routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh");
+const remoteBrowseRoute = routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote");
+const createRoute = routeHandler(connectionRoutes, "POST", "/api/adapters");
+const updateRoute = routeHandler(connectionRoutes, "PUT", "/api/adapters/:id");
+const { lockBackup } = await import("@/server/actions/storage/lock");
+const { saveConnectionShare } = await import("@/server/actions/tenant/connection-share");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const json = (url: string, method: string, body: unknown) => new NextRequest(url, { method, body: JSON.stringify(body) });
+const json = (url: string, method: string, body: unknown) => new Request(url, { method, body: JSON.stringify(body) });
 const bodyOf = async (response: Response) => (await response.json()) as { error?: string; data?: { succeeded: string[]; failed: { id: string; error: string }[] } };
 
 /** A config of the form with a host of the caller's, beside the id of the saved destination. */

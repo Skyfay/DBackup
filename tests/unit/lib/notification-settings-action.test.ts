@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({ checkPermission: vi.fn(async () => ({ id: "manu" })) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/notifications/system-notification-service", () => ({
     getNotificationConfig: (...args: unknown[]) => mocks.load(...args),
     saveNotificationConfig: (...args: unknown[]) => mocks.save(...args),
@@ -18,7 +17,7 @@ vi.mock("@/services/notifications/system-notification-service", () => ({
 vi.mock("@/services/notifications/notification-settings-audit", () => ({ notificationSettingsChanges: vi.fn(async () => []) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
 
-const { saveNotificationEventsAction, saveDefaultChannelsAction, sendTestNotificationAction } = await import("@/app/actions/settings/notification-settings");
+const { saveNotificationEventsAction, saveDefaultChannelsAction, sendTestNotificationAction } = await import("@/server/actions/settings/notification-settings");
 
 const savedEvent = () => mocks.save.mock.calls.at(-1)?.[0].events.storage_usage_spike;
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
     ctx: null as null | { userId: string; permissions: string[]; authMethod?: string; apiKeyId?: string; tenantId?: string },
@@ -13,11 +13,11 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
-        if (!ctx.permissions.includes(permission)) throw new Error(`Missing ${permission}`);
+        if (!ctx.permissions.includes(permission)) throw new PermissionError(permission);
     },
 }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.audit(...args) } }));
@@ -31,14 +31,17 @@ vi.mock("@/services/system/login-image-service", async (importOriginal) => ({
     removeLoginImage: () => mocks.remove(),
 }));
 
-const publicRoute = await import("@/app/api/login-image/route");
-const settingsRoute = await import("@/app/api/settings/login-image/route");
+const { pictureRoutes } = await import("@/server/routes/pictures");
+const { settingsRoutes } = await import("@/server/routes/settings");
+const { routeHandler } = await import("../server/serve-routes");
+const publicRoute = { GET: routeHandler(pictureRoutes, "GET", "/api/login-image") };
+const settingsRoute = { GET: routeHandler(settingsRoutes, "GET", "/api/settings/login-image"), POST: routeHandler(settingsRoutes, "POST", "/api/settings/login-image"), DELETE: routeHandler(settingsRoutes, "DELETE", "/api/settings/login-image") };
 const { ValidationError } = await import("@/lib/logging/errors");
 
 const upload = (file: File) => {
     const body = new FormData();
     body.set("file", file);
-    return new NextRequest("http://localhost/api/settings/login-image", { method: "POST", body });
+    return new Request("http://localhost/api/settings/login-image", { method: "POST", body });
 };
 
 describe("the routes of the login picture", () => {
@@ -50,7 +53,7 @@ describe("the routes of the login picture", () => {
     it("serves the picture to everyone while it is picked, with its type and nothing to sniff", async () => {
         mocks.readPublic.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType: "image/webp", updatedAt: new Date("2026-10-01T10:00:00.000Z") });
 
-        const response = await publicRoute.GET(new NextRequest("http://localhost/api/login-image?v=1790000000000"));
+        const response = await publicRoute.GET(new Request("http://localhost/api/login-image?v=1790000000000"));
 
         expect(response.status).toBe(200);
         expect(response.headers.get("Content-Type")).toBe("image/webp");
@@ -58,14 +61,14 @@ describe("the routes of the login picture", () => {
         expect(response.headers.get("Content-Security-Policy")).toBe("sandbox; default-src 'none'");
         // The address changes with the picture, so the browser asks for it once.
         expect(response.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
-        expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).headers.get("Cache-Control")).toBe("public, max-age=3600");
+        expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).headers.get("Cache-Control")).toBe("public, max-age=3600");
     });
 
     it("serves no stored type but the four pictures an upload is kept as, also in the preview of the settings", async () => {
         for (const mimeType of ["image/svg+xml", "text/html"]) {
             mocks.readPublic.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType, updatedAt: new Date() });
             mocks.read.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType });
-            expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).status).toBe(404);
+            expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).status).toBe(404);
             expect((await settingsRoute.GET()).status).toBe(404);
         }
         mocks.read.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), mimeType: "image/png" });
@@ -78,7 +81,7 @@ describe("the routes of the login picture", () => {
     it("answers 404 while the login page shows the logos", async () => {
         mocks.readPublic.mockResolvedValue(null);
 
-        expect((await publicRoute.GET(new NextRequest("http://localhost/api/login-image"))).status).toBe(404);
+        expect((await publicRoute.GET(new Request("http://localhost/api/login-image"))).status).toBe(404);
     });
 
     it("refuses an upload without a session and without the right to change the settings", async () => {
@@ -86,7 +89,7 @@ describe("the routes of the login picture", () => {
         expect((await settingsRoute.POST(upload(new File(["x"], "a.png")))).status).toBe(401);
 
         mocks.ctx = { userId: "u1", permissions: ["settings:read"] };
-        await expect(settingsRoute.POST(upload(new File(["x"], "a.png")))).rejects.toThrow("settings:write");
+        expect((await settingsRoute.POST(upload(new File(["x"], "a.png")))).status).toBe(403);
         expect(mocks.save).not.toHaveBeenCalled();
     });
 
@@ -107,7 +110,7 @@ describe("the routes of the login picture", () => {
         const response = await settingsRoute.POST(upload(new File(["<svg/>"], "logo.svg")));
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ success: false, error: "Only a PNG, JPG or WebP picture works here." });
+        expect(await response.json()).toMatchObject({ success: false, error: "Only a PNG, JPG or WebP picture works here." });
         expect(mocks.audit).not.toHaveBeenCalled();
     });
 

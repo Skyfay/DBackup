@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowRight, SearchX, type LucideIcon } from "lucide-react";
 import { wordsOf, type SettingEntry, type SettingsSearch } from "./settings-index";
 import { partOf, type SettingsPartId } from "./settings-parts";

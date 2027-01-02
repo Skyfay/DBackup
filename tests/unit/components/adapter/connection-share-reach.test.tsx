@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OUTSIDE_REACH } from "@/lib/tenant/sharing-reach";
-import type { ConnectionShareView, ShareTenantUse } from "@/services/sharing/connection-shares";
+import type { ConnectionShareView, ShareTenantUse } from "@/client/types";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -19,7 +19,7 @@ const actions = vi.hoisted(() => ({
     stopSharingWith: vi.fn(),
     deleteSharedBackups: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/connection-share", () => actions);
+vi.mock("@/client/actions/tenant/connection-share", () => actions);
 
 import { ConnectionShareDialog } from "@/components/adapter/connection-share-dialog";
 import { ShareDialogLoader } from "@/components/adapter/connection-share-card";

@@ -1,6 +1,4 @@
-"use client";
-
-import { updateUserPreferences } from "@/app/actions/auth/user";
+import { updateUserPreferences } from "@/client/actions/auth/user";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { PartFrame, SaveBar, usePartSave, usePartValues } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";

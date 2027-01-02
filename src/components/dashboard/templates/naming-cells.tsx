@@ -1,5 +1,3 @@
-"use client";
-
 import { firstNameClash } from "@/components/templates/naming-collisions";
 import { readCron } from "@/lib/core/cron";
 import { applyNamingPattern, fileNameParts } from "@/lib/templates/naming-template-engine";

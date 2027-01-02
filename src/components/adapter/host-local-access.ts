@@ -1,5 +1,3 @@
-"use client";
-
 import { hostLocalReason } from "@/lib/adapters/host-local";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { useTenantView } from "@/components/tenant/tenant-view";

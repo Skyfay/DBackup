@@ -1,5 +1,3 @@
-"use client";
-
 import { useFormContext, type FieldError, type UseFieldArrayReturn } from "react-hook-form";
 import { Info, Plus, X } from "lucide-react";
 import { RetentionPolicyPicker } from "@/components/templates/retention-policy-picker";

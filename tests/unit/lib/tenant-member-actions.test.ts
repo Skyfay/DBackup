@@ -27,7 +27,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     }),
     hasPermissionWithContext: (viewer: { isPlatformAdmin: boolean; permissions: string[] }, permission: string) => viewer.isPlatformAdmin || viewer.permissions.includes(permission),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 vi.mock("@/services/tenant/tenant-service", () => ({ tenantService: mocks.tenants }));
 vi.mock("@/services/user/group-service", () => ({ groupService: mocks.groups }));
@@ -37,7 +36,7 @@ vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService:
 vi.mock("@/services/user/user-service", () => ({ userService: mocks.users }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 
-const { setPlatformAdmin, setTenantMember } = await import("@/app/actions/tenant/members");
+const { setPlatformAdmin, setTenantMember } = await import("@/server/actions/tenant/members");
 
 const ACME = { id: "tenant-a", name: "Acme GmbH" };
 const OPERATORS = { id: "g-ops", name: "Operators", permissions: "[]", fullAccess: false };

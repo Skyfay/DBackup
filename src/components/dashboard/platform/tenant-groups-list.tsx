@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Globe, Trash } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { bulkDeleteTenantGroupTemplates } from "@/app/actions/auth/tenant-group-template";
+import { pagesChanged } from "@/client/page-changes";
+import { bulkDeleteTenantGroupTemplates } from "@/client/actions/auth/tenant-group-template";
 import { GroupCard } from "@/components/dashboard/groups/group-card";
 import { countWord, GroupTile } from "@/components/dashboard/groups/group-cells";
 import { groupColumns, groupLine } from "@/components/dashboard/groups/group-columns";
@@ -62,7 +60,6 @@ interface TenantGroupsListProps {
  * tenants nobody holds can be deleted together.
  */
 export function TenantGroupsList({ ref, cards, canManage, initialLayout = null }: TenantGroupsListProps) {
-    const router = useRouter();
     const layout = useTableLayout(TENANT_GROUPS_TABLE_ID, initialLayout);
     const { model, isLoading, refresh } = usePageModel<GroupsModel>("/api/platform/groups", "The groups could not be loaded.");
     // The tenants and what the viewer may give, as the platform groups read them, for the editor.
@@ -94,8 +91,8 @@ export function TenantGroupsList({ ref, cards, canManage, initialLayout = null }
     const afterChange = useCallback(() => {
         void refresh();
         void refreshEditor();
-        router.refresh();
-    }, [refresh, refreshEditor, router]);
+        pagesChanged();
+    }, [refresh, refreshEditor]);
 
     const templateOf = useCallback((group: GroupRow) => byId.get(templateIdOf(group)) ?? null, [byId]);
     const openTemplate = useCallback((group: GroupRow) => {

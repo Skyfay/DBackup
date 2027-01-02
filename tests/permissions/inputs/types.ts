@@ -25,7 +25,7 @@ export interface RouteInput extends Shared {
     body?: unknown;
 }
 
-/** What a Server Action is called with, built anew for each call. */
+/** What an action is called with, built anew for each call. */
 export interface ActionInput extends Shared {
     args: (who: Who) => unknown[];
 }

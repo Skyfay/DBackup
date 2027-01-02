@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { ArrowLeft, Fingerprint, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";

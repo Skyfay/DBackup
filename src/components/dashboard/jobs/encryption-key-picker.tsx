@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { KeyRound, LockOpen, Plus } from "lucide-react";
 import { useCan } from "@/components/permissions/permissions-context";

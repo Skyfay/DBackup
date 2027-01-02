@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, Clock, Play } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { FormerTag } from "@/components/dashboard/shared/shared-cells";

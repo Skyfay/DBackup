@@ -34,7 +34,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     tenantRefusal: (ctx: { tenantId: string | null; allTenants?: boolean }) =>
         ctx.tenantId ? null : ctx.allTenants ? "All tenants only reads. Open the tenant of the record to change it." : "You work in no tenant yet.",
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/sharing/connection-shares", async () => {
@@ -51,7 +50,7 @@ vi.mock("@/services/sharing/recipients-test", () => ({ sendRecipientsTest: mocks
 // The tenants the platform group of the viewer reaches, which every service call gets.
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reachOf: mocks.reachOf } }));
 
-const actions = await import("@/app/actions/tenant/connection-share");
+const actions = await import("@/server/actions/tenant/connection-share");
 
 const SETTINGS = { allTenants: false, tenantIds: ["globex"], encryptedOnly: true, ownRecipients: false };
 

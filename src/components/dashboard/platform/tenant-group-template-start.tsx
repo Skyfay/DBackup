@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { CARD, TEMPLATE_ICONS, Tile } from "@/components/dashboard/groups/group-start";
 import { GroupTile, LevelStrip, TOTAL_PERMISSIONS } from "@/components/dashboard/groups/group-cells";

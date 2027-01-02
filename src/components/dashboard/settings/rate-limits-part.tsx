@@ -1,10 +1,8 @@
-"use client";
-
 import { Globe, LogIn, PenLine, RotateCcw, type LucideIcon } from "lucide-react";
-import { updateRateLimitSettings } from "@/app/actions/settings/rate-limit-settings";
+import { updateRateLimitSettings } from "@/client/actions/settings/rate-limit-settings";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
-import { RATE_LIMIT_DEFAULTS } from "@/lib/rate-limit";
+import { RATE_LIMIT_DEFAULTS } from "@/lib/rate-limit/defaults";
 import type { RateLimitConfig } from "@/services/system/settings-types";
 import { PartFrame, SaveBar, useSettingsFrame, usePartSave, usePartValues } from "./settings-frame";
 import { changesOf } from "./settings-values";

@@ -1,5 +1,3 @@
-"use client";
-
 import { formerLabel, isFormer } from "@/components/dashboard/shared/shared-model";
 import { Tooltip, TooltipContent, TooltipHead, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";

@@ -6,23 +6,23 @@ DBackup follows a strictly layered architecture to decouple the UI from business
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend                                 │
-│                    React + Shadcn UI                            │
+│                         Frontend                                │
+│        React + Shadcn UI (src/client, src/components)           │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      App Router Layer                            │
-│               Next.js 16 App Router (src/app)                   │
-│                                                                  │
-│   Pages (SSR)  │  Server Actions  │  API Routes                 │
+│                        Server Layer                             │
+│                     Fastify (src/server)                        │
+│                                                                 │
+│   Documents  │  Page Data  │  Actions  │  API Routes             │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Service Layer                               │
-│                    (src/services)                                │
-│                                                                  │
+│                      Service Layer                              │
+│                    (src/services)                               │
+│                                                                 │
 │  JobService  │  BackupService  │  RestoreService  │  UserService│
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -66,45 +66,29 @@ Adapters have a single code path and never branch on the transport. A `Transport
 
 ## Four-Layer Architecture
 
-### 1. App Router Layer (`src/app`)
+### 1. Pages (`src/server/pages`, `src/components/pages`)
 
-Contains **route definitions only** - no business logic.
+A page is a component in the browser that asks the server for what it shows, at `/api/app/pages/<name>`. The function behind that address reads it from the services, by the rights of the viewer. The address and the title of each page are in `src/lib/core/pages.ts`, its component in `src/client/router.tsx`. See [Pages](/developer-guide/core/server#pages).
 
-```
-src/app/
-├── dashboard/
-│   ├── page.tsx          # Dashboard home
-│   ├── sources/
-│   │   └── page.tsx      # Sources listing
-│   ├── jobs/
-│   │   └── page.tsx      # Jobs listing
-│   └── ...
-├── actions/
-│   ├── source.ts         # Server Actions
-│   ├── job.ts
-│   └── ...
-└── api/
-    └── ...               # API routes (if needed)
-```
+The routes of the API live in `src/server/routes` and the actions of the pages in `src/server/actions`, see [The Server](/developer-guide/core/server).
 
 **Rules:**
-- Pages fetch data via Services
-- Pass data to Client Components as props
-- No direct database access
+- The data of a page comes from services, never from Prisma
+- What a page gets reaches the browser, shown or not
+- No business logic
 
-### 2. Server Actions (`src/app/actions`)
+### 2. Actions (`src/server/actions`)
 
 Thin wrappers that handle:
 1. Authentication check
 2. Permission verification
 3. Input validation (Zod)
 4. Service layer delegation
-5. Cache revalidation
+
+A component calls one through its counterpart in `src/client/actions`, which also has the page read its data again after a change.
 
 ```typescript
-// src/app/actions/source.ts
-"use server";
-
+// src/server/actions/source.ts
 export async function createSource(data: SourceInput) {
   // 1. Permission check
   await checkPermission(PERMISSIONS.SOURCES.WRITE);
@@ -114,9 +98,6 @@ export async function createSource(data: SourceInput) {
 
   // 3. Delegate to service
   const result = await SourceService.create(validated);
-
-  // 4. Revalidate cache
-  revalidatePath("/dashboard/sources");
 
   return result;
 }
@@ -251,7 +232,7 @@ class QueueManager {
 UI: User clicks "Create Job"
          │
          ▼
-Server Action: createJob(formData)
+Action: createJob(formData)
          │
          ├── checkPermission(JOBS.WRITE)
          ├── JobSchema.parse(formData)

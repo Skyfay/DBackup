@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Building2, Loader2, Plus, TriangleAlert, UserMinus } from "lucide-react";
 import { toast } from "sonner";
-import { setTenantMember } from "@/app/actions/tenant/members";
+import { setTenantMember } from "@/client/actions/tenant/members";
 import { Section } from "@/components/adapter/connection-details-sections";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";
 import { useTenantName, useTenantView } from "@/components/tenant/tenant-view";

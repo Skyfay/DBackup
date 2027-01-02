@@ -12,9 +12,9 @@ import { givableIn, managesTenant, newUserChoices } from "@/components/dashboard
 import { TenantViewProvider } from "@/components/tenant/tenant-view";
 import type { UserRow, UsersGroup } from "@/services/user/users-types";
 
-vi.mock("@/app/actions/tenant/members", () => ({ setTenantMember: vi.fn() }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/client/actions/tenant/members", () => ({ setTenantMember: vi.fn() }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const TENANTS = [

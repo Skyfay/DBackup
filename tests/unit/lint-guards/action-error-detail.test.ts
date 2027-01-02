@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A Server Action that broke answers a fixed sentence, while the error itself goes to the log. The
+ * An action that broke answers a fixed sentence, while the error itself goes to the log. The
  * message of an error can name a path, a host, a line of a driver or the storage of a destination
  * that another tenant shares, so an action passes it on only when DBackup wrote it for the user:
  * through `userMessage` in `src/lib/logging/user-message.ts`, or on a line that checks the error
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const ACTIONS = path.resolve(__dirname, "../../../src/app/actions");
+const ACTIONS = path.resolve(__dirname, "../../../src/server/actions");
 
 /** Files outside the actions whose words reach the user the same way: `runBulk` answers every failed row of a bulk action. */
 const ANSWERING = [path.resolve(__dirname, "../../../src/lib/core/bulk.ts")];
@@ -51,7 +51,7 @@ function leaks(file: string): string[] {
     });
 }
 
-describe("the answers of Server Actions", () => {
+describe("the answers of the actions", () => {
     it("never pass on the words of an error DBackup did not write for the user", () => {
         expect([...actionFiles(ACTIONS), ...ANSWERING].flatMap(leaks)).toEqual([]);
     });

@@ -380,7 +380,7 @@ describe("DropboxAdapter", () => {
             expect(mockFs.writeFile).toHaveBeenCalledWith("/tmp/restore.sql", fileData);
         });
 
-        it("should download file using fileBlob path (ESM/Turbopack)", async () => {
+        it("should download file using fileBlob path (ESM)", async () => {
             // Use a mock blob-like object since jsdom's Blob.arrayBuffer() may not work correctly
             const content = "blob SQL data";
             const mockBlob = {

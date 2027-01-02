@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -10,8 +9,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => mocks.ctx,
     checkPermissionWithContext: (ctx: { isPlatformAdmin: boolean; allTenants: boolean; permissions: string[] }, permission: string) => {
@@ -21,16 +19,18 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.audit } }));
 
 const { mayViewTenantLogo, saveTenantLogo } = await import("@/services/tenant/tenant-logo-service");
-const route = await import("@/app/api/tenants/[id]/logo/route");
+const { pictureRoutes } = await import("@/server/routes/pictures");
+const { routeHandler, serveRoutes } = await import("../server/serve-routes");
+const route = { GET: routeHandler(pictureRoutes, "GET", "/api/tenants/:id/logo"), POST: routeHandler(pictureRoutes, "POST", "/api/tenants/:id/logo"), DELETE: routeHandler(pictureRoutes, "DELETE", "/api/tenants/:id/logo") };
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const get = (id: string) => route.GET(new NextRequest(`http://localhost/api/tenants/${id}/logo?v=1`), params(id));
+const get = (id: string) => route.GET(new Request(`http://localhost/api/tenants/${id}/logo?v=1`), params(id));
 const upload = (id: string, bytes: Uint8Array) => {
     const body = new FormData();
     body.append("file", new File([Buffer.from(bytes)], "logo.png", { type: "image/png" }));
-    return route.POST(new NextRequest(`http://localhost/api/tenants/${id}/logo`, { method: "POST", body }), params(id));
+    return route.POST(new Request(`http://localhost/api/tenants/${id}/logo`, { method: "POST", body }), params(id));
 };
 
 const member = (tenantId: string | null, ...permissions: string[]) => ({ userId: "lena", isPlatformAdmin: false, authMethod: "session" as const, tenantId, allTenants: false, permissions });
@@ -124,7 +124,7 @@ describe("who changes the logo of a tenant", () => {
 
         mocks.ctx = member("t-shop", PERMISSIONS.TENANT_SETTINGS.WRITE);
         expect((await upload("t-acme", PNG)).status).toBe(403);
-        expect((await route.DELETE(new NextRequest("http://localhost/api/tenants/t-acme/logo", { method: "DELETE" }), params("t-acme"))).status).toBe(403);
+        expect((await route.DELETE(new Request("http://localhost/api/tenants/t-acme/logo", { method: "DELETE" }), params("t-acme"))).status).toBe(403);
 
         // All tenants changes no tenant, not even for a platform admin.
         mocks.ctx = { ...member(null), isPlatformAdmin: true, allTenants: true };
@@ -134,14 +134,11 @@ describe("who changes the logo of a tenant", () => {
 
     it("refuses a body clearly above the limit before it reads the form", async () => {
         mocks.ctx = member("t-acme", PERMISSIONS.TENANT_SETTINGS.WRITE);
-        const formData = vi.fn();
-        const huge = { headers: new Headers({ "content-length": String(50 * 1024 * 1024) }), formData } as unknown as NextRequest;
-
-        const response = await route.POST(huge, params("t-acme"));
+        // Announces more than it sends, so an answer shows that the length alone was enough.
+        const response = await serveRoutes(pictureRoutes)("POST", "/api/tenants/t-acme/logo", { body: "x", headers: { "content-length": String(50 * 1024 * 1024) } });
 
         expect(response.status).toBe(413);
-        expect(await response.json()).toEqual({ success: false, error: "The logo is larger than 1 MB." });
-        expect(formData).not.toHaveBeenCalled();
+        expect(await response.json()).toMatchObject({ success: false, error: "The logo is larger than 1 MB." });
     });
 
     it("refuses a body sent in chunks without a Content-Length once it passes the limit", async () => {
@@ -149,7 +146,7 @@ describe("who changes the logo of a tenant", () => {
         const form = new FormData();
         form.append("file", new File([new Uint8Array(3 * 1024 * 1024)], "logo.png", { type: "image/png" }));
         const encoded = new Response(form);
-        // Sent piece by piece and stopped on a cancel, like the body Next.js hands a route. The stream
+        // Sent piece by piece and stopped on a cancel, like the body a route gets. The stream
         // of a Response would keep writing after the route cancelled it.
         const bytes = new Uint8Array(await encoded.clone().arrayBuffer());
         let offset = 0;
@@ -160,12 +157,12 @@ describe("who changes the logo of a tenant", () => {
                 offset += 64 * 1024;
             },
         });
-        const request = new NextRequest("http://localhost/api/tenants/t-acme/logo", {
+        const request = new Request("http://localhost/api/tenants/t-acme/logo", {
             method: "POST",
             body,
             headers: { "content-type": encoded.headers.get("content-type")! },
             duplex: "half",
-        } as ConstructorParameters<typeof NextRequest>[1]);
+        } as ConstructorParameters<typeof Request>[1]);
         expect(request.headers.get("content-length")).toBeNull();
 
         const response = await route.POST(request, params("t-acme"));

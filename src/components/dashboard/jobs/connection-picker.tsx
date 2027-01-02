@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext, useState } from "react";
 import { Bell, Database, FolderOpen, HardDrive, Plus, type LucideIcon } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";

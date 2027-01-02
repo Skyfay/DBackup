@@ -1,8 +1,6 @@
-"use client";
-
 import { useMemo } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/client/link";
+import { useSearchParams } from "@/client/navigation";
 import { ArrowLeft, TriangleAlert } from "lucide-react";
 import { kindNames } from "@/components/adapter/connection-columns";
 import { Banner } from "@/components/dashboard/storage/explorer/backup-details";

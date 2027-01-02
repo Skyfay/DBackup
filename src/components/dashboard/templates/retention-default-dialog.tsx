@@ -1,9 +1,7 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
-import { setDefaultRetentionPolicy } from "@/app/actions/templates";
+import { setDefaultRetentionPolicy } from "@/client/actions/templates";
 import { consequencesOf, RetentionConsequences, totalRemoved } from "@/components/templates/retention-consequences";
 import { keepsPhrase } from "@/components/templates/retention-words";
 import { useRetentionTargets } from "@/components/templates/use-retention-targets";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, format, parseISO, startOfWeek, subWeeks } from "date-fns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

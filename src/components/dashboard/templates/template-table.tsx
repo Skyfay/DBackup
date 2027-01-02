@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable, type BulkAction, type DataTableFilterableColumn, type RowMenuBulk } from "@/components/ui/data-table";

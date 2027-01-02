@@ -23,7 +23,7 @@ export interface RunCanceller {
     isPlatformAdmin: boolean;
     /** A platform admin in All tenants, who changes no tenant. */
     allTenants: boolean;
-    /** A page and a Server Action always have a session. */
+    /** A page and an action always have a session. */
     authMethod?: "session" | "apikey";
 }
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useState, useCallback } from "react";
 import { Plus, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";

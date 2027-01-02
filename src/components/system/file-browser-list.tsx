@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, ChevronRight, Database, File, Folder, type LucideIcon } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";

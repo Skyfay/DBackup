@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Regression tests for GHSA adapter secret disclosure.
  *
@@ -5,7 +6,6 @@
  * in SENSITIVE_KEYS to callers who only have read/view permission.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { NextRequest } from "next/server";
 
 // ── Encryption key for AES-256-GCM (64 hex chars = 32 bytes) ─────────────────
 const VALID_KEY = "a".repeat(64);
@@ -39,8 +39,9 @@ vi.mock("@/services/sharing/connection-options", () => ({
     providedItems: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("next/headers", () => ({
-    headers: vi.fn().mockResolvedValue({}),
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: vi.fn().mockResolvedValue({}),
+    runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 vi.mock("@/lib/adapters", () => ({
@@ -81,7 +82,9 @@ vi.mock("@/lib/prisma", () => ({
 
 // Import real crypto (not mocked) and route after all vi.mock calls
 import { encryptConfig } from "@/lib/crypto";
-const { GET } = await import("@/app/api/adapters/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(connectionRoutes, "GET", "/api/adapters");
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -102,7 +105,7 @@ describe("GET /api/adapters – secret disclosure regression", () => {
             { id: "1", type: "storage", name: "S3 Prod", adapterId: "s3-generic", config: encryptedConfig, createdAt: new Date() },
         ]);
 
-        const req = new NextRequest("http://localhost/api/adapters?type=storage");
+        const req = new Request("http://localhost/api/adapters?type=storage");
         const res = await GET(req);
         expect(res.status).toBe(200);
 
@@ -127,7 +130,7 @@ describe("GET /api/adapters – secret disclosure regression", () => {
             { id: "2", type: "storage", name: "Google Drive", adapterId: "google-drive", config: encryptedConfig, createdAt: new Date() },
         ]);
 
-        const req = new NextRequest("http://localhost/api/adapters?type=storage");
+        const req = new Request("http://localhost/api/adapters?type=storage");
         const res = await GET(req);
         const body = await res.json();
         const config = JSON.parse(body[0].config);
@@ -150,7 +153,7 @@ describe("GET /api/adapters – secret disclosure regression", () => {
             { id: "3", type: "database", name: "Prod Postgres", adapterId: "postgres", config: encryptedConfig, createdAt: new Date() },
         ]);
 
-        const req = new NextRequest("http://localhost/api/adapters?type=database");
+        const req = new Request("http://localhost/api/adapters?type=database");
         const res = await GET(req);
         const body = await res.json();
         const config = JSON.parse(body[0].config);
@@ -172,7 +175,7 @@ describe("GET /api/adapters – secret disclosure regression", () => {
             { id: "4", type: "notification", name: "Slack Alerts", adapterId: "slack", config: encryptedConfig, createdAt: new Date() },
         ]);
 
-        const req = new NextRequest("http://localhost/api/adapters?type=notification");
+        const req = new Request("http://localhost/api/adapters?type=notification");
         const res = await GET(req);
         const body = await res.json();
         const config = JSON.parse(body[0].config);
@@ -183,13 +186,13 @@ describe("GET /api/adapters – secret disclosure regression", () => {
     });
 
     it("returns 400 when type parameter is missing", async () => {
-        const req = new NextRequest("http://localhost/api/adapters");
+        const req = new Request("http://localhost/api/adapters");
         const res = await GET(req);
         expect(res.status).toBe(400);
     });
 
     it("returns 400 for a type without a permission of its own, before anything is read", async () => {
-        const req = new NextRequest("http://localhost/api/adapters?type=credentials");
+        const req = new Request("http://localhost/api/adapters?type=credentials");
         const res = await GET(req);
         expect(res.status).toBe(400);
         expect(mockFindMany).not.toHaveBeenCalled();

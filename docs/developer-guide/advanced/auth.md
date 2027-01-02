@@ -12,12 +12,12 @@ We strictly separate **Server-Side Auth** and **Client-Side Auth**.
 |-----------|----------|---------|
 | Server Auth | `src/lib/auth.ts` | Better-Auth instance with Prisma adapter |
 | Client Auth | `src/lib/auth-client.ts` | React hooks (`useSession`) |
-| Proxy | `src/proxy.ts` | Route protection |
+| Gate | `src/server/hooks/gate.ts` | Route protection |
 | Session Utils | `src/lib/session.ts` | Server-side session helpers |
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  Client         │────▶│  Proxy           │────▶│  Server Action  │
+│  Client         │────▶│  Gate            │────▶│  Action         │
 │  (React)        │     │  (Node.js)       │     │  or API Route   │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
         │                       │                        │
@@ -28,66 +28,52 @@ We strictly separate **Server-Side Auth** and **Client-Side Auth**.
 
 ## Protection Layers
 
-### Layer 1: Proxy
+### Layer 1: Gate
 
-The proxy runs before any component rendering.
+The gate runs before every request, whoever answers it.
 
-**Location**: `src/proxy.ts`
+**Location**: `src/server/hooks/gate.ts`
 
 ```typescript
 // Only whether a session cookie is there, the layout of the dashboard checks the session itself.
-if (request.nextUrl.pathname.startsWith("/dashboard")) {
-  const sessionToken =
-    request.cookies.get("better-auth.session_token") ||
-    request.cookies.get("__Secure-better-auth.session_token");
-  if (!sessionToken) {
-    // The login page leads back to the page asked for once someone signed in.
-    return NextResponse.redirect(new URL(loginHref(`${request.nextUrl.pathname}${request.nextUrl.search}`), request.url));
-  }
+// The login page leads back to the page asked for once someone signed in.
+if (path.startsWith("/dashboard") && !carriesSession(headers.get("cookie"))) {
+  return reply.redirect(loginHref(withoutHost(url)), 307);
 }
 ```
 
 ::: warning
-The proxy does NOT check fine-grained permissions (RBAC), only authentication status.
+The gate does NOT check fine-grained permissions (RBAC), only authentication status.
 :::
 
 The login page is `/`. Its `next` parameter names the page a sign-in leads to, like `/?next=%2Finvite%3Ftoken%3D...` from the Sign in of an invitation. `safeNextPath` in `src/lib/auth/sign-in-target.ts` takes only a path of this site: one slash at its start, never two, no backslash and no control character. The login page itself, the bare Overview and `/api` lead nowhere, and anything it refuses falls back to `AFTER_SIGN_IN`, the Overview with its marker for the Quick Setup. The login page checks `next` on the server and hands the form the path, which every way of signing in uses as its target: the password with its second factor, a passkey and a sign-in provider as its `callbackURL`. A provider that refuses comes back with its error alone, so the form keeps the path in the storage of the tab for that (`sign-in-next.ts`) and checks it again.
 
-### Layer 2: API Route Handlers
+### Layer 2: API Routes
 
-Every sensitive API route MUST verify the session explicitly.
+Every route says who gets in, otherwise it does not compile. `apiRoute` answers 401 without a login and 403 without the right before the handler runs, for sessions and API keys alike. See [Adding a Route](../core/server.md#adding-a-route).
 
 ```typescript
-// src/app/api/jobs/route.ts
-export async function POST(req: Request) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: 401 }
-    );
-  }
-
-  // Proceed with permission check...
-  await checkPermission(PERMISSIONS.JOBS.WRITE);
-
-  // Handle request...
-}
+// src/server/routes/jobs.ts
+apiRoute(app, {
+  method: "POST",
+  url: "/api/jobs",
+  requires: PERMISSIONS.JOBS.WRITE,
+  body: z.unknown(),
+  failure: "The job could not be created. The log of DBackup has the details.",
+  handler: async ({ ctx, body }) => {
+    // Handle request...
+  },
+});
 ```
 
-### Layer 3: Server Actions
+### Layer 3: Actions
 
-Server Actions act as the public API for the frontend and must:
+Actions are what the pages call, at addresses under `/api/app`, and must:
 1. Validate the session
 2. Validate permissions using `checkPermission`
 
 ```typescript
-// src/app/actions/job.ts
-"use server";
-
+// src/server/actions/job.ts
 export async function createJob(data: JobInput) {
   // 1. Check permission (throws if unauthorized)
   await checkPermission(PERMISSIONS.JOBS.WRITE);
@@ -205,11 +191,11 @@ Each session record includes `ipAddress`, `userAgent`, `createdAt`, `updatedAt`,
 
 ```typescript
 import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { requestHeaders } from "@/lib/server/request-headers";
 
 export async function getServerSession() {
   return auth.api.getSession({
-    headers: await headers(),
+    headers: await requestHeaders(),
   });
 }
 ```
@@ -242,8 +228,8 @@ All API routes support both authentication methods through the unified `getAuthC
 ## Security Best Practices
 
 1. **Never trust client-side checks alone** - Always verify on server
-2. **Use `getAuthContext()` + `checkPermissionWithContext()` in API routes** - Supports both session and API key auth
-3. **Use `checkPermission()` in Server Actions** - Session-only, defense in depth
+2. **Name the right of an API route in `requires` of `apiRoute`** - Supports both session and API key auth
+3. **Use `checkPermission()` in actions** - Session-only, defense in depth
 4. **Log authentication events** - Use the Audit System
 5. **Implement rate limiting** - Prevent brute force attacks
 6. **Secure session cookies** - HttpOnly, Secure, SameSite

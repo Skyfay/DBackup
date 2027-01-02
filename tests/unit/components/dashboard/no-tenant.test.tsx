@@ -3,9 +3,10 @@
  * v4.0.2: the frame of the dashboard and the Overview open for it without reading any data of a
  * tenant, which would refuse it and take every page down with it.
  */
-import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NoTenantNote } from "@/components/dashboard/no-tenant-note";
+import type { Viewer } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import "@/lib/testing/prisma-mock";
 
@@ -14,11 +15,10 @@ const mocks = vi.hoisted(() => ({
     showsQuickSetup: vi.fn(),
     hasNothingToBackUp: vi.fn(),
     getDashboardOverview: vi.fn(),
-    redirect: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
-vi.mock("next/navigation", () => ({ redirect: (...args: unknown[]) => mocks.redirect(...args), usePathname: () => "/dashboard" }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers() }));
+vi.mock("@/client/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: async () => ({ user: { id: "u-anna" }, session: { id: "s-1" } }) } } }));
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/auth/access-control")>()),
@@ -32,7 +32,7 @@ vi.mock("@/services/dashboard/start-page", () => ({
     ownBackupReach: async () => ({ jobs: true, databases: true }),
 }));
 vi.mock("@/services/dashboard/overview-service", () => ({ getDashboardOverview: (...args: unknown[]) => mocks.getDashboardOverview(...args) }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
+vi.mock("@/server/actions/tenant/tenant", () => ({ getTenantSummaries: vi.fn() }));
 vi.mock("@/services/system/update-service", () => ({ updateService: { getUpdateInfo: async () => ({ currentVersion: "4.1.0", latestVersion: null, updateAvailable: false }) } }));
 vi.mock("@/services/user/preference-service", async () => {
     const { DEFAULT_TASK_COLORS } = await import("@/lib/core/task-colors");
@@ -44,32 +44,11 @@ vi.mock("@/services/system/system-settings-service", () => ({ getInstanceName: a
 vi.mock("@/services/tenant/tenant-service", () => ({
     tenantService: { switchable: async () => [], count: async () => 2, find: async (id: string) => ({ id, name: "Platform" }) },
 }));
-vi.mock("@/components/layout/app-sidebar", () => ({ AppSidebar: () => null }));
-vi.mock("@/components/layout/header", () => ({ Header: () => null }));
 
-const { AppSidebar } = await import("@/components/layout/app-sidebar");
-const { default: DashboardLayout } = await import("@/app/dashboard/layout");
-const { default: DashboardPage } = await import("@/app/dashboard/(overview)/page");
+const { dashboardShell } = await import("@/server/pages/shell");
+const { overviewPage } = await import("@/server/pages/overview");
 
-/** The element of a component somewhere in a tree the layout returned, without rendering it. */
-function findElement(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | null {
-    if (Array.isArray(node)) {
-        for (const child of node) {
-            const found = findElement(child, type);
-            if (found) return found;
-        }
-        return null;
-    }
-    if (!isValidElement<{ children?: ReactNode }>(node)) return null;
-    if (node.type === type) return node as ReactElement<Record<string, unknown>>;
-    return findElement(node.props.children, type);
-}
-
-async function sidebarProps(): Promise<Record<string, unknown>> {
-    const sidebar = findElement(await DashboardLayout({ children: null }), AppSidebar);
-    if (!sidebar) throw new Error("The layout rendered no sidebar");
-    return sidebar.props;
-}
+const shell = () => dashboardShell(mocks.viewer as unknown as Viewer);
 
 const viewer = (fields: Record<string, unknown>) => ({
     id: "u-anna",
@@ -95,33 +74,33 @@ describe("an account that works in no tenant", () => {
     it("opens the frame of the dashboard without asking a tenant whether it needs the Quick Setup", async () => {
         mocks.viewer = viewer({});
 
-        expect(await sidebarProps()).toMatchObject({ showQuickSetup: false });
+        expect((await shell()).view).toMatchObject({ showQuickSetup: false });
         expect(mocks.showsQuickSetup).not.toHaveBeenCalled();
     });
 
     it("sees a calm note with the way to the own profile on the Overview, also right after signing in", async () => {
         mocks.viewer = viewer({});
 
-        render(await DashboardPage({ searchParams: Promise.resolve({ from: "sign-in" }) }));
+        expect(await overviewPage(mocks.viewer as unknown as Viewer, { from: "sign-in" })).toEqual({ props: { model: null } });
+        render(<NoTenantNote />);
 
         expect(screen.getByRole("heading", { name: "You work in no tenant yet" })).toBeInTheDocument();
         expect(screen.getByText(/invitation link/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Open your profile" })).toHaveAttribute("href", "/dashboard/profile");
         expect(mocks.getDashboardOverview).not.toHaveBeenCalled();
         expect(mocks.hasNothingToBackUp).not.toHaveBeenCalled();
-        expect(mocks.redirect).not.toHaveBeenCalled();
     });
 
     it("still gets the Quick Setup by the data of the tenant once it works in one", async () => {
         mocks.viewer = viewer({ tenantId: "default" });
 
-        expect(await sidebarProps()).toMatchObject({ showQuickSetup: true });
+        expect((await shell()).view).toMatchObject({ showQuickSetup: true });
         expect(mocks.showsQuickSetup).toHaveBeenCalledTimes(1);
     });
 });
 
 describe("New tenant in the head of the sidebar", () => {
-    const create = async () => ((await sidebarProps()).tenantAccess as { create: boolean }).create;
+    const create = async () => (await shell()).tenantAccess.create;
     const tenantsWrite = [PERMISSIONS.PLATFORM.TENANTS_READ, PERMISSIONS.PLATFORM.TENANTS_WRITE];
 
     it("is offered to a platform admin", async () => {

@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link } from "@/client/link";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Archive, ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, History, Play, Square } from "lucide-react";
 import { ExecutionStatusBadge } from "@/components/dashboard/widgets/execution-status";
 import { Button } from "@/components/ui/button";

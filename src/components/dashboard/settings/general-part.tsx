@@ -1,6 +1,4 @@
-"use client";
-
-import { saveGeneralSettingsAction } from "@/app/actions/settings/settings";
+import { saveGeneralSettingsAction } from "@/client/actions/settings/settings";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Input } from "@/components/ui/input";
 import { NumberStepper } from "@/components/ui/number-stepper";

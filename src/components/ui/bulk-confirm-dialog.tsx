@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { ConfirmDialog, DialogItemList, type DialogListItem } from "@/components/ui/confirm-dialog";
 import type { Tone } from "@/components/ui/tone";

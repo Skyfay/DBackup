@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { AddConnectionDialogs } from "@/components/adapter/add-connection-dialogs";
 import { AdapterTiles } from "@/components/adapter/adapter-picker";

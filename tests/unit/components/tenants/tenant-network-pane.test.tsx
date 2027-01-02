@@ -10,18 +10,18 @@ import { ALL_ALLOWED } from "@/lib/tenant/allowances";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const setTenantNetwork = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({
     renameTenant: vi.fn(),
     setTenantSharing: vi.fn(),
     setTenantAllowances: vi.fn(),
     setTenantNetwork: (...args: unknown[]) => setTenantNetwork(...args),
 }));
-vi.mock("@/app/actions/tenant/tenant-on-demand", () => ({
+vi.mock("@/client/actions/tenant/tenant-on-demand", () => ({
     getTenantOnDemand: vi.fn(async () => ({ success: true, data: { name: "Acme", perDay: null, overrides: [] } })),
     setTenantOnDemand: vi.fn(),
     followTenantOnDemand: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/members", () => ({ getTenantMembers: vi.fn(async () => ({ success: true, data: { members: [], accounts: [], groups: [] } })), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
+vi.mock("@/client/actions/tenant/members", () => ({ getTenantMembers: vi.fn(async () => ({ success: true, data: { members: [], accounts: [], groups: [] } })), setTenantMember: vi.fn(), setPlatformAdmin: vi.fn() }));
 
 Element.prototype.scrollIntoView = vi.fn();
 

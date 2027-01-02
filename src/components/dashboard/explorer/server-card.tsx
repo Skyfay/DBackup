@@ -1,5 +1,3 @@
-"use client";
-
 import { kindNames } from "@/components/adapter/connection-columns";
 import { DestinationTile } from "@/components/dashboard/storage/explorer/explorer-cells";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";

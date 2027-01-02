@@ -1,5 +1,3 @@
-"use client";
-
 import { Download, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";

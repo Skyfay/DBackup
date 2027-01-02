@@ -1,5 +1,3 @@
-"use client";
-
 import { Lock, Pencil } from "lucide-react";
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

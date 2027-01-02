@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     getVersions: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 
 // The real checks, reduced to the permission list of the context.
@@ -30,13 +30,15 @@ vi.mock("@/services/databases/server-explorer-service", () => ({
     },
 }));
 
-import { GET as getServers } from "@/app/api/databases/servers/route";
-import { GET as getServer } from "@/app/api/databases/servers/[id]/route";
-import { GET as getVersions } from "@/app/api/databases/servers/[id]/versions/route";
+import { databaseRoutes } from "@/server/routes/databases";
+import { routeHandler } from "../server/serve-routes";
+const getServers = routeHandler(databaseRoutes, "GET", "/api/databases/servers");
+const getServer = routeHandler(databaseRoutes, "GET", "/api/databases/servers/:id");
+const getVersions = routeHandler(databaseRoutes, "GET", "/api/databases/servers/:id/versions");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const versions = (query = "") => getVersions(new NextRequest(`http://localhost/api/databases/servers/shop/versions${query}`), params("shop"));
+const versions = (query = "") => getVersions(new Request(`http://localhost/api/databases/servers/shop/versions${query}`), params("shop"));
 
 describe("Servers tab API", () => {
     beforeEach(() => {

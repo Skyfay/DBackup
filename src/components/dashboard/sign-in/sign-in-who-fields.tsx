@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { Lock, LogIn, Mail } from "lucide-react";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";

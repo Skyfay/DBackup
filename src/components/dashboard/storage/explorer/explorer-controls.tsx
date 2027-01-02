@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarDays, X, type LucideIcon } from "lucide-react";
 
 /** What a timeline picked for the list below it, shown like an active filter of that list. A click removes it. */

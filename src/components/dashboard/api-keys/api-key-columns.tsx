@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";
 import type { DataTableFilterableColumn } from "@/components/ui/data-table";

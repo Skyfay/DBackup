@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -373,6 +373,9 @@ server {
     listen 80;
     server_name backup.example.com;
 
+    # Nginx refuses more than 1 MB without this, the backup of a configuration may have 10 MB.
+    client_max_body_size 11m;
+
     location / {
         proxy_pass http://localhost:3000;
         proxy_http_version 1.1;
@@ -386,6 +389,8 @@ server {
     }
 }
 ```
+
+Once the server block serves HTTPS, add `http2 on;` (Nginx 1.25.1 and later). A page loads many small files, which HTTP/2 sends at the same time, so it opens noticeably faster.
 
 ### Traefik
 

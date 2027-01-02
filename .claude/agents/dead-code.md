@@ -9,9 +9,9 @@ You are a senior engineer specializing in codebase hygiene. Find dead code - fun
 
 ## Project layout
 
-Next.js 16 App Router + TypeScript + Prisma. `@/` maps to `src/`.
+Fastify, React with Vite and TanStack Router, TypeScript and Prisma. `@/` maps to `src/`.
 
-- **Server Actions**: `src/app/actions/**` - thin wrappers, subdirs `audit/`, `auth/`, `backup/`, `settings/`, `storage/`
+- **Actions**: `src/server/actions/**` - thin wrappers, each with a counterpart in `src/client/actions/` that the components import
 - **Services**: `src/services/**` - all business logic, subdirs `auth/`, `backup/`, `jobs/`, `notifications/`, `restore/`, `sso/`, `storage/`, `system/`, `user/`, `config/`, `templates/`, plus root-level `audit-service.ts` and `dashboard-service.ts`
 - **Adapters**: `src/lib/adapters/` - registry pattern via `registry.register()`
 - **Components**: `src/components/` - no barrel exports, direct path imports
@@ -34,7 +34,7 @@ Next.js 16 App Router + TypeScript + Prisma. `@/` maps to `src/`.
 7. **Stale adapter registrations** - registered in `src/lib/adapters/index.ts` but never retrieved from the registry
 8. **Unused Zod schemas** - defined in `src/lib/adapters/definitions/` but never used for validation
 9. **Orphaned components** - never rendered anywhere
-10. **Unused service methods** - no Server Action, API route, or other service calls them
+10. **Unused service methods** - no action, API route, or other service calls them
 11. **Dead API routes** - no client code or documented external consumer calls them
 12. **Unused Prisma fields** - defined in `prisma/schema.prisma`, never selected, written, or queried
 
@@ -45,13 +45,13 @@ Next.js 16 App Router + TypeScript + Prisma. `@/` maps to `src/`.
 
 ## Method
 
-**Phase 1 - file level.** For each file's named exports, search for import references. Zero importers means a candidate orphan. Entry points (pages, routes, layouts, `instrumentation.ts`, `middleware.ts`) are exempt.
+**Phase 1 - file level.** For each file's named exports, search for import references. Zero importers means a candidate orphan. Entry points (pages, routes, layouts, `src/server/app.ts`) are exempt.
 
 **Phase 2 - export level.** For imported files, check each export individually. Re-exports count as usage only if the re-exporting module is itself imported.
 
 **Phase 3 - internal.** Unexported functions never called in their own file, variables assigned but never read, unreachable blocks, long commented-out blocks.
 
-**Phase 4 - cross-reference.** Server Actions against UI callers, service methods against actions and routes, components against render sites, hooks against consumers, exported types against references.
+**Phase 4 - cross-reference.** Actions against UI callers, service methods against actions and routes, components against render sites, hooks against consumers, exported types against references.
 
 Search patterns:
 
@@ -65,8 +65,9 @@ registry.register(NAME)
 
 ## Not dead code - never flag these
 
-- Next.js conventions: `page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`, `not-found.tsx`
-- `src/middleware.ts` and `src/instrumentation.ts` - auto-loaded
+- `src/client/main.tsx` - the entry of the browser build, named in `vite.config.mts`
+- `src/components/pages/**` - loaded by name in `src/client/router.tsx`
+- `src/server/app.ts` - loaded by `custom-server.ts` and `server/dev-loader.ts`
 - Prisma models and fields consumed by Prisma Client at runtime
 - Side-effect imports such as `import "@/lib/adapters"` that register adapters without a named import
 - `globals.css` and CSS modules

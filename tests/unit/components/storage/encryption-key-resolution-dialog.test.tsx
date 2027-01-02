@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const actions = vi.hoisted(() => ({ getEncryptionProfiles: vi.fn(), recoverEncryptionKeyAction: vi.fn() }));
-vi.mock("@/app/actions/backup/encryption", () => actions);
+vi.mock("@/client/actions/backup/encryption", () => actions);
 
 const { EncryptionKeyResolutionDialog } = await import("@/components/common/encryption-key-resolution-dialog");
 

@@ -91,7 +91,7 @@ better-auth links an account by its email, so `src/lib/auth/sso-tenant-guard.ts`
 
 `GET /api/sso-providers` needs `platform-sign-in:read` or `settings:read` and returns the tab: every provider with its linked people and the ways they have in besides it, the numbers, and for a platform admin the groups new people can start in.
 
-The Server Actions in `src/app/actions/auth/oidc.ts` check `platform-sign-in:write`, which no group gives, so only a platform admin passes:
+The actions in `src/server/actions/auth/oidc.ts` check `platform-sign-in:write`, which no group gives, so only a platform admin passes:
 
 | Action | Does |
 | :--- | :--- |
@@ -100,7 +100,7 @@ The Server Actions in `src/app/actions/auth/oidc.ts` check `platform-sign-in:wri
 | `updateSsoProvider` | The same without the type and the provider ID, which stay. An empty secret keeps the saved one |
 | `toggleSsoProvider`, `deleteSsoProvider` | Switches a provider, deletes it with every link to it |
 
-Whoever controls a provider signs in as any user whose email it names, in every tenant they work in, and skips their second factor, so no permission is enough to change one. The configuration restore in `src/app/actions/backup/config-management.ts` is for a platform admin only for the same reason, it writes every tenant, user and group from a file.
+Whoever controls a provider signs in as any user whose email it names, in every tenant they work in, and skips their second factor, so no permission is enough to change one. The configuration restore in `src/server/actions/backup/config-management.ts` is for a platform admin only for the same reason, it writes every tenant, user and group from a file.
 
 ## Implementing an Adapter
 

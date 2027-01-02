@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDistanceToNowStrict } from "date-fns";
 
 interface RelativeTimeProps {

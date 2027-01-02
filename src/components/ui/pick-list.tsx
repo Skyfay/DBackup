@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, ChevronsUpDown, Loader2, Pencil, Plus, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";

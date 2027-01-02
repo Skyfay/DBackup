@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { pagesChanged } from "@/client/page-changes";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { ProviderTile } from "@/components/oidc/provider-logo";
 import { Button } from "@/components/ui/button";
@@ -46,7 +44,6 @@ interface SignInTabProps {
  * one tenant a provider belongs to the platform or to a tenant, which the list says and filters by.
  */
 export function SignInTab({ ref, view, canManage, initialLayout }: SignInTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = usePageModel<SsoProvidersModel>("/api/sso-providers", "The sign-in providers could not be loaded.");
     const layout = useTableLayout(SIGN_IN_TABLE_ID, initialLayout);
     // The id stays after closing, so the panel keeps its content while it slides out.
@@ -61,8 +58,8 @@ export function SignInTab({ ref, view, canManage, initialLayout }: SignInTabProp
     // The count beside the tab comes from the server, so the page loads again too.
     const afterChange = useCallback(() => {
         void refresh();
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     const toggle = useCallback(async (provider: SsoProviderRow) => {
         // Switching off the only way in of someone asks first.

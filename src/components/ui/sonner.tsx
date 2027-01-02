@@ -1,5 +1,3 @@
-"use client"
-
 import { useState } from "react"
 import { Check, CircleCheck, CircleX, Copy, Info, Loader2, TriangleAlert } from "lucide-react"
 import { useTheme } from "next-themes"

@@ -1,5 +1,3 @@
-"use client";
-
 import { Archive, Clock, KeyRound, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import type { DataTableFilterableColumn } from "@/components/ui/data-table";

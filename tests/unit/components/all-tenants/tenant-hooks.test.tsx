@@ -10,12 +10,13 @@ const mocks = vi.hoisted(() => ({
     switchTenant: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useSearchParams: () => mocks.params,
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
     useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
     usePathname: () => "/dashboard/history/run",
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { useTenantColumns } = await import("@/components/tenant/tenant-column");

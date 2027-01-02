@@ -110,7 +110,7 @@ The task has no switch of its own. It follows **Look for new versions** under Se
 
 ## In the dashboard
 
-The dashboard layout (`src/app/dashboard/layout.tsx`) calls `updateService.checkForUpdates()` on every page load and hands the result to the header. `HeaderLinks` in `src/components/layout/header-links.tsx` groups the guides, DBackup on GitHub and, while `updateAvailable` is true, the update: an arrow with a blue dot in the `create` tone. It opens a card with the running and the newest version, the command that pulls the new image, the release on GitHub and What's new.
+The frame of the dashboard (`src/server/pages/shell.ts`) hands the last answer of GitHub (`updateService.getUpdateInfo()`) to the header, so a page never waits for it. `HeaderLinks` in `src/components/layout/header-links.tsx` groups the guides, DBackup on GitHub and, while `updateAvailable` is true, the update: an arrow with a blue dot in the `create` tone. It opens a card with the running and the newest version, the command that pulls the new image, the release on GitHub and What's new.
 
 ## Configuration
 
@@ -120,12 +120,6 @@ The dashboard layout (`src/app/dashboard/layout.tsx`) calls `updateService.check
 
 ## Caching
 
-API responses are cached for 1 hour to reduce external requests:
+`updateService` keeps the last answer of GitHub in memory. The dashboard shows it for an hour, then asks again in the background, after 10 minutes when a check failed.
 
-```typescript
-fetch(url, {
-  next: { revalidate: 3600 }, // Next.js cache
-});
-```
-
-A run of **Check for updates** reads through the same cache of an hour.
+A run of **Check for updates** always asks GitHub and replaces that answer.

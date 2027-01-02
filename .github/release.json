@@ -22,8 +22,7 @@
   "versionFiles": [
     "package.json",
     "docs/package.json",
-    {"path": "api-docs/openapi.yaml", "pattern": "^  version: (\\S+)$"},
-    {"path": "public/openapi.yaml", "pattern": "^  version: (\\S+)$"}
+    {"path": "api-docs/openapi.yaml", "pattern": "^  version: (\\S+)$"}
   ],
   "prerelease": true,
   "docker": {

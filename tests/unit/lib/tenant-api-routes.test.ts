@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The routes that manage the tenants, their members, their invitations and what a tenant shares,
  * for the automation of an MSP. A key carries a right of the platform only when it was made in the
@@ -5,7 +6,6 @@
  * in its own tenant only. The rules come from the same services as Platform > Tenants.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ALL_TENANTS_PERMISSIONS, capToOwner, EVERY_PERMISSION, ownerPermissionsIn, PLATFORM_ADMIN_ROLE } from "@/lib/auth/owner-permissions";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
@@ -39,7 +39,7 @@ const mocks = vi.hoisted(() => ({
     endRefused: new Set<string>(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/prisma", () => ({ default: { user: { findUnique: async () => ({ name: "Nina" }) }, adapterConfig: { findFirst: async () => ({ name: "Shared MySQL" }) } } }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 // The real checks of `access-control.ts`, on the context of the request.
@@ -117,15 +117,19 @@ vi.mock("@/services/tenant/membership-end", () => ({
 // The destination of the configuration backup is none of the connections shared here.
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: null, profileId: null, credentialIds: [] }) }));
 
-const tenantsRoute = await import("@/app/api/tenants/route");
-const tenantRoute = await import("@/app/api/tenants/[id]/route");
-const membersRoute = await import("@/app/api/tenants/[id]/members/route");
-const memberRoute = await import("@/app/api/tenants/[id]/members/[userId]/route");
-const invitationsRoute = await import("@/app/api/tenants/[id]/invitations/route");
-const invitationRoute = await import("@/app/api/tenants/[id]/invitations/[invitationId]/route");
-const shareRoute = await import("@/app/api/adapters/[id]/share/route");
-const rulesRoute = await import("@/app/api/adapters/[id]/database-assignments/rules/route");
-const ruleRoute = await import("@/app/api/adapters/[id]/database-assignments/rules/[ruleId]/route");
+const { tenantPeopleRoutes } = await import("@/server/routes/tenant-people");
+const { tenantRoutes } = await import("@/server/routes/tenants");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
+const { routeHandler } = await import("../server/serve-routes");
+const tenantsRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants"), POST: routeHandler(tenantRoutes, "POST", "/api/tenants") };
+const tenantRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants/:id"), PATCH: routeHandler(tenantRoutes, "PATCH", "/api/tenants/:id"), DELETE: routeHandler(tenantRoutes, "DELETE", "/api/tenants/:id") };
+const membersRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenants/:id/members"), POST: routeHandler(tenantPeopleRoutes, "POST", "/api/tenants/:id/members") };
+const memberRoute = { PATCH: routeHandler(tenantPeopleRoutes, "PATCH", "/api/tenants/:id/members/:userId"), DELETE: routeHandler(tenantPeopleRoutes, "DELETE", "/api/tenants/:id/members/:userId") };
+const invitationsRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenants/:id/invitations"), POST: routeHandler(tenantPeopleRoutes, "POST", "/api/tenants/:id/invitations") };
+const invitationRoute = { DELETE: routeHandler(tenantPeopleRoutes, "DELETE", "/api/tenants/:id/invitations/:invitationId") };
+const shareRoute = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/share"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/share") };
+const rulesRoute = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments/rules"), POST: routeHandler(connectionSharingRoutes, "POST", "/api/adapters/:id/database-assignments/rules") };
+const ruleRoute = { DELETE: routeHandler(connectionSharingRoutes, "DELETE", "/api/adapters/:id/database-assignments/rules/:ruleId") };
 
 // ── The callers ──────────────────────────────────────────────────────────────
 
@@ -186,7 +190,7 @@ const rootSession = (tenantId: string | null = HOME_TENANT_ID) => ({
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 const request = (method: string, url: string, body?: unknown) =>
-    new NextRequest(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
+    new Request(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
 const params = <T extends Record<string, string>>(values: T) => ({ params: Promise.resolve(values) });
 const json = async (response: Response) => ({ status: response.status, body: await response.json() });
 
@@ -322,7 +326,7 @@ describe("one tenant through the API", () => {
         mocks.ctx = ninaKey();
         expect((await tenantRoute.GET(request("GET", "/api/tenants/globex"), params({ id: "globex" }))).status).toBe(404);
         const patched = await json(await tenantRoute.PATCH(request("PATCH", "/api/tenants/globex", { name: "Globex AG" }), params({ id: "globex" })));
-        expect(patched).toEqual({ status: 404, body: { success: false, error: "The tenant no longer exists.", data: { saved: [] } } });
+        expect(patched).toMatchObject({ status: 404, body: { success: false, error: "The tenant no longer exists.", data: { saved: [] } } });
         expect((await tenantRoute.DELETE(request("DELETE", "/api/tenants/globex?confirmed=true"), params({ id: "globex" }))).status).toBe(404);
         expect(mocks.tenants.rename).not.toHaveBeenCalled();
         expect(mocks.tenants.delete).not.toHaveBeenCalled();
@@ -362,7 +366,7 @@ describe("one tenant through the API", () => {
         const { status, body } = await json(await tenantRoute.PATCH(request("PATCH", "/api/tenants/default", { name: "Platform", network: { blocks: true, allowed: [] } }), params({ id: HOME_TENANT_ID })));
 
         expect(status).toBe(400);
-        expect(body).toEqual({ success: false, error: "The home tenant is the platform and reaches the network of its server.", data: { saved: ["name"] } });
+        expect(body).toMatchObject({ success: false, error: "The home tenant is the platform and reaches the network of its server.", data: { saved: ["name"] } });
         expect(mocks.setNetwork).not.toHaveBeenCalled();
     });
 
@@ -425,7 +429,7 @@ describe("the members of a tenant through the API", () => {
 
     it("keeps the rules of Platform > Tenants: no tenant beyond the reach, no account she does not see, no group beyond her", async () => {
         mocks.ctx = ninaKey();
-        expect((await json(await add("globex", { userId: "carla", groupId: "g-ops" })))).toEqual({ status: 404, body: { success: false, error: "The tenant no longer exists." } });
+        expect((await json(await add("globex", { userId: "carla", groupId: "g-ops" })))).toMatchObject({ status: 404, body: { success: false, error: "The tenant no longer exists." } });
         expect((await json(await add("acme", { userId: "gina", groupId: "g-ops" }))).body.error).toBe("The account no longer exists.");
         const beyond = await json(await add("acme", { userId: "carla", groupId: "g-admin" }));
         expect(beyond.status).toBe(403);

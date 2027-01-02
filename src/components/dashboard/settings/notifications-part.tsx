@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Bell, BellOff, Pencil, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { AddConnectionDialogs } from "@/components/adapter/add-connection-dialogs";
 import { useCan } from "@/components/permissions/permissions-context";
 import { useMayAdd } from "@/components/tenant/tenant-view";
@@ -79,7 +77,6 @@ interface NotificationsPartProps {
  * same part for the events of a tenant, saving through their own actions, see `NotificationsApi`.
  */
 export function NotificationsPart({ model, openEventId, onOpened, part = "notifications" }: NotificationsPartProps) {
-    const router = useRouter();
     const api = useNotificationsApi();
     const { readOnly } = useSettingsFrame();
     // A new channel only where the viewer may add one, and the platform lets the tenant add it itself.
@@ -124,14 +121,14 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
         try {
             const result = await api.saveEvents([event.id], { enabled });
             if (!result.success) toast.error(result.error);
-            else router.refresh();
+            else pagesChanged();
         } catch (error: unknown) {
             log.warn("Switching a notification event failed", { eventId: event.id }, wrapError(error));
             toast.error(`${event.name} could not be switched.`);
         } finally {
             setSwitching(null);
         }
-    }, [router, api]);
+    }, [api]);
 
     const handlers = useMemo<NotificationHandlers>(
         () => (readOnly ? { onTest: undefined } : { onEdit: (event) => setEditing(event.id), onTest: (event) => void test(event), onSwitch: (event, enabled) => void switchEvent(event, enabled) }),
@@ -163,7 +160,7 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
         const switchAll = (enabled: boolean) => async (rows: NotificationEventRow[]): Promise<BulkResult> => {
             const ids = rows.map((row) => row.id);
             const result = await api.saveEvents(ids, { enabled });
-            router.refresh();
+            pagesChanged();
             return result.success ? { succeeded: ids, failed: [] } : { succeeded: [], failed: rows.map((row) => ({ id: row.id, name: row.name, error: result.error })) };
         };
         return [
@@ -175,7 +172,7 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
                 tone: "edit",
                 itemName: (event) => event.name,
                 dialog: ({ rows, onClose, onDone }) => (
-                    <SendToDialog rows={rows} onClose={onClose} onDone={(result) => { router.refresh(); onDone(result); }} channels={model.channels} defaultChannels={model.defaultChannels} />
+                    <SendToDialog rows={rows} onClose={onClose} onDone={(result) => { pagesChanged(); onDone(result); }} channels={model.channels} defaultChannels={model.defaultChannels} />
                 ),
             },
             {
@@ -197,7 +194,7 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
                 run: switchAll(false),
             },
         ];
-    }, [readOnly, router, model.channels, model.defaultChannels, api]);
+    }, [readOnly, model.channels, model.defaultChannels, api]);
 
     const filters: Record<EventFilter, (event: NotificationEventRow) => boolean> = {
         all: () => true,
@@ -256,9 +253,9 @@ export function NotificationsPart({ model, openEventId, onOpened, part = "notifi
             </div>
 
             <NotificationDialog event={event} channels={model.channels} defaultChannels={model.defaultChannels} onOpenChange={(open) => !open && setEditing(null)} onTest={(entry) => void test(entry)} />
-            <DefaultChannelsDialog open={changingDefaults} channels={model.channels} value={model.defaultChannels} onOpenChange={setChangingDefaults} onSaved={() => router.refresh()} />
+            <DefaultChannelsDialog open={changingDefaults} channels={model.channels} value={model.defaultChannels} onOpenChange={setChangingDefaults} onSaved={() => pagesChanged()} />
             {canAddChannel && (
-                <AddConnectionDialogs open={adding} onOpenChange={setAdding} type="notification" title="Add a notification channel" onSaved={() => router.refresh()} />
+                <AddConnectionDialogs open={adding} onOpenChange={setAdding} type="notification" title="Add a notification channel" onSaved={() => pagesChanged()} />
             )}
         </PartFrame>
     );

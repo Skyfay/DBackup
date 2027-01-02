@@ -4,7 +4,6 @@
  * naming the saved connection, the same as the other things someone runs.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     permissions: [] as string[],
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/auth/access-control", async () => {
@@ -33,9 +32,11 @@ vi.mock("@/services/adapters/connection-test", () => ({ testConnection: (...args
 vi.mock("@/services/adapters/adapter-audit", () => ({ connectionName: (...args: unknown[]) => mocks.connectionName(...args) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: (...args: unknown[]) => mocks.logFor(...args) } }));
 
-const { POST } = await import("@/app/api/adapters/test-connection/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection");
 
-const test = (body: unknown) => POST(new NextRequest("http://localhost/api/adapters/test-connection", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
+const test = (body: unknown) => POST(new Request("http://localhost/api/adapters/test-connection", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
 
 describe("the audit entry of a connection test", () => {
     beforeEach(() => {

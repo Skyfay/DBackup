@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { assignDatabases, getSourceAssignments } from "@/app/actions/tenant/database-assignments";
+import { assignDatabases, getSourceAssignments } from "@/client/actions/tenant/database-assignments";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDateFormatter } from "@/hooks/use-date-formatter";

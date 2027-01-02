@@ -37,6 +37,8 @@ export interface RecordedEncryption {
  * restore may end on it.
  */
 export class EncryptionDowngradeError extends ValidationError {
+    static readonly kind: string = "EncryptionDowngradeError";
+
     constructor() {
         super(
             "This backup was written encrypted, but the file at the destination is not encrypted. It may have been replaced there, so DBackup does not read it.",

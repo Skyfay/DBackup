@@ -1,10 +1,8 @@
-"use client";
-
 import { useId, useState } from "react";
 import { CalendarClock, Loader2, Pencil } from "lucide-react";
-import type { SchedulePreset } from "@prisma/client";
+import type { SchedulePreset } from "@/client/types";
 import { toast } from "sonner";
-import { createSchedulePreset, updateSchedulePreset } from "@/app/actions/templates";
+import { createSchedulePreset, updateSchedulePreset } from "@/client/actions/templates";
 import { SchedulePicker } from "@/components/dashboard/jobs/schedule-picker";
 import { isValidCron } from "@/lib/core/cron";
 import { Button } from "@/components/ui/button";

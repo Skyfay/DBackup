@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetProcessState } from "@/lib/testing/process-state";
 import { version as CURRENT_VERSION } from "../../../package.json";
 
 const prisma = vi.hoisted(() => ({ systemSetting: { findUnique: vi.fn() } }));
@@ -20,6 +21,7 @@ const tags = (...names: string[]) => ({ ok: true, json: async () => names.map((n
 /** The service with nothing checked yet, as after a start. */
 async function freshService() {
     vi.resetModules();
+    forgetProcessState();
     return (await import("@/services/system/update-service")).updateService;
 }
 

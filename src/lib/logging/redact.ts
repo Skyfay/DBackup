@@ -1,7 +1,7 @@
 /**
  * What the logger leaves out of a line: the values of keys that hold a secret, and the password of
- * a connection string wherever it appears in a text. Free of Node imports, since Client Components
- * log through the same logger.
+ * a connection string wherever it appears in a text. Free of Node imports, since the
+ * browser logs through the same logger.
  */
 
 import { SENSITIVE_KEYS } from "@/lib/core/sensitive-keys";

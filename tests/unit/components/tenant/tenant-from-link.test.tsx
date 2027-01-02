@@ -11,12 +11,13 @@ const mocks = vi.hoisted(() => ({
     switchTenant: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useSearchParams: () => mocks.params,
     useRouter: () => ({ push: mocks.push, replace: mocks.replace, refresh: mocks.refresh }),
     usePathname: () => "/dashboard/history/run",
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const { TenantFromLink, linkTenantMove } = await import("@/components/tenant/tenant-from-link");
@@ -28,13 +29,13 @@ const IN_HOME: TenantView = { tenants: TENANTS.slice(0, 2), activeTenantId: "def
 const IN_ACME: TenantView = { ...IN_HOME, activeTenantId: "acme" };
 const ALL: TenantView = { tenants: TENANTS, activeTenantId: null, allTenants: true, isPlatformAdmin: true };
 
-/** The address a link of a notification opened, as the browser and Next.js both report it. */
+/** The address a link of a notification opened, as the browser and the router both report it. */
 function openAddress(query: string) {
     mocks.params = new URLSearchParams(query);
     window.history.replaceState(null, "", `/dashboard/history/run?${query}`);
 }
 
-/** Next.js follows a change of the history of the browser in useSearchParams. */
+/** The router follows a change of the history of the browser in useSearchParams. */
 function followAddress() {
     mocks.params = new URLSearchParams(window.location.search);
 }
@@ -118,7 +119,7 @@ describe("the tenant a link of a notification names", () => {
         const { rerender } = render(<TenantViewProvider value={IN_HOME}><TenantFromLink /></TenantViewProvider>);
 
         fireEvent.click(screen.getByRole("button", { name: "Stay" }));
-        // Still named for a moment, until Next.js follows the history.
+        // Still named for a moment, until the router follows the history.
         rerender(<TenantViewProvider value={IN_HOME}><TenantFromLink /></TenantViewProvider>);
 
         expect(window.location.search).toBe("?id=run-1");

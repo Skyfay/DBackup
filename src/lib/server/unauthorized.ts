@@ -23,5 +23,5 @@ export async function unauthorized(): Promise<Response> {
         // Outside a request there is no key to name.
     }
     const error = reason ?? UNAUTHORIZED;
-    return Response.json({ success: false, error }, { status: 401 });
+    return Response.json({ success: false, error, message: error }, { status: 401 });
 }

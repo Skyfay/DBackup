@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useId, useState } from "react";
 import { CheckCircle2, ChevronDown, CircleAlert, DatabaseBackup, Loader2, Play, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";

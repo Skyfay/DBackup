@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Globe, Trash, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { bulkDeletePlatformGroups, deletePlatformGroup } from "@/app/actions/auth/platform-group";
+import { pagesChanged } from "@/client/page-changes";
+import { bulkDeletePlatformGroups, deletePlatformGroup } from "@/client/actions/auth/platform-group";
 import { countWord } from "@/components/dashboard/groups/group-cells";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -51,7 +49,6 @@ interface PlatformGroupListProps {
  * groups the viewer may change can be deleted together.
  */
 export function PlatformGroupList({ ref, cards, canManage, initialLayout = null }: PlatformGroupListProps) {
-    const router = useRouter();
     const layout = useTableLayout(PLATFORM_GROUPS_TABLE_ID, initialLayout);
     const { model, isLoading, refresh } = usePageModel<PlatformGroupsModel>("/api/platform/platform-groups", "The platform groups could not be loaded.");
     const [form, setForm] = useState<{ open: boolean; mode: PlatformGroupFormMode }>({ open: false, mode: { kind: "create" } });
@@ -62,8 +59,8 @@ export function PlatformGroupList({ ref, cards, canManage, initialLayout = null 
 
     const afterChange = useCallback(() => {
         void refresh();
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     const handlers = useMemo<PlatformGroupHandlers>(() => ({
         onOpen: (group) => setForm({ open: true, mode: { kind: "edit", group } }),

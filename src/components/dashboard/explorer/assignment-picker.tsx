@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Building2, EyeOff } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

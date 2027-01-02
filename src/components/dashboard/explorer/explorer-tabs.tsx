@@ -1,5 +1,3 @@
-"use client";
-
 import { Database, Server } from "lucide-react";
 import { PageHead } from "@/components/ui/page-head";
 import { PageTabs } from "@/components/ui/page-tabs";

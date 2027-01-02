@@ -5,7 +5,7 @@ import { LoginLookField } from "@/components/dashboard/settings/login-look-field
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), success: vi.fn(), error: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/client/page-changes", () => ({ pagesChanged: () => mocks.refresh() }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
 
 const image = { fileName: "alps.jpg", mimeType: "image/jpeg" as const, size: 840_000, updatedAt: "2026-10-01T10:00:00.000Z" };

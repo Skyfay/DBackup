@@ -4,7 +4,6 @@
  * belongs to one tenant, so All tenants checks none, and every check is in the audit log.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -18,7 +17,7 @@ const mocks = vi.hoisted(() => ({
     findDestination: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => mocks.ctx,
     checkPermissionWithContext: (ctx: Ctx, permission: string) => {
@@ -51,11 +50,14 @@ vi.mock("@/services/storage/backup-audit", () => ({
     backupAuditDetails: async (destinationId: string, file: string) => ({ file, destination: destinationId === "nas" ? "NAS" : "Offsite", job: "Shop" }),
 }));
 
-const verify = await import("@/app/api/storage/[id]/verify/route");
-const verifyAsync = await import("@/app/api/storage/[id]/verify-async/route");
-const verifyCopies = await import("@/app/api/storage/verify-copies/route");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { backupRoutes } = await import("@/server/routes/backups");
+const { routeHandler } = await import("../server/serve-routes");
+const verify = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/verify") };
+const verifyAsync = { POST: routeHandler(backupFileRoutes, "POST", "/api/storage/:id/verify-async") };
+const verifyCopies = { POST: routeHandler(backupRoutes, "POST", "/api/storage/verify-copies"), GET: routeHandler(backupRoutes, "GET", "/api/storage/verify-copies") };
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const params = { params: Promise.resolve({ id: "nas" }) };
 const reader = (): Ctx => ({ userId: "lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions: [PERMISSIONS.STORAGE.READ], authMethod: "session" });
 const allTenants = (): Ctx => ({ userId: "root", tenantId: null, allTenants: true, isPlatformAdmin: true, permissions: [PERMISSIONS.STORAGE.READ], authMethod: "session" });

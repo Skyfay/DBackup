@@ -11,12 +11,16 @@ import net from "net";
 import os from "os";
 import path from "path";
 import { vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ALL_TENANTS, HOME_TENANT_ID } from "@/lib/tenant/home";
 import { EVERY_PERMISSION, PLATFORM_PERMISSIONS, isPlatformOnly } from "@/lib/auth/owner-permissions";
 import { CHILD_MODELS, TENANT_MODELS } from "@/lib/tenant/prisma-scope";
 import { NOW, asText, openSweepDatabase, type SweepApp, type SweepDatabase } from "../unit/tenant/tenant-sweep";
+import { inject } from "../unit/server/serve-routes";
+import { answerProblems } from "../unit/server/described-answer";
+import { freshLimiters, NO_CLIENT } from "../unit/server/server-app";
 import { seedExtras } from "./extras";
+import { takeResponseCookies } from "@/lib/server/response-cookies";
+import type { ServerApp } from "@/server/app";
 import type { EntryPoint } from "./inventory";
 import type { ActionInput, Input, RouteInput, Who } from "./inputs/types";
 
@@ -45,6 +49,8 @@ export interface Answer extends Trace {
     /** Whether the answer says it worked. */
     ok: boolean;
     text: string;
+    /** What the API reference says otherwise about the answer of a route. */
+    undescribed: string[];
 }
 
 /**
@@ -102,15 +108,27 @@ function closeNetwork(app: ProbeApp): () => void {
     return () => { connect.mockRestore(); lookup.mockRestore(); lookupPromise.mockRestore(); };
 }
 
+let server: Promise<ServerApp> | undefined;
+
+/** Sends a request through the whole server, its hooks included, as the routes get it. */
+async function throughServer(request: Request): Promise<Response> {
+    server ??= import("@/server/app").then(({ createServerApp }) => createServerApp(NO_CLIENT));
+    // Every call comes from the same address, which the limits would stop after a few.
+    freshLimiters();
+    const { pathname, search } = new URL(request.url);
+    const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
+    return inject((await server).fastify, request.method, pathname + search, { body, headers: Object.fromEntries(request.headers) });
+}
+
 /** The request a route gets, with the login of the caller. */
-function requestOf(entry: EntryPoint, input: RouteInput, login: Headers, who: Who): NextRequest {
+function requestOf(entry: EntryPoint, input: RouteInput, login: Headers, who: Who): Request {
     const params = input.params ?? {};
     const pathname = entry.route.replace(/\[(?:\.\.\.)?(\w+)\]/g, (_match, name: string) => [params[name]].flat().map((part) => encodeURIComponent(part)).join("/"));
     const headers = new Headers(login);
     const hasBody = input.body !== undefined && !["GET", "HEAD"].includes(entry.name);
     const isForm = input.body instanceof FormData;
     if (hasBody && !isForm) headers.set("content-type", "application/json");
-    return new NextRequest(`http://localhost/api/${pathname}?${new URLSearchParams(typeof input.query === "function" ? input.query(who) : input.query)}`, {
+    return new Request(`http://localhost/api/${pathname}?${new URLSearchParams(typeof input.query === "function" ? input.query(who) : input.query)}`, {
         method: entry.name,
         headers,
         ...(hasBody ? { body: isForm ? (input.body as FormData) : JSON.stringify(input.body) } : {}),
@@ -138,22 +156,22 @@ async function within<T>(work: Promise<T>): Promise<T> {
     return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Pick<Answer, "status" | "ok" | "text">> {
-    const loaded = (await import(path.join(__dirname, "../../src", entry.file))) as Record<string, (...args: unknown[]) => Promise<unknown>>;
-    const target = loaded[entry.name];
+async function run(entry: EntryPoint, input: Input, login: Headers, who: Who): Promise<Omit<Answer, keyof Trace>> {
+    const actions = (entry.kind === "action" ? await import(path.join(__dirname, "../../src", entry.file)) : {}) as Record<string, (...args: unknown[]) => Promise<unknown>>;
     try {
         if (entry.kind === "action") {
-            const result = await within(target(...(input as ActionInput).args(who)));
-            return { status: 200, ok: saysOk(result), text: asText(result) };
+            const { result } = await within(takeResponseCookies(() => actions[entry.name](...(input as ActionInput).args(who))));
+            return { status: 200, ok: saysOk(result), text: asText(result), undescribed: [] };
         }
-        const { params = {} } = input as RouteInput;
-        const response = (await within(target(requestOf(entry, input as RouteInput, login, who), { params: Promise.resolve(params) }))) as Response;
+        const request = requestOf(entry, input as RouteInput, login, who);
+        const response = await within(throughServer(request));
+        const undescribed = await answerProblems(entry.name, new URL(request.url).pathname, response);
         const text = await within(response.text());
         let json: unknown;
         try { json = JSON.parse(text); } catch { json = null; }
-        return { status: response.status, ok: response.status < 400 && saysOk(json), text };
+        return { status: response.status, ok: response.status < 400 && saysOk(json), text, undescribed };
     } catch (error) {
-        return { status: -1, ok: false, text: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+        return { status: -1, ok: false, text: error instanceof Error ? `${error.name}: ${error.message}` : String(error), undescribed: [] };
     }
 }
 

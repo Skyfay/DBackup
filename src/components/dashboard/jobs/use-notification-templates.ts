@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getNotificationTemplates } from "@/app/actions/templates";
+import { getNotificationTemplates } from "@/client/actions/templates";
 import type { NotificationTemplateItem } from "@/components/templates/notification-model";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";

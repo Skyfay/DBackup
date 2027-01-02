@@ -2,9 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render } from "@testing-library/react";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({
-    useRouter: () => ({ refresh }),
-}));
+vi.mock("@/client/pages", () => ({ useReadPageAgain: () => refresh }));
 
 import { DashboardRefresh } from "@/components/dashboard/widgets/dashboard-refresh";
 

@@ -1,12 +1,12 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
 
 /** The route behind the path fields of the restore page: who may ask, what it answers and what it logs. */
 
 const mocks = vi.hoisted(() => ({ ctx: null as null | { userId: string; permissions: string[] }, check: vi.fn(), logProbe: vi.fn(async () => undefined) }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => mocks.ctx,
@@ -18,9 +18,11 @@ vi.mock("@/services/adapters/adapter-audit", () => ({ connectionName: async () =
 vi.mock("@/services/adapters/probe-audit", () => ({ logProbe: mocks.logProbe }));
 vi.mock("@/services/restore/file-target-check", () => ({ checkFileTargets: mocks.check }));
 
-import { POST } from "@/app/api/adapters/[id]/restore-target/route";
+import { connectionReadRoutes } from "@/server/routes/connection-reads";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(connectionReadRoutes, "POST", "/api/adapters/:id/restore-target");
 
-const ask = (body: unknown) => POST(new NextRequest("http://localhost/api/adapters/src/restore-target", { method: "POST", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "src" }) });
+const ask = (body: unknown) => POST(new Request("http://localhost/api/adapters/src/restore-target", { method: "POST", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "src" }) });
 const rights = { anyPath: false, onThisServer: false, inContainer: false, login: null };
 
 beforeEach(() => {

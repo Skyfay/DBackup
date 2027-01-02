@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { ArrowUpRight, Bell, CalendarClock, FileText, Filter, Lock, Star, Timer, type LucideIcon } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { JobIcon, JobTile } from "@/components/dashboard/storage/explorer/explorer-cells";

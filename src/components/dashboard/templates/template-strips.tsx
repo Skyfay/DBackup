@@ -1,5 +1,3 @@
-"use client";
-
 import { Asterisk, CalendarClock, CircleDashed, Clock, Copy, FileText, Folder, HardDrive, Infinity as InfinityIcon, MessageSquare, Star, Timer, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";

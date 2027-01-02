@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import type { ExplorerDestination, ExplorerJob, ExplorerPlan } from "@/services/storage/explorer-types";
 import type { SharedDatabase } from "@/services/tenant/shared-databases";

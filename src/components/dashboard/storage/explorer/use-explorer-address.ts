@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { normalizePath } from "@/services/storage/explorer-model";
 import type { ExplorerDestination, ExplorerJob } from "@/services/storage/explorer-types";
 import type { BackupScope } from "./backups-list";

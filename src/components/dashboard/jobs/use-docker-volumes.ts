@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import type { DockerVolumeEntry } from "@/lib/adapters/storage/docker/inventory";
 

@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useEffect, useId, useState } from "react";
 import { Asterisk, Ban, Database, Info, RotateCcw, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { followTenantOnDemand, getTenantOnDemand } from "@/app/actions/tenant/tenant-on-demand";
+import { followTenantOnDemand, getTenantOnDemand } from "@/client/actions/tenant/tenant-on-demand";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

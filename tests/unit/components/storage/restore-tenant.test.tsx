@@ -16,7 +16,7 @@ import { destination, file, ok } from "./explorer-fixtures";
 
 let search = new URLSearchParams();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
     useSearchParams: () => search,
     usePathname: () => "/dashboard/backups/restore",
@@ -26,14 +26,14 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 const switchTenant = vi.fn();
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => switchTenant(...args) }));
-vi.mock("@/app/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => switchTenant(...args) }));
+vi.mock("@/client/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
 vi.mock("@/components/dashboard/storage/download/download-dialog", () => ({ DownloadDialog: () => null }));
 vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ IntegrityDialog: () => null }));
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/services/storage/storage-service", () => ({ storageService: {}, isListingStale: () => false }));
 
-const { RestoreAllTenants } = await import("@/app/dashboard/backups/restore/restore-all-tenants");
+const { RestoreAllTenants } = await import("@/components/dashboard/storage/restore/restore-all-tenants");
 const { useBackupActions } = await import("@/components/dashboard/storage/explorer/use-backup-actions");
 const { StorageExplorerService } = await import("@/services/storage/explorer-service");
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { Archive, CalendarDays, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PickList, type PickEntry, type PickGroup } from "@/components/ui/pick-list";

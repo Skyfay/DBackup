@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { CalendarRange, ListFilter } from "lucide-react";
 import type { ColumnFiltersState } from "@tanstack/react-table";

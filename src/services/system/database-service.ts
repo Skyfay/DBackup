@@ -4,7 +4,7 @@
  * Size information and maintenance for DBackup's own SQLite database: VACUUM to give space from
  * deleted rows back to the disk, and a consistent snapshot of the whole file for download.
  *
- * Both operations run through Prisma's single connection and hold it until they finish. They
+ * Both operations run on a connection of their own, so the pages go on meanwhile. They
  * refuse to start while a backup, restore or system task is running, and set the maintenance
  * flag so nothing new starts until they are done.
  */
@@ -13,7 +13,7 @@ import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import { formatInTimeZone } from "date-fns-tz";
-import prisma from "@/lib/prisma";
+import prisma, { withOwnConnection } from "@/lib/prisma";
 import { getTempDir } from "@/lib/temp-dir";
 import { privateTempPath, restrictFile } from "@/lib/private-temp-dir";
 import { DATABASE_BUSY, beginDatabaseMaintenance, endDatabaseMaintenance } from "@/lib/server/database-maintenance";
@@ -181,10 +181,10 @@ export async function vacuumDatabase(): Promise<VacuumResult> {
         await requireFreeSpace("vacuum", path.dirname(before.path), before.usedBytes);
 
         const startedAt = Date.now();
-        await prisma.$executeRawUnsafe("VACUUM;");
-        if (before.journalMode === "wal") {
-            await prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE);");
-        }
+        await withOwnConnection(async (own) => {
+            await own.$executeRawUnsafe("VACUUM;");
+            if (before.journalMode === "wal") await own.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE);");
+        });
         const durationMs = Date.now() - startedAt;
 
         const after = await getDatabaseInfo();
@@ -204,7 +204,7 @@ export async function createDatabaseSnapshot(): Promise<DatabaseSnapshot> {
 
         const tempFile = await privateTempPath(`dbackup-database-${process.pid}-${crypto.randomUUID()}.db`);
         try {
-            await prisma.$executeRaw`VACUUM INTO ${tempFile}`;
+            await withOwnConnection((own) => own.$executeRaw`VACUUM INTO ${tempFile}`);
             await restrictFile(tempFile);
             const sizeBytes = (await fs.stat(tempFile)).size;
             const fileName = `dbackup-database_${formatInTimeZone(new Date(), "UTC", "yyyy-MM-dd_HH-mm-ss")}.db`;

@@ -1,5 +1,3 @@
-"use client";
-
 import { Lock, Search, type LucideIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { RefreshButton } from "@/components/ui/refresh-button";

@@ -1,5 +1,3 @@
-"use client";
-
 import type { CredentialType } from "@/lib/core/credentials";
 import { CredentialField } from "./credential-field";
 import { SshKeyFields } from "./ssh-key-fields";

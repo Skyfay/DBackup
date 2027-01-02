@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Globe, Lock, Minus } from "lucide-react";
 import { toast } from "sonner";
-import { setUserPlatformGroup, type PlatformGroupChoiceInput } from "@/app/actions/auth/platform-group";
+import { setUserPlatformGroup, type PlatformGroupChoiceInput } from "@/client/actions/auth/platform-group";
 import { Section } from "@/components/adapter/connection-details-sections";
 import { PickList, PickTrigger, type PickEntry } from "@/components/ui/pick-list";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

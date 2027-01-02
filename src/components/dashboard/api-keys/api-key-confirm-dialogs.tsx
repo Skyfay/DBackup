@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { RefreshCw, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { deleteApiKey, rotateApiKey } from "@/app/actions/auth/api-key";
+import { deleteApiKey, rotateApiKey } from "@/client/actions/auth/api-key";
 import { FactList } from "@/components/adapter/connection-details-sections";
 import { Notice } from "@/components/dashboard/storage/restore/restore-parts";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

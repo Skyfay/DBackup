@@ -1,5 +1,3 @@
-"use client";
-
 import { QuickFilter } from "@/components/ui/quick-filter";
 import type { ExplorerDestination } from "@/services/storage/explorer-types";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowRight } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import type { ChangeRow } from "@/lib/core/audit-changes";

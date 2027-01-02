@@ -15,7 +15,6 @@ vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialDat
 vi.mock("@/lib/transport/adapter-invoke", () => ({ runAdapterTest: mocks.runAdapterTest }));
 vi.mock("@/lib/adapters/snapshot-validation", () => ({ validateSnapshotConfig: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn().mockResolvedValue(undefined) } }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("headers was called outside a request scope"); } }));
 
 const { encryptConfig } = await import("@/lib/crypto");
 const { createAdapter } = await import("@/services/adapters/adapter-create");

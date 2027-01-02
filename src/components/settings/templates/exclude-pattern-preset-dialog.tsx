@@ -1,10 +1,8 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import { CircleCheck, CircleSlash, Filter, Loader2, Pencil } from "lucide-react";
-import type { ExcludePatternPreset } from "@prisma/client";
+import type { ExcludePatternPreset } from "@/client/types";
 import { toast } from "sonner";
-import { createExcludePatternPreset, updateExcludePatternPreset } from "@/app/actions/templates";
+import { createExcludePatternPreset, updateExcludePatternPreset } from "@/client/actions/templates";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

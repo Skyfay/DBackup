@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment } from "react";
 import { CalendarClock, TriangleAlert } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";

@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { toast } from "sonner";
 import { Bell, Loader2, Pencil } from "lucide-react";
-import { updateStorageAlertSettings } from "@/app/actions/storage/storage-alerts";
+import { updateStorageAlertSettings } from "@/client/actions/storage/storage-alerts";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";

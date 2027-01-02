@@ -36,7 +36,6 @@ vi.mock("@/lib/auth/access-control", async () => {
         getUserPermissions: vi.fn(async () => []),
     };
 });
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({
     auditService: {
         log: (...args: unknown[]) => mocks.audit(...args),
@@ -72,7 +71,7 @@ vi.mock("@/services/sso/oidc-registry", () => ({
 
 const { AVAILABLE_PERMISSIONS, PERMISSIONS } = await import("@/lib/auth/permissions");
 const { PermissionError } = await import("@/lib/logging/errors");
-const { checkSsoConnection, createSsoProvider, deleteSsoProvider, toggleSsoProvider, updateSsoProvider } = await import("@/app/actions/auth/oidc");
+const { checkSsoConnection, createSsoProvider, deleteSsoProvider, toggleSsoProvider, updateSsoProvider } = await import("@/server/actions/auth/oidc");
 const { ssoProviderChanges } = await import("@/services/sso/oidc-audit");
 
 const PLATFORM_ADMIN = { id: "admin", isPlatformAdmin: true, tenantId: "default", permissions: [], role: null };

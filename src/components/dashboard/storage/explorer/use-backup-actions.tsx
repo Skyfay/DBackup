@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
-import { lockBackup } from "@/app/actions/storage/lock";
+import { lockBackup } from "@/client/actions/storage/lock";
 import { EncryptionKeyResolutionDialog, type KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";
 import { DownloadDialog } from "@/components/dashboard/storage/download/download-dialog";
 import { IntegrityDialog } from "@/components/dashboard/storage/integrity/integrity-dialog";

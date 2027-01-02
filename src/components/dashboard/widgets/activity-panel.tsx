@@ -1,10 +1,9 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import type { Sent } from "@/client/remote-actions";
 import type { ActivityDataPoint, LatestJobEntry } from "@/services/dashboard-service";
 import type { DashboardJobRow } from "@/services/dashboard/types";
 import { ActivityChart, ActivityLegend } from "./activity-chart";
@@ -18,7 +17,7 @@ type Range = (typeof RANGES)[number];
 
 interface ActivityPanelProps {
     activity: ActivityDataPoint[];
-    executions: LatestJobEntry[];
+    executions: Sent<LatestJobEntry>[];
     jobs: { rows: DashboardJobRow[]; total: number };
     canViewHistory: boolean;
     canViewJobs: boolean;

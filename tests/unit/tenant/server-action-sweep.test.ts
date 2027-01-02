@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Every Server Action against the tenant boundary. Each actor of tenant-sweep.ts calls every
+ * Every action against the tenant boundary. Each actor of tenant-sweep.ts calls every
  * exported action, with the ids of another tenant in its arguments. The arguments come from the
  * signature of the action, read with the compiler: a parameter that names a record gets the ids of
  * the other tenant, an object or a form the fields of `POISON`, the rest a plain value. Whatever an
@@ -24,12 +24,10 @@ const app: SweepApp = vi.hoisted(() => ({
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({
-    headers: async () => app.headers,
-    cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: async () => app.headers,
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 // The session of the actor, or none when the request carries an API key. Every other call of the
 // sign-in library fails, no action on the data of a tenant needs one.
 vi.mock("@/lib/auth", () => ({
@@ -62,7 +60,7 @@ vi.mock("child_process", async (importOriginal) => {
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn(async () => undefined) } }));
 vi.mock("@/lib/execution/queue-manager", () => ({ processQueue: vi.fn(async () => undefined) }));
 
-const ACTIONS = path.resolve(__dirname, "../../../src/app/actions");
+const ACTIONS = path.resolve(__dirname, "../../../src/server/actions");
 
 interface Parameter {
     name: string;
@@ -239,7 +237,7 @@ afterAll(async () => {
     await db?.close();
 });
 
-describe("every Server Action", () => {
+describe("every action", () => {
     it("is found with its parameters", () => {
         const found = actions();
         expect(found.length).toBeGreaterThan(100);

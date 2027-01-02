@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, TriangleAlert } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { OUTCOME_CHIPS, OUTCOME_DOTS, OUTCOME_LABELS, OUTCOMES, repeatsOf, summaryOf, type Listener, type Outcome } from "@/components/templates/notification-model";

@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 import { ValidationError, ConflictError } from "@/lib/logging/errors";
 
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 const ctx = { userId: "u1", permissions: [], isPlatformAdmin: true, authMethod: "apikey", apiKeyId: "key-1" };
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ctx,
     checkPermissionWithContext: () => undefined,
@@ -24,8 +24,11 @@ vi.mock("@/services/sharing/destination-access", () => ({
     findDestination: async (id: string) => ({ row: { id, name: id === "nas" ? "NAS" : id }, mode: { kind: "own" }, tenantId: "default" }),
 }));
 
-const { PUT } = await import("@/app/api/jobs/[id]/route");
-const { POST: RESTORE } = await import("@/app/api/storage/[id]/restore/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { restoreRoutes } = await import("@/server/routes/restores");
+const { routeHandler } = await import("../server/serve-routes");
+const PUT = routeHandler(jobRoutes, "PUT", "/api/jobs/:id");
+const RESTORE = routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore");
 
 /** A job as the audit snapshot reads it. */
 const jobRow = (overrides: Record<string, unknown> = {}) => ({
@@ -52,12 +55,12 @@ const jobRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const saveJob = (body: unknown) => PUT(
-    new NextRequest("http://localhost/api/jobs/job-1", { method: "PUT", body: JSON.stringify(body) }),
+    new Request("http://localhost/api/jobs/job-1", { method: "PUT", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "job-1" }) }
 );
 
 const startRestore = (body: unknown) => RESTORE(
-    new NextRequest("http://localhost/api/storage/nas/restore", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://localhost/api/storage/nas/restore", { method: "POST", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "nas" }) }
 );
 

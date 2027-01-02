@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "types": ["node"],
     "module": "commonjs",
     "moduleResolution": "node",
     "noEmit": false,
@@ -9,6 +10,6 @@
     "sourceMap": false,
     "paths": {}
   },
-  "include": ["custom-server.ts", "server/client-address.ts", "server/stop-on-signal.ts"],
+  "include": ["custom-server.ts", "server/address-step.ts", "server/client-address.ts", "server/stop-on-signal.ts"],
   "exclude": ["node_modules"]
 }

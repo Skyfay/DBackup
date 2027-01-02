@@ -21,10 +21,14 @@ const executionCount = vi.fn();
 vi.mock("@/lib/prisma", () => ({
     default: {
         $queryRawUnsafe: (...a: unknown[]) => queryRawUnsafe(...a),
-        $executeRawUnsafe: (...a: unknown[]) => executeRawUnsafe(...a),
-        $executeRaw: (...a: unknown[]) => executeRaw(...a),
         execution: { count: (...a: unknown[]) => executionCount(...a) },
     },
+    // The work that takes long runs only here, never on the connection the pages wait for.
+    withOwnConnection: (run: (client: object) => unknown) => run({
+        $queryRawUnsafe: (...a: unknown[]) => queryRawUnsafe(...a),
+        $executeRawUnsafe: (...a: unknown[]) => executeRawUnsafe(...a),
+        $executeRaw: (...a: unknown[]) => executeRaw(...a),
+    }),
 }));
 
 const stat = vi.fn();

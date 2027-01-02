@@ -367,8 +367,8 @@ src/services/notifications/
 ├── notification-settings-service.ts # Events, default channels and Send a test of the Settings page
 └── notification-test-data.ts        # Example data of every event for Send a test
 
-src/app/actions/settings/
-└── notification-settings.ts         # Server actions for the Notifications part
+src/server/actions/settings/
+└── notification-settings.ts         # Actions for the Notifications part
 
 src/components/dashboard/settings/
 ├── notifications-part.tsx           # The list of events with its bulk actions
@@ -511,7 +511,7 @@ System notifications are fired from:
 | Location | Event |
 | :--- | :--- |
 | `src/lib/auth.ts` (`databaseHooks.session.create.after`) | `USER_LOGIN` |
-| `src/app/actions/user.ts` (`createUser`) | `USER_CREATED` |
+| `src/server/actions/auth/user.ts` (`createUser`) | `USER_CREATED` |
 | `src/services/restore-service.ts` | `RESTORE_COMPLETE`, `RESTORE_FAILURE` |
 | `src/lib/runner/config-runner.ts` | `CONFIG_BACKUP` |
 
@@ -538,9 +538,9 @@ databaseHooks: {
 }
 ```
 
-### Server Actions
+### Actions
 
-The Settings page reads the events through `getNotificationsModel()` in `notification-settings-service.ts`, as part of the page model. `src/app/actions/settings/notification-settings.ts` provides:
+The Settings page reads the events through `getNotificationsModel()` in `notification-settings-service.ts`, as part of the page model. `src/server/actions/settings/notification-settings.ts` provides:
 
 | Action | Permission | Description |
 | :--- | :--- | :--- |
@@ -601,7 +601,7 @@ Every new notification adapter touches these files:
 | 5 | `src/components/adapter/form-constants.ts` | Add keys to `NOTIFICATION_CONNECTION_KEYS`, `NOTIFICATION_CONFIG_KEYS`, and `PLACEHOLDERS` |
 | 6 | `src/lib/adapters/connection-summary.ts` | Add `case` to `connectionAddress()` for the Sends to column |
 | 7 | `src/components/adapter/schema-field.tsx` | Update `isTextArea` check (only if adapter has multi-line fields) |
-| 8 | `src/app/dashboard/history/notification-preview.tsx` | Add adapter-specific preview component and register in `PREVIEW_COMPONENTS` map (optional) |
+| 8 | `src/components/dashboard/history/notification-preview.tsx` | Add adapter-specific preview component and register in `PREVIEW_COMPONENTS` map (optional) |
 | 9 | `docs/user-guide/notifications/<id>.md` | Create docs page with setup guide |
 | 10 | `docs/.vitepress/config.mts` | Add sidebar entry under "Notification Channels" |
 | 11 | `docs/user-guide/notifications/index.md` | Add to supported channels table and "Choosing a Channel" section |

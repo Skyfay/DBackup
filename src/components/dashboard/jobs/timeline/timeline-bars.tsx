@@ -1,5 +1,3 @@
-"use client";
-
 import { Tooltip, TooltipContent, TooltipHead, TooltipTrigger } from "@/components/ui/tooltip";
 import { stageLabel } from "@/lib/core/logs";
 import { cn } from "@/lib/utils";

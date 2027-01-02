@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState } from "react";
 import { CirclePause, ListChecks } from "lucide-react";
 import { toast } from "sonner";

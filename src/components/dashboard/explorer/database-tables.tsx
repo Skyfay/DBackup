@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Layers, Table2 } from "lucide-react";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";

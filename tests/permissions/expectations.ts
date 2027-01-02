@@ -140,7 +140,7 @@ const OWN_REFUSALS = [
 const THROWN_REFUSALS = ["Error: Unauthorized", "Error: You can only update your own preferences"];
 
 /** What an action answers about a record that does not exist, and where a row `hides` also about one the caller may not see. */
-const GONE = /no longer exists|not in Recently deleted any more|can no longer be undone|^\{"error":"Target source not found"/;
+const GONE = /no longer exists|not in Recently deleted any more|can no longer be undone|"error":"Target source not found"/;
 
 /**
  * Whether the caller was turned away. It counts only once it reaches the caller: a check whose

@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 import { assertSourceFolder } from "@/lib/archive/remote-paths";
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 // The real checks, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", () => ({
@@ -29,10 +29,12 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-import { POST } from "@/app/api/adapters/browse-location/route";
+import { connectionFormRoutes } from "@/server/routes/connection-forms";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", tenantId: "acme", allTenants: false, permissions, isPlatformAdmin: false });
-const request = (body: unknown) => new NextRequest("http://localhost/api/adapters/browse-location", { method: "POST", body: JSON.stringify(body) });
+const request = (body: unknown) => new Request("http://localhost/api/adapters/browse-location", { method: "POST", body: JSON.stringify(body) });
 const SFTP = { adapterId: "sftp", config: { host: "nas.local" }, primaryCredentialId: "login", path: "srv" };
 
 describe("POST /api/adapters/browse-location", () => {

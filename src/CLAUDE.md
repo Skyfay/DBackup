@@ -1,6 +1,6 @@
 # Backend and Application Logic
 
-Rules for `src/app/actions/`, `src/app/api/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file, pages under `src/app/` included, means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
+Rules for `src/server/`, `src/client/`, `src/services/`, and `src/lib/`. Editing any `.tsx` file means reading [components/CLAUDE.md](components/CLAUDE.md) first. Adapter rules live in [lib/adapters/CLAUDE.md](lib/adapters/CLAUDE.md).
 
 How the systems work is in the developer guide, [docs/developer-guide/](../docs/developer-guide/). This file holds what a change must not break. Read the page a section links before you change that area.
 
@@ -8,36 +8,52 @@ How the systems work is in the developer guide, [docs/developer-guide/](../docs/
 
 | Layer | Path | Allowed to contain |
 | :--- | :--- | :--- |
-| Routes | `src/app/**/page.tsx` | Data fetching via services, prop passing. No business logic. |
-| Server Actions | `src/app/actions/**` | Auth check, Zod validation, one service call, revalidate. Nothing else. |
-| API routes | `src/app/api/**` | Auth context, permission check, service call, response shaping. |
+| Page data | `src/server/pages/**` | What a page shows, from services and by the rights of the viewer. No business logic. |
+| Server | `src/server/**` | The Fastify app: the hooks every request passes, the documents and the files of the pages. |
+| Actions | `src/server/actions/**` | What the pages call: auth check, Zod validation, one service call. Nothing else. |
+| Browser side | `src/client/**` | The router, how a page reads its data and a component calls an action. Only types from `src/server`. |
+| API routes | `src/server/routes/**` | Who gets in, Zod validation, service call, response shaping. |
 | Services | `src/services/**`, a folder per domain | All business logic. The only layer that owns rules. |
 | Adapters | `src/lib/adapters/**` | Protocol-specific I/O behind a shared interface. |
 
-Services do not perform permission checks, that is the caller's job, and never import from `src/app/`. A page with many parts reads one page model from its service, like `settings-model.ts` or `users-model.ts`.
+Services do not perform permission checks, that is the caller's job, and never import from `src/server/` or `src/client/`. A page with many parts reads one page model from its service, like `settings-model.ts` or `users-model.ts`.
+
+## The server
+
+Every request passes the hooks of `src/server/hooks/` before a route answers it, see [server.md](../docs/developer-guide/core/server.md). What no route takes is a file of the pages or a document, in `routes/documents.ts`.
+
+- A check by path uses `requestPath()`, never the raw address, which has many spellings.
+- A route of the API goes into `src/server/routes` with `apiRoute`, which needs to be told who gets in.
+- An action is an exported async function in `src/server/actions`, served at `/api/app/<file>/<name>`, with its counterpart in `src/client/actions`. Every function such a file exports is reachable, so a helper stays unexported.
+- A page gets its data from a function in `src/server/pages` with its route in `src/server/routes/pages.ts`. Its address and title stand in `src/lib/core/pages.ts`, its component in `src/client/router.tsx`, see [Pages](../docs/developer-guide/core/server.md#pages).
+- Work at start goes into `startServer()`.
 
 ## Permissions
 
-Every Server Action and API route checks before it fetches any data. Loading first and checking after is an information leak.
+Every action and API route checks before it fetches any data. Loading first and checking after is an information leak.
 
 ```typescript
-// Server Action
+// Action
 await checkPermission(PERMISSIONS.JOBS.WRITE);  // 1. Auth
 const data = UpdateJobSchema.parse(input);      // 2. Zod validation
 const job = await jobService.update(id, data);  // 3. Service call
-revalidatePath("/jobs");                        // 4. Revalidate
 return { success: true, data: job };
 
-// API route, for session cookies and API keys
-const ctx = await getAuthContext(await headers());
-if (!ctx) return unauthorized();                // @/lib/server/unauthorized
-await checkPermissionWithContext(ctx, PERMISSIONS.SOURCES.READ);
+// API route, for session cookies and API keys. It answers 401, 403 and 400 itself, in this order.
+apiRoute(app, {
+    method: "PUT",
+    url: "/api/jobs/:id",
+    requires: PERMISSIONS.JOBS.WRITE,
+    body: UpdateJobSchema,
+    failure: "The job could not be saved",
+    handler: async ({ params, body }) => Response.json({ success: true, data: await jobService.update(params.id, body) }),
+});
 ```
 
-- A page sends everything it passes to a Client Component to the browser, shown or not. It checks its right with `redirectWithoutRight` before it loads, and hands connections over only through `toConnectionChoices`.
+- Everything in the `props` of a page reaches the browser, shown or not. Its route names the right in `requires`, which leads someone without it to the Overview, and connections are handed over only through `toConnectionChoices`.
 - Helpers come from `@/lib/auth/access-control`, constants from `@/lib/auth/permissions`. Mutations use `.WRITE` or `.DELETE`, reads `.READ`.
-- Every route and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
-- A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in a comment.
+- Every route, those of the pages included, and every action has a row in the permission matrix under `tests/permissions/matrix/`, which the tests hold the code to. How to add one is in [tests/CLAUDE.md](../tests/CLAUDE.md).
+- A self-service action on the caller's own data is annotated `/** @no-permission-required */` with a justification. An intentionally public route says why in `open`.
 - A route that starts what only a signed-in person finishes, like an OAuth consent (`oauthStartRefusal`), answers an API key with 403.
 - `GET /api/search` searches a kind only while the viewer may open its page. A new kind gets a flag in `SearchScope`, a finder that selects no secret, and rows with `needs` in `components/layout/search-items.ts`.
 
@@ -106,6 +122,7 @@ Every action and route that changes something, runs something, restores or hands
 - Zod on every boundary, `z.coerce` for anything from a form or query string. Adapter schemas live in `src/lib/adapters/definitions/`.
 - A connection config is checked with `assertConfigFitsSchema` before it is stored. A config of a form that nothing stores goes through `assertConfigOffHost` or `overlayCredentialsOnConfig`, never to an adapter as sent.
 - A body that names other records by id is parsed with a schema whose ids are strings, like `parseJobBody`. Prisma takes an object like `{ set: "<id>" }` on a foreign key as a write of its own. `assertOwnRecords` is the second line.
+- `pnpm api:reference` writes the API reference `api-docs/openapi.yaml` from the routes and their texts in `src/server/reference`, never edit the file. A new public route gets its text and the schema of its answers there, one of the app alone a line in `tests/unit/server/api-reference.test.ts`. A handler that reads its body itself with `readBody` names the schema in `readsBody`. See [server.md](../docs/developer-guide/core/server.md#the-api-reference).
 
 ## Database access
 
@@ -114,12 +131,20 @@ Every action and route that changes something, runs something, restores or hands
 - SQLite refuses an `OR` with thousands of entries, so never build one per job, see `newest-runs.ts`.
 - Schema changes follow the migration workflow in the root [CLAUDE.md](../CLAUDE.md).
 
+## State in memory
+
+`pnpm dev` loads a module anew after a change, while the runs that still go on keep the copy they started with. So a Map or a `let` at the top of a module is one per copy.
+
+- State that more than one request or run shares goes through `processState` from `src/lib/core/process-state.ts`. A lint guard finds what does not, and its list names what may stay per copy and why.
+- An error class that is caught after a shared promise carries a `kind`, like those in `src/lib/logging/errors.ts`, so `instanceof` holds across the copies.
+- The whole server shares one Prisma client with one connection. A statement that takes long, like a VACUUM, runs in `withOwnConnection` of `src/lib/prisma.ts`, or every page waits behind it.
+
 ## Responses, errors and logging
 
 - Actions and routes answer `{ success: boolean, message?: string, data?: any, error?: string }`. Client code and test mocks rely on it.
 - `const log = logger.child({ service: "MyService" })`, then `log.error("Operation failed", { jobId }, wrapError(error))`. Never `console.*`. Log specific fields, never a session, user or config object, since configs carry decrypted secrets.
 - A service throws `ValidationError`, `ConflictError`, `NotFoundError`, `PermissionError` or `ServiceError` for a sentence the user should read, never a plain `Error`.
-- A Server Action answers an error through `userMessage`, a route a refusal through `serviceRefusal` or `requestRefusal` and anything else with a fixed sentence and status 500. Never send `error.message` or `getErrorMessage(error)`. Two lint guards check it. `runBulk` answers each failed row the same way.
+- An action answers an error through `userMessage`, a route lets `apiRoute` answer: a refusal with its sentence, anything else with `failure` and status 500. Never send `error.message` or `getErrorMessage(error)`. Two lint guards check it. `runBulk` answers each failed row the same way.
 - Store dates in UTC and handle them with `date-fns` and `date-fns-tz`. Never rely on the local time of the server.
 
 ## Runs

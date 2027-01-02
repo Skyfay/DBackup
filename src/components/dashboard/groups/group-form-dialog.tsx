@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useId, useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
-import { createGroup, updateGroup } from "@/app/actions/auth/group";
+import { createGroup, updateGroup } from "@/client/actions/auth/group";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogBackButton, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";

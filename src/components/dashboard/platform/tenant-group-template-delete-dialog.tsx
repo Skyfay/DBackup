@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { deleteTenantGroupTemplate } from "@/app/actions/auth/tenant-group-template";
+import { deleteTenantGroupTemplate } from "@/client/actions/auth/tenant-group-template";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { MemberFaces } from "@/components/dashboard/groups/group-cells";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

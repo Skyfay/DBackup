@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext } from "react";
 import { getDataRetentionSetting } from "@/lib/core/data-retention";
 

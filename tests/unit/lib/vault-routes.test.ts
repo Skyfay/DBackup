@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -16,8 +17,7 @@ const mocks = vi.hoisted(() => ({
     getUserPermissions: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => {
@@ -46,9 +46,12 @@ vi.mock("@/services/backup/encryption-service", () => ({
     getEncryptionProfiles: (...args: unknown[]) => mocks.getEncryptionProfiles(...args),
 }));
 
-import { GET as getKeys } from "@/app/api/vault/keys/route";
-import { GET as getCredentials } from "@/app/api/vault/credentials/route";
-import { getEncryptionProfiles, inspectEncryptionKey, revealMasterKey } from "@/app/actions/backup/encryption";
+import { vaultRoutes } from "@/server/routes/vault";
+import { routeHandler } from "../server/serve-routes";
+import { getEncryptionProfiles, inspectEncryptionKey, revealMasterKey } from "@/server/actions/backup/encryption";
+
+const getKeys = routeHandler(vaultRoutes, "GET", "/api/vault/keys");
+const getCredentials = routeHandler(vaultRoutes, "GET", "/api/vault/credentials");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "default", allTenants: false });
 

@@ -8,7 +8,7 @@ import { TenantViewProvider } from "@/components/tenant/tenant-view";
 import { ALL_ALLOWED } from "@/lib/tenant/allowances";
 import { overview, serve } from "./database-fixtures";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
 
 const { DatabaseExplorer } = await import("@/components/dashboard/explorer/database-explorer");
 

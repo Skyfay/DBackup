@@ -1,5 +1,3 @@
-"use client";
-
 import { ListCap } from "@/components/ui/list-cap";
 import type { JobListItem } from "@/services/jobs/job-list-service";
 import { JobsTimeline } from "./jobs-timeline";

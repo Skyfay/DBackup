@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Globe } from "lucide-react";
 import { PickList, PickTrigger, type PickEntry, type PickGroup } from "@/components/ui/pick-list";

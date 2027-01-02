@@ -239,6 +239,7 @@ export default defineConfig({
             { text: 'Icon System', link: '/developer-guide/core/icons' },
             { text: 'Task Colors', link: '/developer-guide/core/colors' },
             { text: 'Download Tokens', link: '/developer-guide/core/download-tokens' },
+            { text: 'The Server', link: '/developer-guide/core/server' },
             { text: 'Rate Limiting', link: '/developer-guide/core/rate-limiting' },
             { text: 'Update Service', link: '/developer-guide/core/updates' },
             { text: 'Storage List Cache', link: '/developer-guide/core/storage-cache' },

@@ -14,7 +14,7 @@ const actions = vi.hoisted(() => ({
     createNotificationTemplate: vi.fn(),
     updateNotificationTemplate: vi.fn(),
 }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 
 const ADMINS = { id: "admins", name: "Admins", adapterId: "email" };
 const OPS = { id: "ops", name: "#ops-alerts", adapterId: "slack" };

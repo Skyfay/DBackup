@@ -1,5 +1,3 @@
-"use client";
-
 import { Bar, BarChart, XAxis } from "recharts";
 import { CHART_TOOLTIP, ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { ActivityDataPoint } from "@/services/dashboard-service";

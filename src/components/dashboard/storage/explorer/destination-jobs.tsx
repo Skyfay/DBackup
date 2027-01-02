@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/client/link";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { ArrowRight, Trash2 } from "lucide-react";
 import { kindNames } from "@/components/adapter/connection-columns";

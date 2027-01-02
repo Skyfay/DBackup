@@ -1,5 +1,3 @@
-"use client";
-
 import { Ban, Zap } from "lucide-react";
 import type { OnDemandLine } from "./assignment-model";
 

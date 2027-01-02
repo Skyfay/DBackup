@@ -1,5 +1,3 @@
-"use client";
-
 import { AlertTriangle, Globe, LogIn, Mail } from "lucide-react";
 import { countWord } from "@/components/dashboard/groups/group-cells";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Hourglass, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";

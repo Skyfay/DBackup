@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Building2, Calendar, Database, Download, FolderOpen, Layers, Lock, RefreshCw, RotateCcw, ShieldCheck, TriangleAlert, Unlink } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { DetailStats, FactList, Section, type DetailStat } from "@/components/adapter/connection-details-sections";

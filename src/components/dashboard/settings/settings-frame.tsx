@@ -1,9 +1,7 @@
-"use client";
-
 import { createContext, useContext, useEffect, useId, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, LockKeyhole, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import type { SaveResult } from "@/services/system/settings-save";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -183,7 +181,6 @@ export function usePartValues<T extends object>(part: string, saved: T) {
  * a field kept, so the field can show it.
  */
 export function usePartSave(part: string) {
-    const router = useRouter();
     const describe = useDescribe();
     const [saving, setSaving] = useState(false);
     const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
@@ -200,7 +197,7 @@ export function usePartSave(part: string) {
             }
             onSaved();
             toast.success(`${describe(part).label} saved`);
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             // Without the right to change the settings the actions throw instead of answering.
             log.warn("Saving settings failed", { part }, wrapError(error));

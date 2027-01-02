@@ -4,19 +4,19 @@ import userEvent from "@testing-library/user-event";
 import { ExcludeTab } from "@/components/dashboard/templates/exclude-tab";
 import { RetentionTab } from "@/components/dashboard/templates/retention-tab";
 import { ScheduleTab } from "@/components/dashboard/templates/schedule-tab";
-import { deleteRetentionPolicy } from "@/app/actions/templates";
-import { getRetentionPolicyTargets } from "@/app/actions/templates-retention";
+import { deleteRetentionPolicy } from "@/client/actions/templates";
+import { getRetentionPolicyTargets } from "@/client/actions/templates-retention";
 import { ExcludePatternPresetDialog } from "@/components/settings/templates/exclude-pattern-preset-dialog";
 import { RetentionPolicyDialog } from "@/components/settings/templates/retention-policy-dialog";
 import type { TemplatesModel } from "@/services/templates/templates-types";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveTableLayout: vi.fn(async () => ({ success: true })) }));
-vi.mock("@/app/actions/templates-retention", () => ({
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveTableLayout: vi.fn(async () => ({ success: true })) }));
+vi.mock("@/client/actions/templates-retention", () => ({
     getRetentionPolicyTargets: vi.fn(async () => ({ success: true, data: { timezone: "UTC", targets: [], unlisted: [] } })),
 }));
-vi.mock("@/app/actions/templates", () => ({
+vi.mock("@/client/actions/templates", () => ({
     createExcludePatternPreset: vi.fn(),
     createNamingTemplate: vi.fn(),
     createNotificationTemplate: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/app/actions/templates", () => ({
     updateRetentionPolicy: vi.fn(),
     updateSchedulePreset: vi.fn(),
 }));
-vi.mock("@/app/actions/templates-bulk", () => ({
+vi.mock("@/client/actions/templates-bulk", () => ({
     bulkDeleteExcludePatternPresets: vi.fn(),
     bulkDeleteNamingTemplates: vi.fn(),
     bulkDeleteNotificationTemplates: vi.fn(),

@@ -158,14 +158,12 @@ export async function getUserPermissions(): Promise<string[]> {
 
 ## Implementation Guide
 
-### Protecting Server Actions
+### Protecting Actions
 
-**Every data-modifying Server Action MUST check permissions:**
+**Every data-modifying action MUST check permissions:**
 
 ```typescript
-// src/app/actions/source.ts
-"use server";
-
+// src/server/actions/source.ts
 import { checkPermission } from "@/lib/auth/access-control";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
@@ -193,56 +191,42 @@ export async function getSources() {
 
 ### Protecting API Routes
 
-An API route checks with `checkPermissionWithContext(ctx, ...)` on the context of `getAuthContext`, which throws a `PermissionError`. `src/lib/server/permission-refusal.ts` turns it into a 403 instead of a 500: `permissionRefusal(error)` in the catch of a route, `requestRefusal(error)` where a `ValidationError` answers 400 too, and `refusedUnless(() => ...)` for the checks at the start of a route.
+An API route names its right in `requires` of `apiRoute`, which checks it before it reads the request, see [The Server](/developer-guide/core/server#adding-a-route). A right that depends on what is asked is checked in the handler with `checkPermissionWithContext(ctx, ...)`, which throws a `PermissionError`. `apiRoute` answers it with 403.
 
 ### Protecting Page Access
 
+The route of a page names its right like any other route, and the browser leads someone without it to the Overview, see [Pages](/developer-guide/core/server#pages):
+
 ```typescript
-// src/app/dashboard/sources/page.tsx
-import { redirect } from "next/navigation";
-import { hasPermission } from "@/lib/auth/access-control";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-
-export default async function SourcesPage() {
-  // Redirect if no access
-  if (!await hasPermission(PERMISSIONS.SOURCES.READ)) {
-    redirect("/dashboard/unauthorized");
-  }
-
-  // Fetch data and render
-  const sources = await getSources();
-  return <SourceList sources={sources} />;
-}
+// src/server/routes/pages.ts
+apiRoute(app, {
+    method: "GET",
+    url: "/api/app/pages/jobs",
+    requires: PERMISSIONS.JOBS.READ,
+    sessionOnly: true,
+    failure: FAILURE,
+    handler: pageHandler(jobsPage),
+});
 ```
 
 ### Conditional UI Rendering
 
-Pass permission flags from Server Components to Client Components:
+The server sends permission flags with the data of the page:
 
 ```typescript
-// Server Component (Page)
-// src/app/dashboard/sources/page.tsx
-import { getUserPermissions } from "@/lib/auth/access-control";
-import { PERMISSIONS } from "@/lib/auth/permissions";
-import { SourceManager } from "@/components/source-manager";
-
-export default async function SourcesPage() {
-  const permissions = await getUserPermissions();
-
-  return (
-    <SourceManager
-      canCreate={permissions.includes(PERMISSIONS.SOURCES.WRITE)}
-      canDelete={permissions.includes(PERMISSIONS.SOURCES.WRITE)}
-    />
-  );
+// src/server/pages/jobs.ts
+export async function jobsPage({ permissions }: Viewer) {
+  return {
+    props: {
+      canManage: permissions.includes(PERMISSIONS.JOBS.WRITE),
+      canExecute: permissions.includes(PERMISSIONS.JOBS.EXECUTE),
+    },
+  };
 }
 ```
 
 ```typescript
-// Client Component
 // src/components/source-manager.tsx
-"use client";
-
 interface Props {
   canCreate: boolean;
   canDelete: boolean;
@@ -413,7 +397,7 @@ it("gives the settings from the group in the home tenant", () => {
 });
 ```
 
-A guard of a Server Action or route is tested against mocked `getViewer` or `getAuthContext` results, like the tests under `tests/unit/lib/*-guards.test.ts`.
+A guard of an action or route is tested against mocked `getViewer` or `getAuthContext` results, like the tests under `tests/unit/lib/*-guards.test.ts`.
 
 ## Related Documentation
 

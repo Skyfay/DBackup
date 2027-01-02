@@ -1,5 +1,3 @@
-"use client";
-
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { CHART_TOOLTIP, ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { useDateFormatter } from "@/hooks/use-date-formatter";

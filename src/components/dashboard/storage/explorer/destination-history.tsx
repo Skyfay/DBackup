@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
 import { StorageHistoryChart } from "@/components/dashboard/widgets/storage-history-chart";
 import { plotPoints, signedBytes } from "@/components/dashboard/widgets/storage-history-data";

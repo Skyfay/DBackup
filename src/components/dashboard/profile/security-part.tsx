@@ -1,10 +1,8 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { KeyRound, ShieldOff, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { togglePasskeyTwoFactor } from "@/app/actions/auth/user";
+import { pagesChanged } from "@/client/page-changes";
+import { togglePasskeyTwoFactor } from "@/client/actions/auth/user";
 import { SwitchRow } from "@/components/adapter/setting-switches";
 import { PartFrame } from "@/components/dashboard/settings/settings-frame";
 import { Button } from "@/components/ui/button";
@@ -52,7 +50,6 @@ function Block({ icon: Icon, title, text, on = false, setting, children }: Block
  * does not allow stays visible without its buttons.
  */
 export function SecurityPart({ model }: { model: ProfileModel }) {
-    const router = useRouter();
     const { data: session, refetch } = authClient.useSession();
     const { passkeys, load } = usePasskeys();
     const { can, hasPassword } = model;
@@ -66,7 +63,7 @@ export function SecurityPart({ model }: { model: ProfileModel }) {
 
     const changed = () => {
         void refetch();
-        router.refresh();
+        pagesChanged();
     };
 
     // Turning it off asks for the password first, like the authenticator app.

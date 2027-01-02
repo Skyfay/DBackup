@@ -11,7 +11,6 @@ import { mkdtempSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { tenantScopeExtension } from "@/lib/tenant/prisma-scope";
@@ -20,16 +19,19 @@ const app = vi.hoisted(() => ({ client: undefined as unknown, headers: new Heade
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({ headers: async () => app.headers }));
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => app.headers, runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // No session: every request here comes with an API key.
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: async () => null } } }));
 
 const { apiKeyService } = await import("@/services/auth/api-key-service");
 const { runAsTenant } = await import("@/lib/tenant/context");
-const tenantsRoute = await import("@/app/api/tenants/route");
-const tenantRoute = await import("@/app/api/tenants/[id]/route");
-const invitationsRoute = await import("@/app/api/tenants/[id]/invitations/route");
+const { tenantPeopleRoutes } = await import("@/server/routes/tenant-people");
+const { tenantRoutes } = await import("@/server/routes/tenants");
+const { routeHandler } = await import("../server/serve-routes");
+const tenantsRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants"), POST: routeHandler(tenantRoutes, "POST", "/api/tenants") };
+const tenantRoute = { GET: routeHandler(tenantRoutes, "GET", "/api/tenants/:id"), PATCH: routeHandler(tenantRoutes, "PATCH", "/api/tenants/:id"), DELETE: routeHandler(tenantRoutes, "DELETE", "/api/tenants/:id") };
+const invitationsRoute = { GET: routeHandler(tenantPeopleRoutes, "GET", "/api/tenants/:id/invitations"), POST: routeHandler(tenantPeopleRoutes, "POST", "/api/tenants/:id/invitations") };
 
 const P = PERMISSIONS;
 let root = "";
@@ -45,7 +47,7 @@ function as(rawKey: string) {
 }
 
 const request = (method: string, url: string, body?: unknown) =>
-    new NextRequest(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
+    new Request(`http://localhost${url}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_TENANTS_PERMISSIONS } from "@/lib/auth/owner-permissions";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     getPlatformGroupsModel: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list and the tenant of the context.
 vi.mock("@/lib/auth/access-control", () => ({
@@ -39,10 +40,14 @@ vi.mock("@/services/user/account-visibility", () => ({
     accountsSeenReach: vi.fn(async (ctx: { isPlatformAdmin: boolean }) => (ctx.isPlatformAdmin ? "all" : ["t-acme"])),
 }));
 
-import { GET as getUsers } from "@/app/api/users/route";
-import { GET as getGroups } from "@/app/api/groups/route";
-import { GET as getPlatformUsers } from "@/app/api/platform/users/route";
-import { GET as getPlatformGroups } from "@/app/api/platform/groups/route";
+import { peopleRoutes } from "@/server/routes/people";
+import { platformRoutes } from "@/server/routes/platform";
+import { routeHandler } from "../server/serve-routes";
+const getPlatformUsers = routeHandler(platformRoutes, "GET", "/api/platform/users");
+const getPlatformGroups = routeHandler(platformRoutes, "GET", "/api/platform/groups");
+
+const getUsers = routeHandler(peopleRoutes, "GET", "/api/users");
+const getGroups = routeHandler(peopleRoutes, "GET", "/api/groups");
 
 /** A platform admin in All tenants, with what that view allows. */
 const inAllTenants = () => mocks.getAuthContext.mockResolvedValue({

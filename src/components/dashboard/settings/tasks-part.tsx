@@ -1,10 +1,9 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
-import { runSystemTaskAction, saveSystemTaskAction } from "@/app/actions/settings/system-tasks";
+import { pagesChanged } from "@/client/page-changes";
+import { runSystemTaskAction, saveSystemTaskAction } from "@/client/actions/settings/system-tasks";
 import { runHref } from "@/components/dashboard/history/run-links";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,7 @@ export function TasksPart({ tasks, integrity, openTaskId, onOpened, onOpenPart, 
                 return;
             }
             toast.success(`${task.name} started`);
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Starting a system task failed", { taskId: task.id }, wrapError(error));
             toast.error(`${task.name} could not start.`);
@@ -87,14 +86,14 @@ export function TasksPart({ tasks, integrity, openTaskId, onOpened, onOpenPart, 
                 toast.error(result.error);
                 return;
             }
-            router.refresh();
+            pagesChanged();
         } catch (error: unknown) {
             log.warn("Switching a system task failed", { taskId: task.id }, wrapError(error));
             toast.error(`${task.name} could not be switched.`);
         } finally {
             setSwitching(null);
         }
-    }, [router]);
+    }, []);
 
     const handlersOf = useMemo(() => {
         const open: TaskHandlers = {

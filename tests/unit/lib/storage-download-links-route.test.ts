@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Readable } from "stream";
-import { NextRequest } from "next/server";
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PassThrough, Readable } from "stream";
 import { existsSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "fs";
 import os from "os";
 import path from "path";
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
     tempDir: "",
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({
@@ -59,15 +59,26 @@ vi.mock("@/services/sharing/destination-access", async () => {
 vi.mock("@/lib/auth/download-maker", () => ({ makerMayDownload: (...args: unknown[]) => mocks.makerMayDownload(...args) }));
 vi.mock("@/services/storage/config-backup-access", () => ({ isConfigBackupFile: (...args: unknown[]) => mocks.isConfigBackupFile(...args) }));
 
-const { POST, GET } = await import("@/app/api/storage/[id]/download-url/route");
-const { GET: FETCH } = await import("@/app/api/storage/public-download/route");
+const { downloadLinkRoutes } = await import("@/server/routes/download-links");
+const { listenTo, routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(downloadLinkRoutes, "POST", "/api/storage/:id/download-url");
+const GET = routeHandler(downloadLinkRoutes, "GET", "/api/storage/:id/download-url");
+const FETCH = routeHandler(downloadLinkRoutes, "GET", "/api/storage/public-download");
 
 const makeLink = (body: unknown) => POST(
-    new NextRequest("http://dbackup.test/api/storage/nas/download-url", { method: "POST", body: JSON.stringify(body), headers: { origin: "http://dbackup.test" } }),
+    new Request("http://dbackup.test/api/storage/nas/download-url", { method: "POST", body: JSON.stringify(body), headers: { origin: "http://dbackup.test" } }),
     { params: Promise.resolve({ id: "nas" }) }
 );
-const statusOf = (token: string) => GET(new NextRequest(`http://dbackup.test/api/storage/nas/download-url?token=${token}`), { params: Promise.resolve({ id: "nas" }) });
-const fetchLink = (url: string) => FETCH(new NextRequest(url, { headers: { "x-dbackup-client-address": "10.0.0.5", "user-agent": "curl/8.7.1" } }));
+const statusOf = (token: string) => GET(new Request(`http://dbackup.test/api/storage/nas/download-url?token=${token}`), { params: Promise.resolve({ id: "nas" }) });
+const fetchLink = (url: string) => FETCH(new Request(url, { headers: { "x-dbackup-client-address": "10.0.0.5", "user-agent": "curl/8.7.1" } }));
+
+let server: { address: string; stop: () => Promise<void> };
+beforeAll(async () => { server = await listenTo(downloadLinkRoutes); });
+afterAll(() => server.stop());
+
+/** Fetches a link over a real connection, where the bytes leave one after the other. */
+const overNetwork = (token: string, init?: RequestInit) => fetch(`${server.address}/api/storage/public-download?token=${token}`, { headers: { "x-dbackup-client-address": "10.0.0.5" }, ...init });
+const stateOf = async (token: string) => (await (await statusOf(token)).json()).data.state;
 
 describe("download links for a pick", () => {
     beforeEach(() => {
@@ -100,10 +111,15 @@ describe("download links for a pick", () => {
     it("streams the pick to the command and counts the link as fetched only after the last byte", async () => {
         const { data } = await (await makeLink({ file: "Shop/backup.tar", databases: ["billing"] })).json();
 
-        const response = await fetchLink(data.url);
+        // Over a real connection, since a request without one only answers once every byte is there.
+        const archive = new PassThrough();
+        mocks.openArchiveDownload.mockResolvedValueOnce({ stream: archive, fileName: "Shop_2026-09-24_2-items.tar.gz", contentType: "application/gzip" });
+        archive.write("tar ");
+        const response = await overNetwork(data.token);
         expect(response.headers.get("content-disposition")).toContain("Shop_2026-09-24_2-items.tar.gz");
-        expect((await (await statusOf(data.token)).json()).data.state).toBe("open");
+        expect(await stateOf(data.token)).toBe("open");
 
+        archive.end("bytes");
         expect(await response.text()).toBe("tar bytes");
         const status = (await (await statusOf(data.token)).json()).data;
         expect(status).toMatchObject({ state: "fetched", fetchedFrom: "10.0.0.5" });
@@ -205,6 +221,34 @@ describe("download links for a pick", () => {
 
         expect((await (await statusOf(data.token)).json()).data.state).toBe("open");
         expect(await (await fetchLink(data.url)).text()).toBe("tar bytes");
+    });
+
+    it("lets the command run again after the one who fetched it hung up", async () => {
+        const archive = new PassThrough();
+        mocks.openArchiveDownload.mockResolvedValueOnce({ stream: archive, fileName: "billing.dump", contentType: "application/octet-stream" });
+        archive.write("tar ");
+        const { data } = await (await makeLink({ file: "Shop/backup.tar", databases: ["billing"] })).json();
+        const caller = new AbortController();
+
+        expect((await overNetwork(data.token, { signal: caller.signal })).status).toBe(200);
+        // Nobody else gets it meanwhile.
+        expect((await overNetwork(data.token)).status).toBe(401);
+        caller.abort();
+
+        await vi.waitFor(() => expect(archive.destroyed).toBe(true));
+        const again = await overNetwork(data.token);
+        expect(await again.text()).toBe("tar bytes");
+    });
+
+    it("stays open for a command that only asks for the headers", async () => {
+        const { data } = await (await makeLink({ file: "Shop/backup.tar", databases: ["billing"] })).json();
+
+        expect((await overNetwork(data.token, { method: "HEAD" })).status).toBe(200);
+
+        // Once the answer was settled, either way.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(await stateOf(data.token)).toBe("open");
+        expect(await (await overNetwork(data.token)).text()).toBe("tar bytes");
     });
 
     it("tells nobody but its maker whether a link was fetched", async () => {

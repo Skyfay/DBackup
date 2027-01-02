@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { SourceAssignments } from "@/services/tenant/database-assignments";
 import { TENANT_BEYOND_REACH } from "@/lib/tenant/sharing-reach";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard/explorer/server" }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/dashboard/explorer/server" }));
 vi.mock("@/lib/auth/client", () => ({ useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }) }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -18,7 +18,7 @@ const actions = vi.hoisted(() => ({
     setDatabaseOnDemand: vi.fn(),
     setRuleOnDemand: vi.fn(),
 }));
-vi.mock("@/app/actions/tenant/database-assignments", () => actions);
+vi.mock("@/client/actions/tenant/database-assignments", () => actions);
 
 import { ServerAssignments } from "@/components/dashboard/explorer/server-assignments";
 

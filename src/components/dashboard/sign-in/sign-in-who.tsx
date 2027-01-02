@@ -1,5 +1,3 @@
-"use client";
-
 import { Section } from "@/components/adapter/connection-details-sections";
 import { Notice } from "@/components/dashboard/storage/restore/restore-parts";
 import type { SsoProviderRow } from "@/services/sso/sso-providers-types";

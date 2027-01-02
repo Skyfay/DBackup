@@ -28,11 +28,11 @@ export function invalid(issues: { message: string; path: PropertyKey[] }[]): Sav
 }
 
 /**
- * Saves one part of the Settings page for its Server Action, after the action checked the
+ * Saves one part of the Settings page for its action, after the action checked the
  * permission and the input, and writes what changed in the words of the part into the log of the
  * platform. The parts point only at records of the home tenant, so their snapshots read there. A
  * `ValidationError` of the service goes back to the save bar as it is, anything else only to the
- * log. The action revalidates the page once it succeeded.
+ * log.
  */
 export async function savePart(
     userId: string,

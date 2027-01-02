@@ -4,10 +4,10 @@
  * whatever a client sent there, see server/client-address.ts. The app reads that header only,
  * never X-Forwarded-For itself, whose first entry a client can set to anything.
  *
- * Only the custom server replaces the header. Without it, under `pnpm dev` or `next start`, a value
- * there came from the client, so the address is unknown and `src/proxy.ts` drops the header before
- * the app and better-auth see it. The custom server says it runs in `DBACKUP_CUSTOM_SERVER`, which
- * it sets before it creates the app.
+ * Only the server in front replaces the header, `custom-server.ts` and under `pnpm dev`
+ * `server/dev.ts`. It says so in `DBACKUP_CUSTOM_SERVER` before the app loads. Without that mark a
+ * value there came from the client, so the address is unknown and `src/server/hooks/gate.ts` drops
+ * the header before the app and better-auth see it.
  */
 
 /** Set by server/client-address.ts, which keeps the same name. */
@@ -21,17 +21,6 @@ export function addressHeaderSet(): boolean {
 export function clientAddress(headers: Pick<Headers, "get">): string | null {
     if (!addressHeaderSet()) return null;
     return headers.get(CLIENT_ADDRESS_HEADER)?.trim() || null;
-}
-
-/**
- * The headers of a request without the header of the address, null when nothing is to drop. For
- * `src/proxy.ts`, so a value the client sent never reaches the app while no custom server set it.
- */
-export function withoutClientAddress(headers: Headers): Headers | null {
-    if (addressHeaderSet() || !headers.has(CLIENT_ADDRESS_HEADER)) return null;
-    const kept = new Headers(headers);
-    kept.delete(CLIENT_ADDRESS_HEADER);
-    return kept;
 }
 
 /**

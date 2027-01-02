@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Trash } from "lucide-react";
 import { toast } from "sonner";
-import { deleteGroup } from "@/app/actions/auth/group";
+import { deleteGroup } from "@/client/actions/auth/group";
 import { ChoiceCards, type ModeOption } from "@/components/adapter/connection-mode-choice";
 import { groupBeyond, type GroupViewer } from "@/components/dashboard/users/user-access";
 import { NO_GROUP } from "@/components/dashboard/users/user-columns";

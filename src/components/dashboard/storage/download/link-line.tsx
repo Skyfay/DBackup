@@ -1,5 +1,3 @@
-"use client";
-
 import { CircleCheck, Clock, Link2, Loader2, RefreshCw } from "lucide-react";
 import { Notice } from "@/components/dashboard/storage/restore/restore-parts";
 import { Button } from "@/components/ui/button";

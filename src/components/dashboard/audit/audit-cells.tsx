@@ -1,5 +1,3 @@
-"use client";
-
 import {
     CircleAlert, Copy, Download, Eye, KeyRound, Link2, Lock, LockOpen, LogIn, LogOut, MapPin, Pencil, Play, Plus, Power, RefreshCw, RotateCcw, Settings,
     Square, Trash, UserX, type LucideIcon,

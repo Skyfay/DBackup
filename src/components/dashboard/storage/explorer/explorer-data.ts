@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logger } from "@/lib/logging/logger";
 import type { ExplorerDestination, ExplorerJob } from "@/services/storage/explorer-types";

@@ -6,7 +6,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 
 const mocks = vi.hoisted(() => ({ setTheme: vi.fn(), signOut: vi.fn(), push: vi.fn(), twoFactor: true }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }), usePathname: () => "/dashboard" }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push }), usePathname: () => "/dashboard" }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "dark", setTheme: mocks.setTheme }) }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({

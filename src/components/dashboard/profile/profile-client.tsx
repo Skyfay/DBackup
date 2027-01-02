@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/client/navigation";
 import { useTheme } from "next-themes";
 import { ArrowLeft } from "lucide-react";
 import { SettingsFrameContext } from "@/components/dashboard/settings/settings-frame";

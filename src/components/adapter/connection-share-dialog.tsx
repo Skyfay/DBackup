@@ -1,9 +1,7 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Loader2, Lock, Share2, Trash2, TriangleAlert, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { deleteSharedBackups, previewShareLoss, saveConnectionShare, stopSharingWith } from "@/app/actions/tenant/connection-share";
+import { deleteSharedBackups, previewShareLoss, saveConnectionShare, stopSharingWith } from "@/client/actions/tenant/connection-share";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog, DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";
@@ -12,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatBytes, cn } from "@/lib/utils";
-import type { ConnectionShareView, ShareSettings, ShareTenantUse } from "@/services/sharing/connection-shares";
+import type { ConnectionShareView, ShareTenantUse } from "@/client/types";
+import type { ShareSettings } from "@/services/sharing/connection-shares";
 import { ChoiceCards } from "./connection-mode-choice";
 import { SwitchList, SwitchRow } from "./setting-switches";
 

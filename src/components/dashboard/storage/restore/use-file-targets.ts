@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { FileEngine } from "@/lib/core/restore-target-path";
 import type { FileTargetCheck, FileTargetRights } from "@/services/restore/file-target-check";

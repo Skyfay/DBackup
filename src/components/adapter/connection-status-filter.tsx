@@ -1,5 +1,3 @@
-"use client";
-
 import { QuickFilter } from "@/components/ui/quick-filter";
 import type { AdapterConfig } from "./types";
 import { isAirGapped } from "@/lib/core/air-gap";

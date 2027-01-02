@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Building2, Download, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { downloadSharedBackup, restoreSharedDatabase } from "@/app/actions/tenant/shared-databases";
+import { downloadSharedBackup, restoreSharedDatabase } from "@/client/actions/tenant/shared-databases";
 import { runHref } from "@/components/dashboard/history/run-links";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";
 import { wrapError } from "@/lib/logging/errors";

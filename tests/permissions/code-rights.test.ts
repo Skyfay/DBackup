@@ -33,19 +33,35 @@ describe("the rights in the code of the entry points", () => {
         })).toEqual([]);
     });
 
-    it("are found in the handler, in helpers of its file and in guards it imports", () => {
+    it("are found in the action, in helpers of its file and in guards it imports", () => {
         const app = new Map([
             ["lib/auth/guard.ts", `import { PERMISSIONS } from "./permissions"; export const mayClean = (ctx) => check(ctx, PERMISSIONS.STORAGE.DELETE);`],
             ["services/trash.ts", `import { PERMISSIONS } from "@/lib/auth/permissions"; export const PURGE = PERMISSIONS.TENANT_SETTINGS.WRITE; export function purge() { return PERMISSIONS.VAULT.WRITE; }`],
-            ["app/api/probe/route.ts", `
+            ["server/actions/probe.ts", `
                 import { mayClean } from "@/lib/auth/guard";
                 import { PURGE, purge } from "@/services/trash";
                 const WRITE = PERMISSIONS.JOBS.WRITE;
                 function helper(ctx) { check(ctx, WRITE); mayClean(ctx); }
                 function other(ctx) { check(ctx, PERMISSIONS.USERS.WRITE); }
-                export async function POST() { check(ctx, PERMISSIONS.JOBS.READ); helper(ctx); if (may(PURGE)) purge(); }`],
+                export async function save() { check(ctx, PERMISSIONS.JOBS.READ); helper(ctx); if (may(PURGE)) purge(); }`],
         ]);
-        expect(codeRights(app)({ file: "app/api/probe/route.ts", name: "POST" })).toEqual(["jobs:read", "jobs:write", "storage:delete", "tenant-settings:write"]);
+        expect(codeRights(app)({ file: "server/actions/probe.ts", name: "save", route: "" })).toEqual(["jobs:read", "jobs:write", "storage:delete", "tenant-settings:write"]);
+    });
+
+    it("are found in the routes of the server, for each route on its own", () => {
+        const app = new Map([
+            ["server/guard.ts", `export const mayClean = (ctx) => check(ctx, PERMISSIONS.STORAGE.DELETE);`],
+            ["server/routes/probe.ts", `
+                import { mayClean } from "../guard";
+                function save(request) { check(request, PERMISSIONS.JOBS.WRITE); }
+                export function probeRoutes(app) {
+                    app.get("/api/probe/:id", async (request) => { check(request, PERMISSIONS.JOBS.READ); });
+                    app.post("/api/probe/:id", save);
+                    app.route({ method: ["DELETE"], url: "/api/probe/:id", handler: async (request) => mayClean(request) });
+                }`],
+        ]);
+        const rights = (name: string) => codeRights(app)({ file: "server/routes/probe.ts", name, route: "probe/[id]" });
+        expect(["GET", "POST", "DELETE"].map(rights)).toEqual([["jobs:read"], ["jobs:write"], ["storage:delete"]]);
     });
 
     it("fail when the matrix leaves one out or explains one that is gone", () => {

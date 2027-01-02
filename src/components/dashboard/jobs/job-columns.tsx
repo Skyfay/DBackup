@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { RunBars } from "@/components/dashboard/widgets/run-bars";
 import { DateDisplay } from "@/components/utils/date-display";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyResolutionResult } from "@/components/common/encryption-key-resolution-dialog";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";

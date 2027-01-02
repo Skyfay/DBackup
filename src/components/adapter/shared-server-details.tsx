@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Archive, Building2, Database, Info, ListFilter, RotateCcw } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";

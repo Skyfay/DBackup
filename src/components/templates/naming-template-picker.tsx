@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
 import { FileText, Plus } from "lucide-react";
-import type { NamingTemplate } from "@prisma/client";
+import type { NamingTemplate } from "@/client/types";
 import { useCan } from "@/components/permissions/permissions-context";
 import { NamingTemplateDialog } from "@/components/settings/templates/naming-template-dialog";
 import { Button } from "@/components/ui/button";

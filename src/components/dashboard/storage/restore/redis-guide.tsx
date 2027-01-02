@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Download, Terminal } from "lucide-react";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";

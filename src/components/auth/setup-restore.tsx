@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, FileArchive, FileJson, FileKey, Loader2, RotateCcw, RotateCw, TriangleAlert, Upload } from "lucide-react";
 import { RestartWait } from "@/components/config-restore/restart-wait";

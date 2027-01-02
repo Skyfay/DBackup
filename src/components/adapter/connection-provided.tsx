@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Loader2, Mail, Pencil, Send } from "lucide-react";
 import { toast } from "sonner";
-import { setChannelRecipients, testChannelRecipients } from "@/app/actions/tenant/connection-share";
+import { setChannelRecipients, testChannelRecipients } from "@/client/actions/tenant/connection-share";
 import { useCan } from "@/components/permissions/permissions-context";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

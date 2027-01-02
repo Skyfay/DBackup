@@ -7,7 +7,6 @@
  * database included, with a program of their choosing.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 import { AdapterAnswerError } from "@/lib/adapters/adapter-answer";
@@ -22,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
     return {
@@ -52,11 +51,13 @@ vi.mock("@/services/databases/database-read-service", () => ({
     readTableData: (...args: unknown[]) => mocks.readTableData(...args),
 }));
 
-const stats = await import("@/app/api/adapters/database-stats/route");
-const tables = await import("@/app/api/adapters/database-tables/route");
-const rows = await import("@/app/api/adapters/database-table-data/route");
+const { databaseBrowserRoutes } = await import("@/server/routes/database-browser");
+const { routeHandler } = await import("../server/serve-routes");
+const stats = { POST: routeHandler(databaseBrowserRoutes, "POST", "/api/adapters/database-stats") };
+const tables = { POST: routeHandler(databaseBrowserRoutes, "POST", "/api/adapters/database-tables") };
+const rows = { POST: routeHandler(databaseBrowserRoutes, "POST", "/api/adapters/database-table-data") };
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const someone = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "default", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });
 const READ = [PERMISSIONS.SOURCES.READ, PERMISSIONS.SOURCES.VIEW];
 

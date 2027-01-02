@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { MousePointerClick } from "lucide-react";
 import { gridTemplate, TimelineAxis, TimelineBands, useColumns, useTimelineWindow } from "@/components/dashboard/storage/explorer/timeline-frame";

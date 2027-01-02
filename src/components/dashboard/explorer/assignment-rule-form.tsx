@@ -1,9 +1,7 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import { Building2, Database, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { addAssignmentRule } from "@/app/actions/tenant/database-assignments";
+import { addAssignmentRule } from "@/client/actions/tenant/database-assignments";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

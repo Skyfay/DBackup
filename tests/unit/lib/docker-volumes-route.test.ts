@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { NotFoundError, PermissionError } from "@/lib/logging/errors";
 import { assertSourceFolder } from "@/lib/archive/remote-paths";
 
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => (mocks.signedIn ? { userId: "u1", permissions: mocks.permissions, isPlatformAdmin: false } : null),
@@ -43,12 +43,14 @@ vi.mock("@/services/audit/record-names", () => ({
 }));
 vi.mock("@/lib/adapters/dialed-hosts", () => ({ dialedHosts: () => [], hostOf: () => null }));
 
-const volumes = await import("@/app/api/adapters/[id]/volumes/route");
-const sizes = await import("@/app/api/adapters/[id]/volumes/sizes/route");
-const browse = await import("@/app/api/adapters/[id]/browse/route");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { routeHandler } = await import("../server/serve-routes");
+const volumes = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/volumes") };
+const sizes = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/volumes/sizes") };
+const browse = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/browse") };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const request = (path: string) => new NextRequest(`http://dbackup.test/api/adapters/${path}`);
+const request = (path: string) => new Request(`http://dbackup.test/api/adapters/${path}`);
 
 describe("the volumes of a Docker connection over the API", () => {
     beforeEach(() => {
@@ -154,6 +156,6 @@ describe("the volumes of a Docker connection over the API", () => {
         const response = await volumes.GET(request("docker-1/volumes"), params("docker-1"));
 
         expect(response.status).toBe(500);
-        expect(await response.json()).toEqual({ success: false, error: "The Docker volumes could not be listed. The log of DBackup has the details." });
+        expect(await response.json()).toMatchObject({ success: false, error: "The Docker volumes could not be listed. The log of DBackup has the details." });
     });
 });

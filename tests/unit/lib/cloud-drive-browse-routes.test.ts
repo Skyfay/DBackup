@@ -1,10 +1,10 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
-import { AuthenticationError, PermissionError, ValidationError } from "@/lib/logging/errors";
+import { PermissionError, ValidationError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
-    checkPermission: vi.fn(),
+    caller: null as object | null,
     filesListFolder: vi.fn(),
     graphGet: vi.fn(),
     /** The paths the OneDrive route asked Microsoft Graph for. */
@@ -14,7 +14,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/services/adapters/shared-login", () => ({ assertOffSharedLogins: (...args: unknown[]) => mocks.assertOffSharedLogins(...args) }));
 
-vi.mock("@/lib/auth/access-control", () => ({ checkPermission: (...args: unknown[]) => mocks.checkPermission(...args) }));
+vi.mock("@/lib/auth/access-control", () => ({
+    getAuthContext: async () => mocks.caller,
+    checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
+        if (!ctx.permissions.includes(permission)) throw new PermissionError(permission);
+    },
+}));
 vi.mock("@/services/auth/credential-service", () => ({
     getDecryptedCredentialData: vi.fn(async () => ({ clientId: "id", clientSecret: "secret", refreshToken: "token" })),
 }));
@@ -48,10 +53,15 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-import { POST as browseDropbox } from "@/app/api/system/filesystem/dropbox/route";
-import { POST as browseOneDrive } from "@/app/api/system/filesystem/onedrive/route";
+import { folderRoutes } from "@/server/routes/folders";
+import { routeHandler } from "../server/serve-routes";
+const browseDropbox = routeHandler(folderRoutes, "POST", "/api/system/filesystem/dropbox");
+const browseOneDrive = routeHandler(folderRoutes, "POST", "/api/system/filesystem/onedrive");
 
-const request = (drive: string, body: unknown) => new NextRequest(`http://localhost/api/system/filesystem/${drive}`, { method: "POST", body: JSON.stringify(body) });
+const request = (drive: string, body: unknown) => new Request(`http://localhost/api/system/filesystem/${drive}`, { method: "POST", body: JSON.stringify(body) });
+
+/** A member with the right to change destinations, which is what browsing a drive takes. */
+const MEMBER = { userId: "ada", isPlatformAdmin: false, authMethod: "session", tenantId: "default", permissions: [PERMISSIONS.DESTINATIONS.WRITE] as string[] };
 
 /** Paths that a URL resolves out of the folder they name, which only the OneDrive route puts into one. */
 const STEPPING_OUT = ["Backups/../../users/someone", "Backups/%2e%2E/x", "Backups\\..\\x", "./Backups", "Backups\u0000"];
@@ -59,7 +69,7 @@ const STEPPING_OUT = ["Backups/../../users/someone", "Backups/%2e%2E/x", "Backup
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.graphPaths.length = 0;
-    mocks.checkPermission.mockResolvedValue({ id: "ada", isPlatformAdmin: false });
+    mocks.caller = MEMBER;
     mocks.assertOffSharedLogins.mockResolvedValue(undefined);
     // The access token of the OneDrive route.
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ access_token: "access" }) })));
@@ -130,14 +140,23 @@ describe("the login and permission of the cloud drive routes", () => {
 
         expect((await browseDropbox(request("dropbox", { credentialId: "oauth" }))).status).toBe(200);
         expect((await browseOneDrive(request("onedrive", { credentialId: "oauth" }))).status).toBe(200);
-        expect(mocks.checkPermission.mock.calls).toEqual([[PERMISSIONS.DESTINATIONS.WRITE], [PERMISSIONS.DESTINATIONS.WRITE]]);
+
+        mocks.caller = { ...MEMBER, permissions: [PERMISSIONS.DESTINATIONS.READ, PERMISSIONS.SOURCES.WRITE] };
+        expect((await browseDropbox(request("dropbox", { credentialId: "oauth" }))).status).toBe(403);
+        expect((await browseOneDrive(request("onedrive", { credentialId: "oauth" }))).status).toBe(403);
+    });
+
+    it("answers an API key with 401, since a person fills in the form", async () => {
+        mocks.caller = { ...MEMBER, authMethod: "apikey" };
+        expect((await browseDropbox(request("dropbox", { credentialId: "oauth" }))).status).toBe(401);
+        expect(mocks.filesListFolder).not.toHaveBeenCalled();
     });
 
     it("answers a missing login with 401 and a missing permission with 403", async () => {
-        mocks.checkPermission.mockRejectedValueOnce(new AuthenticationError());
+        mocks.caller = null;
         expect((await browseDropbox(request("dropbox", { credentialId: "oauth" }))).status).toBe(401);
 
-        mocks.checkPermission.mockRejectedValueOnce(new PermissionError(PERMISSIONS.DESTINATIONS.WRITE));
+        mocks.caller = { ...MEMBER, permissions: [] };
         expect((await browseOneDrive(request("onedrive", { credentialId: "oauth" }))).status).toBe(403);
 
         expect(mocks.filesListFolder).not.toHaveBeenCalled();
@@ -156,7 +175,7 @@ describe("the folders of the saved login of the configuration backup's destinati
     });
 
     it("are listed for a platform admin signed in", async () => {
-        mocks.checkPermission.mockResolvedValue({ id: "ada", isPlatformAdmin: true });
+        mocks.caller = { ...MEMBER, isPlatformAdmin: true };
         mocks.filesListFolder.mockResolvedValue({ result: { entries: [], has_more: false } });
 
         expect((await browseDropbox(request("dropbox", { credentialId: "config-login" }))).status).toBe(200);

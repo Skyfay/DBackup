@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Building2, ChevronRight, Globe, Info, Lock } from "lucide-react";
 import { AreaPane } from "@/components/permissions/permission-editor";

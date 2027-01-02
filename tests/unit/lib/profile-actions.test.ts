@@ -18,7 +18,6 @@ vi.mock("@/lib/auth/access-control", () => ({
     getViewer: vi.fn(async () => mocks.viewer),
     hasPermission: vi.fn(async (permission: string) => mocks.held.has(permission)),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/user/user-service", () => ({ userService: { updateUser: mocks.updateUser, ownEmailRefusal: vi.fn(async () => null) } }));
 vi.mock("@/services/user/preference-service", () => ({ setTaskColors: mocks.setTaskColors }));
@@ -28,7 +27,7 @@ vi.mock("@/services/user/new-account-email", () => ({
     takenEmailRefusal: (...args: unknown[]) => mocks.taken(...args),
 }));
 
-const { saveProfileAccountAction, saveProfileDatesAction, saveTaskColorsAction } = await import("@/app/actions/auth/profile");
+const { saveProfileAccountAction, saveProfileDatesAction, saveTaskColorsAction } = await import("@/server/actions/auth/profile");
 
 describe("the account of the own profile", () => {
     beforeEach(() => {

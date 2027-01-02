@@ -1,8 +1,7 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/client/navigation";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { pageAfterSwitch } from "@/components/layout/tenant-switch";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
@@ -115,7 +114,7 @@ export function TenantSync({ shown }: { shown: string }) {
             toast.info(entry.tenantId === ALL_TENANTS ? "You see every tenant now, opened in another tab" : `You work in ${entry.name} now, opened in another tab`);
             const target = pageAfterSwitch(path.current, entry.tenantId === ALL_TENANTS);
             if (target) router.push(target);
-            router.refresh();
+            pagesChanged();
         };
         const onShow = () => {
             if (document.visibilityState === "visible") follow(lastSwitch());

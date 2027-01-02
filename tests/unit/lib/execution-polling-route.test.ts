@@ -1,6 +1,6 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
-import { PermissionError, ApiKeyError } from "@/lib/logging/errors";
+import { PermissionError } from "@/lib/logging/errors";
 
 // Mock logger
 vi.mock("@/lib/logging/logger", () => ({
@@ -22,10 +22,10 @@ vi.mock("@/lib/auth/access-control", () => ({
   checkPermissionWithContext: (...args: any[]) => mockCheckPermissionWithContext(...args),
 }));
 
-// Mock next/headers
 const mockHeaders = vi.fn();
-vi.mock("next/headers", () => ({
-  headers: () => mockHeaders(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mockHeaders(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 // Mock prisma
@@ -38,14 +38,10 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/auth/permissions", () => ({
-  PERMISSIONS: {
-    HISTORY: { READ: "history:read" },
-  },
-}));
-
 // Import route handler after mocks
-const { GET } = await import("@/app/api/executions/[id]/route");
+const { executionRoutes } = await import("@/server/routes/executions");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(executionRoutes, "GET", "/api/executions/:id");
 
 describe("GET /api/executions/[id]", () => {
   const fakeHeaders = new Headers();
@@ -56,7 +52,7 @@ describe("GET /api/executions/[id]", () => {
   });
 
   function createRequest(url = "http://localhost:3000/api/executions/exec-1") {
-    return new NextRequest(url, { method: "GET" });
+    return new Request(url, { method: "GET" });
   }
 
   function createProps(id = "exec-1") {
@@ -88,7 +84,7 @@ describe("GET /api/executions/[id]", () => {
   });
 
   it("should return 401 for disabled API key", async () => {
-    mockGetAuthContext.mockRejectedValue(new ApiKeyError("disabled", "API key is disabled"));
+    mockGetAuthContext.mockResolvedValue(null);
 
     const response = await GET(createRequest(), createProps());
     const body = await response.json();

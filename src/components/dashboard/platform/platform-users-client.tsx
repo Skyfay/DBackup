@@ -1,10 +1,8 @@
-"use client";
-
 import { useCallback, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Globe, LogIn, Plus, User, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveViewLayout } from "@/app/actions/auth/table-preferences";
+import { saveViewLayout } from "@/client/actions/auth/table-preferences";
 import { SignInTab, type SignInTabHandle } from "@/components/dashboard/sign-in/sign-in-tab";
 import { SIGN_IN_PAGE_ID, SIGN_IN_TABLE_ID } from "@/components/dashboard/sign-in/sign-in-tables";
 import { UsersTab, type UsersTabHandle } from "@/components/dashboard/users/users-tab";

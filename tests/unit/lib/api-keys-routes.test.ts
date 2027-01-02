@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     getApiKeyDetails: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real check, reduced to the permission list of the context.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => {
@@ -27,11 +27,13 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => {
 vi.mock("@/services/auth/api-keys-model", () => ({ getApiKeysModel: (...args: unknown[]) => mocks.getApiKeysModel(...args) }));
 vi.mock("@/services/auth/api-key-details", () => ({ getApiKeyDetails: (...args: unknown[]) => mocks.getApiKeyDetails(...args) }));
 
-import { GET as getKeys } from "@/app/api/api-keys/route";
-import { GET as getKey } from "@/app/api/api-keys/[id]/route";
+import { platformRoutes } from "@/server/routes/platform";
+import { routeHandler } from "../server/serve-routes";
+const getKeys = routeHandler(platformRoutes, "GET", "/api/api-keys");
+const getKey = routeHandler(platformRoutes, "GET", "/api/api-keys/:id");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "lena", permissions, isPlatformAdmin: false, authMethod: "session", tenantId: "default" });
-const openKey = (id: string) => getKey(new NextRequest(`http://localhost/api/api-keys/${id}`), { params: Promise.resolve({ id }) });
+const openKey = (id: string) => getKey(new Request(`http://localhost/api/api-keys/${id}`), { params: Promise.resolve({ id }) });
 
 describe("GET /api/api-keys", () => {
     beforeEach(() => {

@@ -26,7 +26,6 @@ vi.mock("@/lib/auth/access-control", async () => {
         tenantRefusal: (ctx: { tenantId: string | null; allTenants?: boolean }) => (ctx.tenantId ? null : ctx.allTenants ? "All tenants only reads." : "You work in no tenant yet."),
     };
 });
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/trash/trash-service", async () => {
     const actual = await vi.importActual<typeof import("@/services/trash/trash-service")>("@/services/trash/trash-service");
@@ -47,7 +46,7 @@ vi.mock("@/services/trash/account-groups", () => ({
     trashAccountCaps: vi.fn(async () => ({ groups: new Map(), permissionsByTenant: {} })),
 }));
 
-const { purgeDeletedAction, restoreDeletedAction, undoDeleteAction } = await import("@/app/actions/settings/trash");
+const { purgeDeletedAction, restoreDeletedAction, undoDeleteAction } = await import("@/server/actions/settings/trash");
 
 const now = () => new Date();
 const KEY: Entry = { id: "t-key", kind: "encryptionKey", recordId: "key-1", name: "Offsite 2025", permission: "vault:write", superAdminOnly: false, deletedById: "lena", deletedAt: now() };

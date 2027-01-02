@@ -1,10 +1,8 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useState } from "react";
 import { Download, Eye, Fingerprint, KeyRound, Loader2, LogIn, LogOut, Pencil, Play, Plus, Smartphone, Trash, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { revokeUserSession } from "@/app/actions/auth/user-security";
+import { revokeUserSession } from "@/client/actions/auth/user-security";
 import { BrowserIcon, OsIcon } from "@/components/auth/device-icons";
 import { Section } from "@/components/adapter/connection-details-sections";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

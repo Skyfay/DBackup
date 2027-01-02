@@ -18,7 +18,7 @@ import type { ReachPolicy } from "@/lib/network/reach-policy";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 import { tenantReach } from "@/services/tenant/tenant-network";
 
-/** On globalThis, since every bundle of Next.js loads this module anew and the fetch reads one of them. */
+/** On globalThis, since `pnpm dev` loads this module anew after a change and the fetch reads one of them. */
 const store = ((globalThis as unknown as { ssoFetchReach?: AsyncLocalStorage<ReachPolicy> }).ssoFetchReach ??= new AsyncLocalStorage<ReachPolicy>());
 
 /** The reach the fetches of the request that runs now keep to, null for none. */

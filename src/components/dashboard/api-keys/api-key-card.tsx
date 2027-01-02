@@ -1,5 +1,3 @@
-"use client";
-
 import { LevelStrip } from "@/components/dashboard/groups/group-cells";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { TenantLine } from "@/components/tenant/tenant-column";

@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { CalendarClock, TriangleAlert } from "lucide-react";
 import { kindNames } from "@/components/adapter/connection-columns";

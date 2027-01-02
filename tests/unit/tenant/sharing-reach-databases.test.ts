@@ -29,7 +29,7 @@ vi.mock("@/lib/prisma", () => ({ get default() { return app.client ?? {}; } }));
 // No destination keeps a backup here, who holds what is the subject.
 vi.mock("@/services/storage/storage-service", () => ({ storageService: { readCachedListing: vi.fn(async () => null) } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // The request of an API key, with the checks of the permissions reduced to its list.
 vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     // The real refusal of All tenants.
@@ -46,7 +46,9 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
 const { databaseAssignmentService } = await import("@/services/tenant/database-assignments");
 const { moveDatabase } = await import("@/services/tenant/database-moves");
 const { platformGroupService } = await import("@/services/user/platform-group-service");
-const route = await import("@/app/api/adapters/[id]/database-assignments/route");
+const { connectionSharingRoutes } = await import("@/server/routes/connection-sharing");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { GET: routeHandler(connectionSharingRoutes, "GET", "/api/adapters/:id/database-assignments"), PUT: routeHandler(connectionSharingRoutes, "PUT", "/api/adapters/:id/database-assignments") };
 
 let root = "";
 let base: PrismaClient;

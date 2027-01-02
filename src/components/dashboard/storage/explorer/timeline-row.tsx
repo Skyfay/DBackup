@@ -1,5 +1,3 @@
-"use client";
-
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";
 import { describeRetention } from "@/components/templates/retention-words";
 import { useTenantName, useTenantView } from "@/components/tenant/tenant-view";

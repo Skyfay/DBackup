@@ -7,22 +7,23 @@ import type { JobPage } from "@/services/jobs/job-page-types";
 let search = new URLSearchParams();
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace, refresh: vi.fn() }),
     useSearchParams: () => search,
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: vi.fn() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({
     saveViewLayout: vi.fn().mockResolvedValue({ success: true }),
     saveTableLayout: vi.fn().mockResolvedValue({ success: true }),
 }));
 vi.mock("@/components/dashboard/widgets/use-run-job", () => ({ useRunJob: () => ({ runJob: vi.fn(), startingJobId: null }) }));
 
-const { JobsClient } = await import("@/app/dashboard/jobs/jobs-client");
+const { JobsClient } = await import("@/components/dashboard/jobs/jobs-client");
 
 Element.prototype.scrollIntoView = vi.fn();
 

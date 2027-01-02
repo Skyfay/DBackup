@@ -10,7 +10,7 @@ const replace = vi.fn((url: string) => {
     search = new URLSearchParams(url.split("?")[1] ?? "");
 });
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace }),
     useSearchParams: () => search,
 }));
@@ -19,8 +19,8 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({
+vi.mock("@/client/actions/storage/lock", () => ({ lockBackup: vi.fn() }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({
     saveTableLayout: vi.fn().mockResolvedValue({ success: true }),
     saveViewLayout: vi.fn().mockResolvedValue({ success: true }),
 }));
@@ -30,9 +30,9 @@ vi.mock("@/components/dashboard/storage/integrity/integrity-dialog", () => ({ In
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/components/dashboard/storage/explorer/destination-history", () => ({ DestinationHistory: () => <p>History of the destination</p> }));
 const alertsOfMany = vi.hoisted(() => vi.fn());
-vi.mock("@/app/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn().mockResolvedValue({ success: true }), updateStorageAlertsOfMany: alertsOfMany }));
+vi.mock("@/client/actions/storage/storage-alerts", () => ({ updateStorageAlertSettings: vi.fn().mockResolvedValue({ success: true }), updateStorageAlertsOfMany: alertsOfMany }));
 
-import { StorageClient } from "@/app/dashboard/backups/storage-client";
+import { StorageClient } from "@/components/dashboard/storage/storage-client";
 
 // The list of a filter scrolls its active option into view, which jsdom cannot do, and so do the details.
 Element.prototype.scrollIntoView = vi.fn();

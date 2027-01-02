@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useEffect, useId, useState } from "react";
 import { Fingerprint, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { togglePasskeyTwoFactor } from "@/app/actions/auth/user";
+import { togglePasskeyTwoFactor } from "@/client/actions/auth/user";
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { DateDisplay } from "@/components/utils/date-display";
 import { Button } from "@/components/ui/button";

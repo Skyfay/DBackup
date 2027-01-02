@@ -13,7 +13,6 @@ vi.mock("node:dns", () => ({ default: { promises: { lookup } }, promises: { look
 vi.mock("@/lib/crypto", () => ({ decryptConfig: (config: unknown) => config, encryptConfig: (config: unknown) => config, mergeSecrets: (a: unknown) => a }));
 const credentials = vi.hoisted(() => vi.fn());
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: credentials }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("headers was called outside a request scope"); } }));
 
 const { assertTenantReach, assertHostsReachable, localNetworkRefusal, networkOfRow, setNetwork } = await import("@/services/tenant/tenant-network");
 const { assertConfigOffHost, resolveAdapterConfig } = await import("@/lib/adapters/config-resolver");

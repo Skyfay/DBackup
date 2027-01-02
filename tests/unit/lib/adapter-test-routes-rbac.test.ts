@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
@@ -8,8 +9,9 @@ const mocks = vi.hoisted(() => ({
   registryGet: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({
-  headers: () => mocks.headers(),
+vi.mock("@/lib/server/request-headers", () => ({
+  requestHeaders: () => mocks.headers(),
+  runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
 
 vi.mock("@/lib/auth/access-control", () => ({
@@ -56,8 +58,10 @@ vi.mock("@/lib/logging/errors", async (importOriginal) => ({
   wrapError: vi.fn(),
 }));
 
-const { POST: testConnection } = await import("@/app/api/adapters/test-connection/route");
-const { POST: accessCheck } = await import("@/app/api/adapters/access-check/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { routeHandler } = await import("../server/serve-routes");
+const testConnection = routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection");
+const accessCheck = routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check");
 
 const routes = [
   ["test-connection", testConnection],
@@ -91,9 +95,7 @@ describe.each(routes)("POST /api/adapters/%s RBAC", (_name, post) => {
   });
 
   it.each(adapterPermissions)("requires the right to change connections of the kind for %s", async (adapterId, permission) => {
-    await post({
-      json: async () => ({ adapterId, config: {} }),
-    } as any);
+    await post(new Request("http://localhost/api/adapters", { method: "POST", body: JSON.stringify({ adapterId, config: {} }) }));
 
     expect(mocks.checkPermissionWithContext).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1" }),

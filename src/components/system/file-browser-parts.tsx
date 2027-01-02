@@ -1,5 +1,3 @@
-"use client";
-
 import { Eye, EyeOff, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER } from "@/components/ui/confirm-dialog";

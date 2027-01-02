@@ -5,7 +5,6 @@
  * its own sentence and status.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/logging/errors";
 
 /** The detail a failure must never hand to the caller. */
@@ -22,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     deleteJobs: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -45,28 +44,32 @@ vi.mock("@/services/storage/backup-audit", () => ({ backupAuditDetails: async ()
 vi.mock("@/services/storage/config-backup-access", () => ({ isConfigBackupFile: async () => false }));
 vi.mock("@/services/dashboard-service", () => ({ getStorageHistory: mocks.getStorageHistory }));
 
-const jobs = await import("@/app/api/jobs/route");
-const job = await import("@/app/api/jobs/[id]/route");
-const clone = await import("@/app/api/jobs/[id]/clone/route");
-const details = await import("@/app/api/adapters/[id]/details/route");
-const files = await import("@/app/api/storage/[id]/files/route");
-const history = await import("@/app/api/storage/[id]/history/route");
-const jobsBulk = await import("@/app/api/jobs/bulk/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { backupFileRoutes } = await import("@/server/routes/backup-files");
+const { routeHandler } = await import("../server/serve-routes");
+const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
+const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
+const clone = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/:id/clone") };
+const details = { GET: routeHandler(connectionReadRoutes, "GET", "/api/adapters/:id/details") };
+const files = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/files"), DELETE: routeHandler(backupFileRoutes, "DELETE", "/api/storage/:id/files") };
+const history = { GET: routeHandler(backupFileRoutes, "GET", "/api/storage/:id/history") };
+const jobsBulk = { POST: routeHandler(jobRoutes, "POST", "/api/jobs/bulk") };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const errorOf = async (response: Response) => ((await response.json()) as { error?: string }).error ?? "";
 const JOB = { name: "Nightly", schedule: "0 2 * * *", destinations: [{ configId: "nas", priority: 0 }] };
-const post = (url: string, body: unknown, method = "POST") => new NextRequest(`http://localhost${url}`, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (url: string, body: unknown, method = "POST") => new Request(`http://localhost${url}`, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 
 /** Every route of the test, broken by the same failure. */
 const calls = () => [
     jobs.POST(post("/api/jobs", JOB)),
     job.PUT(post("/api/jobs/job-1", JOB, "PUT"), params("job-1")),
     clone.POST(post("/api/jobs/job-1/clone", {}), params("job-1")),
-    details.GET(new NextRequest("http://localhost/api/adapters/pg/details"), params("pg")),
-    files.GET(new NextRequest("http://localhost/api/storage/nas/files"), params("nas")),
+    details.GET(new Request("http://localhost/api/adapters/pg/details"), params("pg")),
+    files.GET(new Request("http://localhost/api/storage/nas/files"), params("nas")),
     files.DELETE(post("/api/storage/nas/files", { path: "nightly/shop.tar" }, "DELETE"), params("nas")),
-    history.GET(new NextRequest("http://localhost/api/storage/nas/history"), params("nas")),
+    history.GET(new Request("http://localhost/api/storage/nas/history"), params("nas")),
     jobsBulk.POST(post("/api/jobs/bulk", { ids: ["job-1"], action: "delete" })),
 ];
 
@@ -106,6 +109,6 @@ describe("a failure inside a route of jobs, connections or destinations", () => 
         const deleted = await files.DELETE(post("/api/storage/nas/files", { path: "nightly/shop.tar" }, "DELETE"), params("nas"));
         expect(deleted.status).toBe(409);
         expect(await errorOf(deleted)).toContain("incremental chain");
-        expect((await files.GET(new NextRequest("http://localhost/api/storage/nas/files"), params("nas"))).status).toBe(404);
+        expect((await files.GET(new Request("http://localhost/api/storage/nas/files"), params("nas"))).status).toBe(404);
     });
 });

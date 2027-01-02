@@ -1,5 +1,3 @@
-"use client";
-
 import { Archive, Bell, CircleCheck, CircleSlash, CircleX, Copy, Layers, ListChecks, Timer, TriangleAlert, UserRound } from "lucide-react";
 import { ExplorerStrip, type StripCell } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { stageLabel } from "@/lib/core/logs";

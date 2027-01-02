@@ -140,7 +140,7 @@ describe("Task colors", () => {
      * running, or marks the newest bar of a chart, so reaching for it on a button or a head brings
      * back the old mix of meanings. Only the components that show one of the two may use it.
      *
-     * The rules are under Color in src/app/dashboard/CLAUDE.md, the tones in src/components/ui/tone.ts.
+     * The rules are under Color in src/components/pages/CLAUDE.md, the tones in src/components/ui/tone.ts.
      */
     const INFO_STATUS_FILES = [
         "execution-status.tsx",
@@ -182,7 +182,7 @@ describe("Task colors", () => {
             expect.fail(
                 `Found ${violations.length} use(s) of the info blue outside the running status. ` +
                 `Give the dialog, popover, menu entry or button a tone instead, like tone="create" - ` +
-                `see Color in src/app/dashboard/CLAUDE.md. A component that shows a running status ` +
+                `see Color in src/components/pages/CLAUDE.md. A component that shows a running status ` +
                 `or the newest bar of a chart belongs in INFO_STATUS_FILES:\n${report(violations)}`
             );
         }

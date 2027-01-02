@@ -1,10 +1,8 @@
-"use client";
-
 import { useState } from "react";
 import { LogOut, ShieldOff, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { deleteUser } from "@/app/actions/auth/user";
-import { resetUserTwoFactor, revokeUserSessions } from "@/app/actions/auth/user-security";
+import { deleteUser } from "@/client/actions/auth/user";
+import { resetUserTwoFactor, revokeUserSessions } from "@/client/actions/auth/user-security";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashConfirmDialog, toastMovedToTrash, useTrashUntil } from "@/components/ui/delete-mode";
 import { useTrash } from "@/components/trash/use-trash";

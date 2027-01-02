@@ -9,7 +9,6 @@ import { mkdtempSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { runAsTenant } from "@/lib/tenant/context";
 import { tenantScopeExtension } from "@/lib/tenant/prisma-scope";
@@ -32,8 +31,8 @@ vi.mock("@/lib/prisma", () => ({
 
 /** The request comes from the admin of Globex, with an API key or a session, who may do everything there. */
 const request = vi.hoisted(() => ({ ctx: { userId: "globex-admin", tenantId: "globex", permissions: [] as string[] } }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => request.ctx),
     checkPermissionWithContext: vi.fn(),
@@ -43,8 +42,10 @@ vi.mock("@/lib/auth/access-control", () => ({
 vi.mock("@/services/audit-service", () => ({ auditService: { log: vi.fn(), logFor: vi.fn() } }));
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn(async () => undefined) } }));
 
-const { POST: createRoute } = await import("@/app/api/adapters/route");
-const { POST: cloneRoute } = await import("@/app/api/adapters/[id]/clone/route");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const createRoute = routeHandler(connectionRoutes, "POST", "/api/adapters");
+const cloneRoute = routeHandler(connectionRoutes, "POST", "/api/adapters/:id/clone");
 const { restoreFromTrash } = await import("@/services/trash/trash-service");
 const { apiKeyService } = await import("@/services/auth/api-key-service");
 
@@ -79,7 +80,7 @@ beforeEach(() => {
 });
 
 const create = (body: Record<string, unknown>) =>
-    createRoute(new NextRequest("http://localhost/api/adapters", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));
+    createRoute(new Request("http://localhost/api/adapters", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));
 
 const count = (where: Record<string, unknown>) => base.adapterConfig.count({ where: { tenantId: "globex", ...where } });
 
@@ -105,7 +106,7 @@ describe("what the platform does not let a tenant add", () => {
 
     it("is refused as a copy of a connection the tenant has", async () => {
         const response = await cloneRoute(
-            new NextRequest("http://localhost/api/adapters/globex-db/clone", { method: "POST", body: JSON.stringify({ name: "Shop copy" }), headers: { "content-type": "application/json" } }),
+            new Request("http://localhost/api/adapters/globex-db/clone", { method: "POST", body: JSON.stringify({ name: "Shop copy" }), headers: { "content-type": "application/json" } }),
             { params: Promise.resolve({ id: "globex-db" }) },
         );
         expect(response.status).toBe(400);

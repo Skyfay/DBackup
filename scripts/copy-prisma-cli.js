@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Copies the Prisma CLI and the packages it needs out of a pnpm install into a folder of its own.
+ * Copies a package and everything it needs out of a pnpm install into a folder of its own, for the
+ * image: the Prisma CLI, and the generated client, the one package the bundle of the server leaves out.
  *
- * The runner image runs `prisma migrate deploy` at every start but carries only the standalone
- * build, not the node_modules of the project. Copying the CLI out of the frozen install of the
+ * The runner image runs `prisma migrate deploy` at every start but does not carry the
+ * node_modules of the project. Copying the CLI out of the frozen install of the
  * deps stage keeps every package of it on the version and integrity hash of pnpm-lock.yaml, where
  * a global `pnpm add` resolved the dependencies fresh from the registry at every build.
  *
@@ -12,7 +13,8 @@
  * dependencies and the peers that are not optional. Each one is copied whole with its relative
  * links, and the links to entries left out, like the optional typescript peer, are dropped.
  *
- * Usage: node copy-prisma-cli.js <node_modules> <target>, run by the Dockerfile.
+ * Usage: node copy-prisma-cli.js <node_modules> <target> [package], run by the Dockerfile. The CLI
+ * without a package.
  * Plain Node without dependencies, like apply-pending-restore.js.
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -37,7 +39,7 @@ function needs(pkg) {
     return [...Object.keys(pkg.dependencies || {}), ...Object.keys(pkg.optionalDependencies || {}), ...peers];
 }
 
-/** The .pnpm entries the CLI needs, the entry of the CLI itself first. */
+/** The .pnpm entries a package needs, its own entry first. */
 function closure(nodeModules, name = CLI) {
     const store = fs.realpathSync(path.join(nodeModules, ".pnpm"));
     const entries = [];
@@ -76,23 +78,25 @@ function dropDanglingLinks(modules) {
     }
 }
 
-/** Copies the closure of the CLI to <target>/node_modules, with <target>/node_modules/prisma linked to it. */
-function copy(nodeModules, target) {
+/** Copies the closure of a package to <target>/node_modules, with its name there linked to it. */
+function copy(nodeModules, target, name = CLI) {
     const store = fs.realpathSync(path.join(nodeModules, ".pnpm"));
-    const entries = closure(nodeModules);
+    const entries = closure(nodeModules, name);
     const into = path.join(target, "node_modules", ".pnpm");
     for (const entry of entries) {
         fs.cpSync(path.join(store, entry), path.join(into, entry), { recursive: true, verbatimSymlinks: true });
     }
     for (const entry of entries) dropDanglingLinks(path.join(into, entry, "node_modules"));
-    fs.symlinkSync(path.join(".pnpm", entries[0], "node_modules", CLI), path.join(target, "node_modules", CLI));
+    const link = path.join(target, "node_modules", name);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(path.relative(path.dirname(link), path.join(into, entries[0], "node_modules", name)), link);
     return entries;
 }
 
 if (require.main === module) {
-    const [nodeModules, target] = process.argv.slice(2);
-    if (!nodeModules || !target) throw new Error("Usage: node copy-prisma-cli.js <node_modules> <target>");
-    copy(nodeModules, target);
+    const [nodeModules, target, name] = process.argv.slice(2);
+    if (!nodeModules || !target) throw new Error("Usage: node copy-prisma-cli.js <node_modules> <target> [package]");
+    copy(nodeModules, target, name);
 }
 
 module.exports = { closure, copy };

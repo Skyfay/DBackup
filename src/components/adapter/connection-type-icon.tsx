@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComponentType } from "react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 

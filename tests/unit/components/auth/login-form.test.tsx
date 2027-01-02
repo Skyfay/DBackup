@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     backup: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/auth/client", () => ({
     signIn: { email: mocks.email, sso: mocks.sso, passkey: mocks.passkey },
     authClient: { twoFactor: { verifyTotp: mocks.totp, verifyBackupCode: mocks.backup } },
@@ -288,7 +288,8 @@ describe("the sign-in of the login page", () => {
             await user.click(screen.getByRole("button", { name: "Sign in" }));
 
             await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(invitation));
-            expect(mocks.email).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: invitation }));
+            // better-auth would load the page a second time for a callbackURL.
+            expect(mocks.email).toHaveBeenCalledWith(expect.not.objectContaining({ callbackURL: expect.anything() }));
         });
 
         it("goes there after the second factor", async () => {

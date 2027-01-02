@@ -1,5 +1,3 @@
-"use client";
-
 import { Globe } from "lucide-react";
 import { MemberFaces } from "@/components/dashboard/groups/group-cells";
 import { PlatformGroupTile } from "@/components/dashboard/platform/platform-group-cells";

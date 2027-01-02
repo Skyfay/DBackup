@@ -31,13 +31,13 @@ model AuditLog {
 
 ## Writing an Entry
 
-Every Server Action and API route that changes something, runs something or hands out data writes an entry after it succeeded.
+Every action and API route that changes something, runs something or hands out data writes an entry after it succeeded.
 
 ```typescript
 import { auditService } from "@/services/audit-service";
 import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@/lib/core/audit-types";
 
-// A Server Action, the session user is the author.
+// An action, the session user is the author.
 await auditService.log(user.id, AUDIT_ACTIONS.CREATE, AUDIT_RESOURCES.GROUP, { name: group.name }, group.id);
 
 // An API route, which may be called with an API key.

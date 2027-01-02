@@ -2,7 +2,7 @@
 /**
  * A signal reaches the shutdown outside any scope, also when its listeners were registered inside
  * `runAsSystem(startServer)`. The queries of the executions belong to every tenant, so without a
- * scope of its own they threw `TenantScopeError` under `next start` and the shutdown never waited
+ * scope of its own they threw `TenantScopeError` and the shutdown never waited
  * for the running runs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

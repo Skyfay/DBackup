@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Database } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

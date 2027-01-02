@@ -1,5 +1,3 @@
-"use client";
-
 import { Database, FileJson, KeyRound } from "lucide-react";
 import { useDateFormatter } from "@/hooks/use-date-formatter";
 import type { RestorePreview } from "@/lib/types/config-backup";

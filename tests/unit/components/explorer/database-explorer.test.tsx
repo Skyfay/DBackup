@@ -11,7 +11,7 @@ const replace = vi.fn((url: string) => {
     search = new URLSearchParams(url.split("?")[1] ?? "");
 });
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace }),
     useSearchParams: () => search,
 }));
@@ -19,7 +19,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
-vi.mock("@/app/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
+vi.mock("@/client/actions/auth/table-preferences", () => ({ saveViewLayout: vi.fn().mockResolvedValue({ success: true }) }));
 
 import { DatabaseExplorer } from "@/components/dashboard/explorer/database-explorer";
 
@@ -147,7 +147,8 @@ describe("Database Explorer", () => {
         serve({ data: { ...overview, coverage: false, jobs: [], databases: overview.databases.map((database) => ({ ...database, jobIds: [], lastBackup: null })) } });
         page("timeline");
 
-        expect(await screen.findByText("shop")).toBeInTheDocument();
+        // The list is read once more as soon as it is known that there is no timeline, which draws the row anew.
+        await waitFor(() => expect(screen.getByText("shop")).toBeInTheDocument());
         expect(screen.queryByText("Backed up by")).not.toBeInTheDocument();
         expect(screen.queryByRole("tab", { name: "Timeline view" })).not.toBeInTheDocument();
     });

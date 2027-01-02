@@ -39,7 +39,7 @@ cp .env.example .env  # Edit with your secrets
 pnpm dev              # Applies pending DB migrations automatically on startup
 ```
 
-This starts the Next.js development server at `http://localhost:3000`.
+This starts the development server at `http://localhost:3000`.
 
 Start your work on a branch of its own:
 
@@ -53,7 +53,8 @@ Working from a fork, add this repository as `upstream` and branch off `upstream/
 
 ```
 src/
-  app/         # Next.js App Router (pages, Server Actions, API routes)
+  client/      # Browser side: router, how the pages read their data and call the actions
+  server/      # Fastify server: documents, API routes, data and actions of the pages
   components/  # Shared UI components (Shadcn UI)
   lib/         # Core logic: adapters, runner pipeline, auth, crypto
   services/    # Business logic layer
@@ -82,7 +83,7 @@ pnpm type               # Run TypeScript type checks
 - Write TypeScript, no `any` unless absolutely necessary
 - Keep functions small and focused
 - No unnecessary abstractions - if it is used once, inline it
-- Follow the 4-layer architecture: App Router → Services → Adapters → Runner
+- Follow the 4-layer architecture: Server → Services → Adapters → Runner
 - Services live in domain subdirectories under `src/services/` (e.g., `backup/`, `restore/`, `auth/`, `system/`)
 
 ### Commits

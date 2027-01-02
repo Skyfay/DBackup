@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { logger } from "@/lib/logging/logger";
 import type { StorageSnapshotEntry } from "@/services/dashboard-service";

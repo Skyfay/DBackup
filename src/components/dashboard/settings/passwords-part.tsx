@@ -1,8 +1,6 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import { KeyRound, RefreshCw } from "lucide-react";
-import { savePasswordSettingsAction } from "@/app/actions/settings/settings";
+import { savePasswordSettingsAction } from "@/client/actions/settings/settings";
 import { SwitchList, SwitchRow } from "@/components/adapter/setting-switches";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";

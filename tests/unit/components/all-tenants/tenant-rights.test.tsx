@@ -11,12 +11,14 @@ const mocks = vi.hoisted(() => ({
     error: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/page-changes", () => ({ pagesChanged: () => mocks.refresh() }));
+vi.mock("@/client/navigation", () => ({
     useSearchParams: () => mocks.params,
-    useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
+    replaceAddress: (href: string) => window.history.replaceState(null, "", href),
+    useRouter: () => ({ push: mocks.push }),
     usePathname: () => "/dashboard/jobs",
 }));
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant: (...args: unknown[]) => mocks.switchTenant(...args) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => mocks.error(...args), info: vi.fn() } }));
 
 const { useNewInTenant } = await import("@/components/tenant/tenant-actions");

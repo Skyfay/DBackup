@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useRef, useState } from "react";
 import { Icon, type IconifyIcon } from "@iconify/react";
 import curlIcon from "@iconify-icons/simple-icons/curl";

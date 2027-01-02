@@ -18,9 +18,7 @@ export function ThemedImage({ light, dark, size }: { light: string; dark: string
     const hidden = { ...base, display: "none", maxHeight: 0, overflow: "hidden", msoHide: "all" } as React.CSSProperties;
     return (
         <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="m-light" src={light} width={size} height={size} alt="" style={{ ...base, display: "inline-block" }} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="m-dark" src={dark} width={size} height={size} alt="" style={hidden} />
         </>
     );

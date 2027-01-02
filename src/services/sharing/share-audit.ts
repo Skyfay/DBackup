@@ -8,7 +8,7 @@ import type { ShareChange, ShareSettings, ShareTerms } from "@/services/sharing/
  * tenant that got it or lost it in the log of the tenant that shares it, one there when what the
  * tenants may put on it changed, and one in the log of each tenant that lost it with what it lost,
  * which `withdrawnConnections` reads back for the note of its Connections page. A save that changed
- * nothing writes nothing. The Server Actions and `PUT /api/adapters/{id}/share` write the same.
+ * nothing writes nothing. The actions and `PUT /api/adapters/{id}/share` write the same.
  */
 
 const resourceOf = (kind: string) => (kind === "destination" ? AUDIT_RESOURCES.DESTINATION : AUDIT_RESOURCES.ADAPTER);

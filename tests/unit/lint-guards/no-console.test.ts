@@ -17,7 +17,6 @@ const SRC_DIR = path.resolve(__dirname, "../../../src");
 // Files that are allowed to use console directly
 const ALLOWED_FILES = [
   "src/lib/logging/logger.ts", // Logger itself uses console
-  "src/instrumentation.ts", // Next.js instrumentation hook
   // Emits copy-paste API client snippets as template literals. The console.* calls
   // inside those strings are part of the sample a user runs standalone, not our code.
   "src/components/dashboard/jobs/api-trigger-scripts.ts",

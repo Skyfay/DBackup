@@ -16,14 +16,13 @@ vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: vi.fn(),
     currentSessionId: vi.fn(async () => "s-here"),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/user/preference-service", () => ({ getAutoRedirectOnJobStart: vi.fn(), setAutoRedirectOnJobStart: vi.fn() }));
 vi.mock("@/services/auth/auth-service", () => ({ authService: { verifyPassword: mocks.verifyPassword, setPassword: mocks.setPassword } }));
 vi.mock("@/services/user/user-service", () => ({ userService: { revokeSessions: mocks.revokeSessions, hasPassword: vi.fn(async () => mocks.account !== null) } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: mocks.audit } }));
 vi.mock("@/services/notifications/system-notification-service", () => ({ notify: vi.fn(async () => undefined) }));
 
-const { updateOwnPassword, updateUserPreferences } = await import("@/app/actions/auth/user");
+const { updateOwnPassword, updateUserPreferences } = await import("@/server/actions/auth/user");
 const { MAX_WRONG_PASSWORDS, PASSWORD_LOCKED, resetPasswordTries } = await import("@/services/auth/password-tries");
 
 describe("the own preferences under Profile", () => {

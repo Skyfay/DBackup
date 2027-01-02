@@ -5,6 +5,7 @@ import { privateTempPath } from "@/lib/private-temp-dir";
 import { registerAdapters } from "@/lib/adapters";
 import { logger } from "@/lib/logging/logger";
 import { ServiceError, wrapError } from "@/lib/logging/errors";
+import { processState } from "@/lib/core/process-state";
 import { createConcurrencyGate } from "@/lib/concurrency";
 import { reserveTempSpace } from "@/services/restore/temp-space";
 import path from "path";
@@ -51,7 +52,7 @@ export const WHOLE_DOWNLOADS_AT_ONCE = 2;
 /** What a check reads that needs more temporary space than the server has free. */
 export const VERIFY_SPACE_REFUSED = "This check downloads the whole backup, which needs more temporary space than the server has free. Ask the administrator of DBackup to free up space.";
 
-const wholeDownloadGate = createConcurrencyGate(WHOLE_DOWNLOADS_AT_ONCE);
+const wholeDownloadGate = processState("verify.wholeDownloads", () => createConcurrencyGate(WHOLE_DOWNLOADS_AT_ONCE));
 
 /**
  * Runs a check that downloads the whole backup into the temporary folder every tenant shares. At

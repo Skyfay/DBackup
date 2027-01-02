@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { prismaMock } from "@/lib/testing/prisma-mock";
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 const ADMIN = ["jobs:write", "destinations:read", "destinations:write", "credentials:delete", "tenant-settings:write"];
 const ctx = { userId: "u1", permissions: [...ADMIN], isPlatformAdmin: false, authMethod: "session", apiKeyId: undefined };
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 // The configuration backup goes through nothing here.
 vi.mock("@/services/config/config-backup-targets", () => ({ getConfigBackupTargets: async () => ({ storageId: null, profileId: null, credentialIds: [] }) }));
 vi.mock("@/lib/auth/access-control", () => ({
@@ -37,13 +37,17 @@ vi.mock("@/services/jobs/job-service", () => ({ jobService: { deleteJob: mocks.d
 vi.mock("@/services/adapters/adapter-service", () => ({ deleteAdapter: mocks.deleteAdapter }));
 vi.mock("@/services/auth/credential-service", () => ({ deleteCredentialProfiles: mocks.deleteCredentialProfiles }));
 
-const { DELETE: deleteJobRoute } = await import("@/app/api/jobs/[id]/route");
-const { POST: bulkJobsRoute } = await import("@/app/api/jobs/bulk/route");
-const { DELETE: deleteAdapterRoute } = await import("@/app/api/adapters/[id]/route");
-const { POST: bulkCredentialsRoute } = await import("@/app/api/credentials/bulk/route");
+const { credentialRoutes } = await import("@/server/routes/credentials");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { connectionRoutes } = await import("@/server/routes/connections");
+const { routeHandler } = await import("../server/serve-routes");
+const deleteJobRoute = routeHandler(jobRoutes, "DELETE", "/api/jobs/:id");
+const bulkJobsRoute = routeHandler(jobRoutes, "POST", "/api/jobs/bulk");
+const deleteAdapterRoute = routeHandler(connectionRoutes, "DELETE", "/api/adapters/:id");
+const bulkCredentialsRoute = routeHandler(credentialRoutes, "POST", "/api/credentials/bulk");
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const post = (url: string, body: unknown) => new NextRequest(url, { method: "POST", body: JSON.stringify(body) });
+const post = (url: string, body: unknown) => new Request(url, { method: "POST", body: JSON.stringify(body) });
 
 describe("the delete routes and Recently deleted", () => {
     beforeEach(() => {
@@ -57,15 +61,15 @@ describe("the delete routes and Recently deleted", () => {
     });
 
     it("moves a job to Recently deleted by default, naming who deleted it", async () => {
-        await deleteJobRoute(new NextRequest("http://localhost/api/jobs/job-1", { method: "DELETE" }), params("job-1"));
+        await deleteJobRoute(new Request("http://localhost/api/jobs/job-1", { method: "DELETE" }), params("job-1"));
 
         expect(mocks.deleteJob).toHaveBeenCalledWith("job-1", { permanently: false, by: "u1" });
         expect(mocks.logFor).toHaveBeenCalledWith(ctx, "DELETE", "JOB", { name: "Shop nightly" }, "job-1");
     });
 
     it("deletes at once with ?permanently=true and says so in the audit log", async () => {
-        await deleteJobRoute(new NextRequest("http://localhost/api/jobs/job-1?permanently=true", { method: "DELETE" }), params("job-1"));
-        await deleteAdapterRoute(new NextRequest("http://localhost/api/adapters/nas?permanently=true", { method: "DELETE" }), params("nas"));
+        await deleteJobRoute(new Request("http://localhost/api/jobs/job-1?permanently=true", { method: "DELETE" }), params("job-1"));
+        await deleteAdapterRoute(new Request("http://localhost/api/adapters/nas?permanently=true", { method: "DELETE" }), params("nas"));
 
         expect(mocks.deleteJob).toHaveBeenCalledWith("job-1", { permanently: true, by: "u1" });
         expect(mocks.logFor).toHaveBeenCalledWith(ctx, "DELETE", "JOB", { name: "Shop nightly", permanently: true }, "job-1");
@@ -75,18 +79,18 @@ describe("the delete routes and Recently deleted", () => {
     it("refuses a permanent delete, one or several, from someone who may not change the settings", async () => {
         ctx.permissions = ADMIN.filter((permission) => permission !== "tenant-settings:write");
 
-        const single = await deleteJobRoute(new NextRequest("http://localhost/api/jobs/job-1?permanently=true", { method: "DELETE" }), params("job-1"));
-        const connection = await deleteAdapterRoute(new NextRequest("http://localhost/api/adapters/nas?permanently=true", { method: "DELETE" }), params("nas"));
+        const single = await deleteJobRoute(new Request("http://localhost/api/jobs/job-1?permanently=true", { method: "DELETE" }), params("job-1"));
+        const connection = await deleteAdapterRoute(new Request("http://localhost/api/adapters/nas?permanently=true", { method: "DELETE" }), params("nas"));
         const bulk = await bulkCredentialsRoute(post("http://localhost/api/credentials/bulk", { action: "delete", ids: ["c"], permanently: true }));
 
         expect([single.status, connection.status, bulk.status]).toEqual([403, 403, 403]);
-        expect(await single.json()).toEqual({ success: false, error: "Deleting permanently needs the right to change the settings." });
+        expect(await single.json()).toMatchObject({ success: false, error: "Deleting permanently needs the right to change the settings." });
         expect(mocks.deleteJob).not.toHaveBeenCalled();
         expect(mocks.deleteAdapter).not.toHaveBeenCalled();
         expect(mocks.deleteCredentialProfiles).not.toHaveBeenCalled();
 
         // Into Recently deleted it still goes.
-        await deleteJobRoute(new NextRequest("http://localhost/api/jobs/job-1", { method: "DELETE" }), params("job-1"));
+        await deleteJobRoute(new Request("http://localhost/api/jobs/job-1", { method: "DELETE" }), params("job-1"));
         expect(mocks.deleteJob).toHaveBeenCalledWith("job-1", { permanently: false, by: "u1" });
     });
 

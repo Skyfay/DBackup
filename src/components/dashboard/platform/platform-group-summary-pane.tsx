@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, Check, Globe, Minus, Users } from "lucide-react";
 import { UserAvatar } from "@/components/dashboard/users/user-cells";
 import { platformSentences, tenantSentences, type SummaryLine } from "@/lib/auth/platform-group-summary";

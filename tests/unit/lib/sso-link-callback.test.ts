@@ -6,7 +6,6 @@
  * token of someone else, which anyone could send to end the session of whoever opens it.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn(async () => undefined) }));
 
@@ -14,7 +13,9 @@ vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession, sign
 vi.stubEnv("ENCRYPTION_KEY", "c".repeat(64));
 
 const { encrypt } = await import("@/lib/crypto");
-const { GET } = await import("@/app/api/auth/sso-link-callback/route");
+const { ssoReturnRoutes } = await import("@/server/routes/sso-returns");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(ssoReturnRoutes, "GET", "/api/auth/sso-link-callback");
 const { CONNECT_NONCE_COOKIE, newConnectNonce } = await import("@/lib/auth/sso-connect-nonce");
 
 /** The browser that started the link holds the nonce, the token names its hash. */
@@ -22,7 +23,7 @@ const started = newConnectNonce();
 const plainFor = (userId: string, expiresAt = Date.now() + 60_000) => JSON.stringify({ userId, expiresAt, nonceHash: started.nonceHash });
 const tokenFor = (userId: string, expiresAt?: number) => encodeURIComponent(encrypt(plainFor(userId, expiresAt)));
 const open = (query: string, nonce?: string) =>
-    GET(new NextRequest(`http://localhost/api/auth/sso-link-callback${query}`, nonce ? { headers: { cookie: `${CONNECT_NONCE_COOKIE}=${nonce}` } } : undefined));
+    GET(new Request(`http://localhost/api/auth/sso-link-callback${query}`, nonce ? { headers: { cookie: `${CONNECT_NONCE_COOKIE}=${nonce}` } } : undefined));
 
 beforeEach(() => {
     vi.clearAllMocks();

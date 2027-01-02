@@ -1,5 +1,5 @@
 import { LogEntry } from "@/lib/core/logs";
-import { SENSITIVE_KEYS } from "@/lib/crypto";
+import { SENSITIVE_KEYS } from "@/lib/core/sensitive-keys";
 
 const IPV4_PATTERN = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const IPV6_PATTERN = /\b(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\b/g;

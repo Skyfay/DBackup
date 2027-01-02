@@ -8,14 +8,14 @@ import { TenantViewProvider } from "@/components/tenant/tenant-view";
 import { HOME_TENANT_ID } from "@/lib/tenant/home";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 
 const createEncryptionProfile = vi.fn();
-vi.mock("@/app/actions/backup/encryption", () => ({
+vi.mock("@/client/actions/backup/encryption", () => ({
     createEncryptionProfile: (...args: unknown[]) => createEncryptionProfile(...args),
 }));
 

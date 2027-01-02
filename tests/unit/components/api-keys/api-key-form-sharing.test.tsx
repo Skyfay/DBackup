@@ -16,7 +16,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 
 const actions = vi.hoisted(() => ({ createApiKey: vi.fn(), updateApiKey: vi.fn() }));
-vi.mock("@/app/actions/auth/api-key", () => actions);
+vi.mock("@/client/actions/auth/api-key", () => actions);
 
 /** The MSP alone, which shares databases, with no customer left. */
 const view = vi.hoisted(() => ({ tenantCount: 1 }));

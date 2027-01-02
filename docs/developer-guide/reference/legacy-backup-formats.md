@@ -48,7 +48,7 @@ DBackup cannot tell whether anyone still holds a backup in an older format. Rete
 
 - [ ] Restore pipeline: in `src/services/restore/pipeline.ts`, reject a backup without an `archive` block instead of downloading, decrypting and decompressing it. The metadata fields and the extension fallback marked there go too.
 - [ ] Adapters: remove `restore()` from `DatabaseAdapter`. Delete it in `mysql`, `postgres`, `mongodb`, `firebird`, `mssql` and `azure-sql`, and move its body into `restoreOne()` for `sqlite` and `redis`, which currently wrap it.
-- [ ] Analysis: remove `analyzeDump` from the interface and every `analyze.ts` (plus `analyzeDump` in `azure-sql/restore.ts`), and the metadata shortcuts and download fallback in `src/app/api/storage/[id]/analyze/route.ts`. Keep that route's fallback to the embedded index of a seekable archive whose sidecar is missing.
+- [ ] Analysis: remove `analyzeDump` from the interface and every `analyze.ts` (plus `analyzeDump` in `azure-sql/restore.ts`), and the metadata shortcuts and download fallback in the route `analyze` of `src/server/routes/backup-files.ts`. Keep that route's fallback to the embedded index of a seekable archive whose sidecar is missing.
 - [ ] TAR utilities: move `createTempDir`, `cleanupTempDir`, `shouldRestoreDatabase` and `getTargetDatabaseName` out of `common/tar-utils.ts`, then delete `common/tar-utils.ts` and `common/types.ts`.
 - [ ] Metadata: remove `multiDb` from `BackupMetadata`.
 - [ ] UI: remove `classicMode` from `restore-validation.ts` and what depends on it in `restore-client.tsx`.

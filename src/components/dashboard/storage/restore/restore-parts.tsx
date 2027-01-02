@@ -1,5 +1,3 @@
-"use client";
-
 import { AlertTriangle, ArrowLeft, Check, CircleHelp, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

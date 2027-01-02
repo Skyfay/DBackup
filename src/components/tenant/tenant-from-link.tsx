@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { replaceAddress, useSearchParams } from "@/client/navigation";
 import { Building2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TENANT_PARAM } from "@/lib/notifications/templates/format";
@@ -36,9 +34,9 @@ function address(withoutTenant: boolean): string {
     return `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`;
 }
 
-/** Takes the tenant off the address in the history of the browser, so the page stays as it is. Next.js follows it in useSearchParams. */
+/** Takes the tenant off the address in the history of the browser, so the page stays as it is. useSearchParams follows it. */
 function dropTenant(): void {
-    window.history.replaceState(null, "", address(true));
+    replaceAddress(address(true));
 }
 
 /**
@@ -56,7 +54,7 @@ export function useSwitchFromLink(): boolean {
  * Follows the tenant a link names: switches the session into it and loads the same page there. The
  * parameter stays until the tenant shows, so the page keeps waiting meanwhile, and then goes. A
  * tenant the viewer may not open, or the one open already, only loses the parameter. Mounted once,
- * by the dashboard layout.
+ * by the frame of the dashboard.
  *
  * A switch changes the tenant of every tab of the session, so a link the dashboard opened with asks
  * first: a mail, a chat, a bookmark or any other site, also through the login page, which follows

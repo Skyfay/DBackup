@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useFieldArray, useFormContext, type FieldError } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";

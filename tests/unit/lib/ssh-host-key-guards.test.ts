@@ -1,11 +1,11 @@
+// @vitest-environment node
 /**
  * The guards in front of trusting and forgetting the pinned SSH host key of a connection, in the
- * Server Actions of the connection form and in `/api/adapters/[id]/ssh-host-key`: the write right
+ * actions of the connection form and in `/api/adapters/[id]/ssh-host-key`: the write right
  * of the kind of the connection, one tenant and never All tenants, and the destination of the
  * configuration backup for a platform admin alone. A refused request touches no service.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
@@ -40,8 +40,7 @@ vi.mock("@/lib/auth/access-control", () => ({
         return ctx.tenantId;
     },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn(async () => new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/services/adapters/adapter-list", () => ({ getAdapterType: vi.fn(async () => mocks.type) }));
 vi.mock("@/lib/server/config-backup-target-guard", () => ({
@@ -54,18 +53,20 @@ vi.mock("@/services/adapters/ssh-host-key-accept", () => ({
     forgetHostKey: mocks.forget,
 }));
 
-const actions = await import("@/app/actions/adapter/ssh-host-key");
-const route = await import("@/app/api/adapters/[id]/ssh-host-key/route");
+const actions = await import("@/server/actions/adapter/ssh-host-key");
+const { connectionReadRoutes } = await import("@/server/routes/connection-reads");
+const { routeHandler } = await import("../server/serve-routes");
+const route = { POST: routeHandler(connectionReadRoutes, "POST", "/api/adapters/:id/ssh-host-key"), DELETE: routeHandler(connectionReadRoutes, "DELETE", "/api/adapters/:id/ssh-host-key") };
 
 const person = (permissions: string[], extra: Partial<NonNullable<typeof mocks.viewer>> = {}) =>
     ({ id: "u-lena", tenantId: "acme", allTenants: false, isPlatformAdmin: false, permissions, ...extra });
 
 const post = (body: unknown) => route.POST(
-    new NextRequest("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "POST", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "conn-1" }) },
 );
 const del = () => route.DELETE(
-    new NextRequest("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "DELETE" }),
+    new Request("http://dbackup.test/api/adapters/conn-1/ssh-host-key", { method: "DELETE" }),
     { params: Promise.resolve({ id: "conn-1" }) },
 );
 

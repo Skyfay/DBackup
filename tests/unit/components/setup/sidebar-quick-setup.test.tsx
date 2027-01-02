@@ -7,18 +7,12 @@ import { PERMISSIONS } from "@/lib/auth/permissions";
 // The sidebar reads its collapsed state from the provider, which the dashboard layout supplies.
 const render = (ui: React.ReactElement) => renderWithoutProvider(<SidebarProvider>{ui}</SidebarProvider>);
 
-// Mock next/navigation
-vi.mock("next/navigation", () => ({
+// Mock the navigation
+vi.mock("@/client/navigation", () => ({
     usePathname: () => "/dashboard",
     useRouter: () => ({
         push: vi.fn(),
     }),
-}));
-
-// Mock next/image
-vi.mock("next/image", () => ({
-    // eslint-disable-next-line @next/next/no-img-element
-    default: ({ alt, ...props }: Record<string, unknown>) => <img alt={alt as string} {...props} />,
 }));
 
 // Mock auth-client

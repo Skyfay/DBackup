@@ -1,5 +1,3 @@
-"use client";
-
 import { Pencil } from "lucide-react";
 import { DetailStats, FactList, Section } from "@/components/adapter/connection-details-sections";
 import { describeSchedule } from "@/components/dashboard/jobs/job-schedule";

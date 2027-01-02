@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Database, Table2 } from "lucide-react";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";

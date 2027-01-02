@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { createApiKey, updateApiKey } from "@/app/actions/auth/api-key";
+import { createApiKey, updateApiKey } from "@/client/actions/auth/api-key";
 import { TOTAL_PERMISSIONS } from "@/components/dashboard/groups/group-cells";
 import { NameField } from "@/components/dashboard/groups/group-form-dialog";
 import { PermissionEditor } from "@/components/permissions/permission-editor";

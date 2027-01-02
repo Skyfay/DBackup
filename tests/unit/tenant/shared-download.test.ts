@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The download of a shared database's dump hands the customer an address with the token alone,
  * never the destination of the server's tenant. The token holds once, for the user and the tenant
@@ -7,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => mocks.ctx,
     checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
@@ -33,8 +33,10 @@ vi.mock("@/services/tenant/shared-databases", () => ({ prepareSharedDownload: mo
 vi.mock("@/services/tenant/shared-on-demand", () => ({ requestSharedBackup: vi.fn(), sharedBackupRun: vi.fn() }));
 
 const { generateSharedDownloadToken, consumeFileDownloadToken, claimLinkToken } = await import("@/lib/auth/download-tokens");
-const { GET } = await import("@/app/api/shared/download/route");
-const { downloadSharedBackup } = await import("@/app/actions/tenant/shared-databases");
+const { generalRoutes } = await import("@/server/routes/general");
+const { routeHandler } = await import("../server/serve-routes");
+const GET = routeHandler(generalRoutes, "GET", "/api/shared/download");
+const { downloadSharedBackup } = await import("@/server/actions/tenant/shared-databases");
 
 const REF = { sourceId: "shared-mysql", databaseName: "shop_acme", backupId: "a".repeat(32) };
 
@@ -49,7 +51,7 @@ function parked(content = "-- dump of shop_acme", apiKeyId?: string) {
     return { token, tempFile };
 }
 
-const fetchDump = (token: string) => GET(new NextRequest(`http://dbackup.test/api/shared/download?token=${token}`));
+const fetchDump = (token: string) => GET(new Request(`http://dbackup.test/api/shared/download?token=${token}`));
 
 beforeEach(() => {
     vi.clearAllMocks();

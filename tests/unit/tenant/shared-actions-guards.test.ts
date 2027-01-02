@@ -44,7 +44,6 @@ vi.mock("@/lib/auth/access-control", async (importOriginal) => ({
     }),
     hasPermissionWithContext: (_viewer: unknown, permission: string) => mocks.granted.has(permission),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // The server the audit entries name, as the tenant of the server reads it.
 vi.mock("@/lib/prisma", () => ({ default: { adapterConfig: { findFirst: vi.fn(async () => ({ name: "Old MySQL" })) } } }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
@@ -63,9 +62,9 @@ vi.mock("@/services/restore/customer-databases", () => ({ customerDatabases: moc
 vi.mock("@/services/tenant/shared-databases", () => ({ sharedOverview: vi.fn(), prepareSharedDownload: mocks.download, restoreSharedBackup: mocks.restore }));
 vi.mock("@/services/tenant/shared-on-demand", () => ({ requestSharedBackup: mocks.request, sharedBackupRun: mocks.run }));
 
-const { moveSharedDatabase, getMoveTargets, setDatabaseOnDemand, setRuleOnDemand, getSourceAssignments, assignDatabases, getServerCustomers, addAssignmentRule, removeAssignmentRule, getCustomerDatabases } = await import("@/app/actions/tenant/database-assignments");
+const { moveSharedDatabase, getMoveTargets, setDatabaseOnDemand, setRuleOnDemand, getSourceAssignments, assignDatabases, getServerCustomers, addAssignmentRule, removeAssignmentRule, getCustomerDatabases } = await import("@/server/actions/tenant/database-assignments");
 const { SharedRestoreRefused } = await import("@/services/restore/refused-restore");
-const { backUpSharedDatabase, downloadSharedBackup, getSharedBackupRun, restoreSharedDatabase } = await import("@/app/actions/tenant/shared-databases");
+const { backUpSharedDatabase, downloadSharedBackup, getSharedBackupRun, restoreSharedDatabase } = await import("@/server/actions/tenant/shared-databases");
 
 beforeEach(() => {
     vi.clearAllMocks();

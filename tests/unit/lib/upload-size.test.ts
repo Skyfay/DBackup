@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../../next.config";
+import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
 import { CONFIG_UPLOAD_MAX_BYTES } from "@/lib/core/config-upload";
 import { formLimitFor, readFormWithin } from "@/lib/server/upload-size";
 
@@ -82,18 +82,19 @@ describe("reading the form of an upload within a limit", () => {
 });
 
 describe("the upload routes", () => {
-    const API = path.resolve(__dirname, "../../../src/app/api");
+    const API = path.resolve(__dirname, "../../../src/server/routes");
     const routes = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? routes(full) : entry.name === "route.ts" ? [full] : [];
+        return entry.isDirectory() ? routes(full) : entry.name.endsWith(".ts") ? [full] : [];
     });
 
     it("read a form only through readFormWithin, so no body without a Content-Length is read in full", () => {
         const direct = routes(API).filter((file) => /\.formData\(\)/.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(API, file));
+        expect(routes(API).length).toBeGreaterThan(20);
         expect(direct, "Read the form with readFormWithin from @/lib/server/upload-size").toEqual([]);
     });
 
-    it("get the body past the middleware above the largest upload, so the route answers 413 rather than a cut off file", () => {
-        expect(Number(nextConfig.experimental?.proxyClientMaxBodySize)).toBeGreaterThan(CONFIG_UPLOAD_MAX_BYTES);
+    it("get a body a little above the largest upload, so the route answers 413 with its own sentence", () => {
+        expect(MAX_BODY_BYTES).toBeGreaterThan(CONFIG_UPLOAD_MAX_BYTES);
     });
 });

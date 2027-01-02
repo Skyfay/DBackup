@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import packageJson from "../../../package.json";
+import { processState } from "@/lib/core/process-state";
 import { logger } from "@/lib/logging/logger";
 import { wrapError } from "@/lib/logging/errors";
 
@@ -19,9 +20,11 @@ const GITHUB_REPO = "DBackup";
 const ANSWER_KEPT_MS = 60 * 60 * 1000;
 const FAILURE_KEPT_MS = 10 * 60 * 1000;
 
-/** The last answer of a check, which the dashboard shows without waiting for GitHub. */
-let lastCheck: { info: UpdateInfo; at: number } | null = null;
-let checking: Promise<UpdateInfo> | null = null;
+/** The last answer of a check, which the dashboard shows without waiting for GitHub, and the check under way. */
+const state = processState<{ lastCheck: { info: UpdateInfo; at: number } | null; checking: Promise<UpdateInfo> | null }>("updates.check", () => ({
+  lastCheck: null,
+  checking: null,
+}));
 
 function noUpdate(currentVersion: string): UpdateInfo {
   return { updateAvailable: false, latestVersion: currentVersion, currentVersion };
@@ -31,14 +34,14 @@ export const updateService = {
   /** Asks GitHub for the newest version now, and keeps the answer for the dashboard. */
   async checkForUpdates(): Promise<UpdateInfo> {
     const info = await fetchUpdateInfo();
-    lastCheck = { info, at: Date.now() };
+    state.lastCheck = { info, at: Date.now() };
     return info;
   },
 
   /**
    * What the dashboard shows about a new version, without ever waiting for GitHub: the last answer,
    * and a check in the background once it is old. On an instance without internet every page would
-   * otherwise wait for the timeout of the request, since a failed answer is never cached by fetch.
+   * otherwise wait for the timeout of the request.
    */
   async getUpdateInfo(): Promise<UpdateInfo> {
     const currentVersion = packageJson.version;
@@ -50,14 +53,14 @@ export const updateService = {
       return noUpdate(currentVersion);
     }
 
-    const keptFor = lastCheck?.info.error ? FAILURE_KEPT_MS : ANSWER_KEPT_MS;
-    if ((!lastCheck || Date.now() - lastCheck.at > keptFor) && !checking) {
+    const keptFor = state.lastCheck?.info.error ? FAILURE_KEPT_MS : ANSWER_KEPT_MS;
+    if ((!state.lastCheck || Date.now() - state.lastCheck.at > keptFor) && !state.checking) {
       // checkForUpdates never throws, it answers a failure with `error`.
-      checking = updateService.checkForUpdates().finally(() => {
-        checking = null;
+      state.checking = updateService.checkForUpdates().finally(() => {
+        state.checking = null;
       });
     }
-    return lastCheck?.info ?? noUpdate(currentVersion);
+    return state.lastCheck?.info ?? noUpdate(currentVersion);
   },
 };
 
@@ -91,7 +94,6 @@ async function fetchUpdateInfo(): Promise<UpdateInfo> {
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/tags?per_page=100`,
         {
           headers: { "Accept": "application/vnd.github+json" },
-          next: { revalidate: 3600 },
           signal: controller.signal,
         }
       );

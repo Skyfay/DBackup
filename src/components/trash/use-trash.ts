@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { useCan } from "@/components/permissions/permissions-context";
 import { TRASH_ADMIN_PERMISSION } from "@/lib/auth/permissions";

@@ -3,11 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("next/image", () => ({
-    // eslint-disable-next-line @next/next/no-img-element
-    default: ({ alt, priority: _priority, ...props }: Record<string, unknown>) => <img alt={alt as string} {...props} />,
-}));
+vi.mock("@/client/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "system", setTheme: vi.fn() }) }));
 vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { name: "Manu", email: "skyfay@skymail.one", image: null } }, isPending: false }),

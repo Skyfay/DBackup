@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Check, ChevronDown, ClockAlert, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

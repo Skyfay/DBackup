@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logging/logger", () => ({ logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) } }));
 vi.mock("@/lib/auth/access-control", () => ({
     checkPermission: vi.fn(async (permission: string) => {
@@ -32,7 +31,7 @@ vi.mock("@/services/audit/record-names", () => ({ connectionNames: vi.fn(async (
 vi.mock("@/lib/server/config-backup-target-guard", () => ({ configBackupTargetRefusal: async () => null }));
 vi.mock("@/lib/server/config-backup-guard", () => ({ configBackupFileRefusal: async () => null }));
 
-const { recoverEncryptionKeyAction } = await import("@/app/actions/backup/encryption");
+const { recoverEncryptionKeyAction } = await import("@/server/actions/backup/encryption");
 
 const KEY = "ab".repeat(32);
 

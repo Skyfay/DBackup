@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowRight, Copy, Pencil, Plus, UserPlus, type LucideIcon } from "lucide-react";
 import { Section } from "@/components/adapter/connection-details-sections";
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";

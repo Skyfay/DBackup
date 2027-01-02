@@ -1,5 +1,3 @@
-"use client";
-
 import { Crown, Fingerprint, KeyRound, Shield, ShieldCheck, ShieldOff } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { getOidcProviderIcon } from "@/components/oidc/provider-icon";

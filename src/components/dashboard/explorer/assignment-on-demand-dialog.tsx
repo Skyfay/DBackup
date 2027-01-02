@@ -1,9 +1,7 @@
-"use client";
-
 import { useState } from "react";
 import { Info, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { setDatabaseOnDemand, setRuleOnDemand } from "@/app/actions/tenant/database-assignments";
+import { setDatabaseOnDemand, setRuleOnDemand } from "@/client/actions/tenant/database-assignments";
 import { ChoiceCards, type ModeOption } from "@/components/adapter/connection-mode-choice";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

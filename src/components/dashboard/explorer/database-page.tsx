@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link } from "@/client/link";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { IssueBanner } from "@/components/adapter/connection-details-sections";

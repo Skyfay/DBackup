@@ -1,5 +1,3 @@
-"use client";
-
 import { Pencil, Star } from "lucide-react";
 import { DetailStats, FactList, Section } from "@/components/adapter/connection-details-sections";
 import type { BackupActionGroup } from "@/components/dashboard/storage/explorer/backup-actions";

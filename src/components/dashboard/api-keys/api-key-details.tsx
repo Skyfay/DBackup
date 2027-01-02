@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { useState } from "react";
 import { Pencil, RefreshCw } from "lucide-react";
 import { FactList, Section } from "@/components/adapter/connection-details-sections";

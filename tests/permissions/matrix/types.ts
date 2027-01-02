@@ -33,7 +33,7 @@ export interface RightsRow extends Notes {
     hides?: true;
     /**
      * A route works with an API key that holds the rights. `false` when no key ever gets in, `"home"`
-     * when only a key of the home tenant does. A Server Action never takes a key.
+     * when only a key of the home tenant does. An action never takes a key.
      */
     apiKey?: false | "home";
 }
@@ -68,8 +68,8 @@ export type Row = RightsRow | PlatformAdminRow | SelfRow | OpenRow | ClosedRow;
 export type Variants = { readonly [name: string]: Row };
 
 /**
- * The rows of one area. A route is named like `GET /api/jobs/[id]`, a Server Action by its file in
- * `src/app/actions` and its name, like `auth/user.ts deleteUser`.
+ * The rows of one area. A route is named like `GET /api/jobs/[id]`, an action by its file in
+ * `src/server/actions` and its name, like `auth/user.ts deleteUser`.
  */
 export type Area = { readonly [entryPoint: string]: Row | Variants };
 

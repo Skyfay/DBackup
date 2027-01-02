@@ -6,7 +6,7 @@ import { NamingTemplateDialog } from "@/components/settings/templates/naming-tem
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const actions = vi.hoisted(() => ({ createNamingTemplate: vi.fn(), updateNamingTemplate: vi.fn() }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 
 function renderDialog(props: Partial<React.ComponentProps<typeof NamingTemplateDialog>> = {}) {
     const onSuccess = vi.fn();

@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowRightToLine, Building2, Fingerprint, Globe, Link2, Lock, LogIn, Mail, RectangleEllipsis } from "lucide-react";
 import { ExplorerStrip } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { listed } from "@/components/dashboard/users/user-strip";

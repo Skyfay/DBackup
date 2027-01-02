@@ -1,5 +1,3 @@
-"use client";
-
 import { useDeferredValue, useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 import { Info, TriangleAlert } from "lucide-react";

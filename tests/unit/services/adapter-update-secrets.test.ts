@@ -14,7 +14,6 @@ vi.stubEnv("ENCRYPTION_KEY", "b".repeat(64));
 const mocks = vi.hoisted(() => ({ runAdapterTest: vi.fn() }));
 vi.mock("@/services/auth/credential-service", () => ({ getDecryptedCredentialData: async () => ({ username: "backup", password: "login-pw" }) }));
 vi.mock("@/lib/transport/adapter-invoke", () => ({ runAdapterTest: mocks.runAdapterTest }));
-vi.mock("next/headers", () => ({ headers: async () => { throw new Error("headers was called outside a request scope"); } }));
 
 const { encryptConfig, decryptConfig } = await import("@/lib/crypto");
 const { updateAdapter } = await import("@/services/adapters/adapter-update");

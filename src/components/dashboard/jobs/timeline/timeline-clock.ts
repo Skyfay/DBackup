@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { formatInTimeZone, fromZonedTime, getTimezoneOffset } from "date-fns-tz";
 import { useDateFormatter } from "@/hooks/use-date-formatter";

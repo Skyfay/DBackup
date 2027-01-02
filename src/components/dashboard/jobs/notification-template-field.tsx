@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Bell, BellPlus, Plus } from "lucide-react";
 import type { NotificationTemplateItem } from "@/components/templates/notification-model";

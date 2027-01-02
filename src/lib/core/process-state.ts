@@ -1,0 +1,21 @@
+/**
+ * State the whole process shares. `pnpm dev` loads a module anew after a change of it or of one it
+ * imports, and a Map in a module is then one Map per copy, so a request does not see what a run
+ * that still goes on noted. State made here lives on `globalThis` under its name, and every copy of
+ * a module gets the same object.
+ *
+ * Keep data in it, like a Map or a counter in an object, never an instance with methods where that
+ * can be helped: the object stays through such a change, so a method would stay the old
+ * one until the next start. A change of its shape needs a restart of `pnpm dev` for the same reason.
+ *
+ * A promise kept here can reject in one copy and be caught in another, see `kind` in
+ * `src/lib/logging/errors.ts`. State that holds data of a tenant is keyed by it.
+ *
+ * @param name - Names the state in the process, `area.what`. Used once, a lint guard checks it
+ * @param create - Makes it, run by the first copy that asks
+ */
+export function processState<T extends object>(name: string, create: () => T): T {
+    const key = Symbol.for(`dbackup.state.${name}`);
+    const holder = globalThis as unknown as Record<symbol, T | undefined>;
+    return (holder[key] ??= create());
+}

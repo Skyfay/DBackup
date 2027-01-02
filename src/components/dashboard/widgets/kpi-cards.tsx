@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowUpRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { cn, formatBytes } from "@/lib/utils";

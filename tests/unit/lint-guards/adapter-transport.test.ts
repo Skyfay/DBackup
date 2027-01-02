@@ -299,7 +299,7 @@ describe("transport lint guards", () => {
     it("resolves every adapter host from its config", () => {
         const files = [
             ...findFiles(path.join(SRC_DIR, "services")),
-            ...findFiles(path.join(SRC_DIR, "app/api")),
+            ...findFiles(path.join(SRC_DIR, "server")),
             ...findFiles(path.join(SRC_DIR, "lib/runner")),
             ...findFiles(ADAPTERS_DIR),
         ];

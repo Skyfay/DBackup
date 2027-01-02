@@ -159,9 +159,8 @@ export class BackupScheduler {
     }
 }
 
-// Singleton - store on globalThis to survive module re-imports in both dev and prod.
-// In dev, Next.js hot-reload can re-execute this module; in prod, certain Next.js
-// internals can also reimport modules in a fresh module scope.
+// On globalThis, since `pnpm dev` loads this module anew after a change, and a second scheduler
+// would start every job twice.
 const globalForScheduler = globalThis as unknown as { scheduler: BackupScheduler };
 
 export const scheduler = globalForScheduler.scheduler || new BackupScheduler();

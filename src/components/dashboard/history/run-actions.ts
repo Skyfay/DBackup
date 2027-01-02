@@ -1,5 +1,3 @@
-"use client";
-
 import { toast } from "sonner";
 import { logger } from "@/lib/logging/logger";
 import { wrapError } from "@/lib/logging/errors";

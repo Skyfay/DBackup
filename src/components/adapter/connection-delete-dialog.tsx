@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Building2, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { getServerCustomers } from "@/app/actions/tenant/database-assignments";
+import { getServerCustomers } from "@/client/actions/tenant/database-assignments";
 import { DialogItemList } from "@/components/ui/confirm-dialog";
 import { TrashConfirmDialog, toastMovedToTrash } from "@/components/ui/delete-mode";
 import { useTrash } from "@/components/trash/use-trash";

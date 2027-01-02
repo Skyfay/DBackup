@@ -13,7 +13,7 @@ export type EncryptionProfileSummary = Omit<EncryptionProfile, 'secretKey' | 'al
 
 /**
  * The fields of every profile this service returns. The results reach the browser through the
- * Server Actions, so the key stays out even in its encrypted form. It only leaves through
+ * actions, so the key stays out even in its encrypted form. It only leaves through
  * getDecryptedMasterKey and getProfileMasterKey, by id.
  */
 const summaryFields = {

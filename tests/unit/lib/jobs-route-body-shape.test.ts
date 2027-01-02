@@ -5,12 +5,11 @@
  * tenant once left it out of its count. The routes refuse the shape, and the check does too.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { assertOwnRecords } from "@/lib/tenant/references";
 
 const mocks = vi.hoisted(() => ({ createJob: vi.fn(), updateJob: vi.fn(), logFor: vi.fn() }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: async () => ({ userId: "u-1", tenantId: "acme", permissions: ["jobs:write"], isPlatformAdmin: false, authMethod: "apikey" }),
     checkPermissionWithContext: vi.fn(),
@@ -21,10 +20,12 @@ vi.mock("@/services/jobs/job-list-service", () => ({ getJobList: vi.fn() }));
 vi.mock("@/services/jobs/job-audit", () => ({ jobAuditSnapshot: vi.fn(async () => null), jobChangeDetails: vi.fn() }));
 vi.mock("@/services/audit-service", () => ({ auditService: { logFor: mocks.logFor } }));
 
-const jobs = await import("@/app/api/jobs/route");
-const job = await import("@/app/api/jobs/[id]/route");
+const { jobRoutes } = await import("@/server/routes/jobs");
+const { routeHandler } = await import("../server/serve-routes");
+const jobs = { GET: routeHandler(jobRoutes, "GET", "/api/jobs"), POST: routeHandler(jobRoutes, "POST", "/api/jobs") };
+const job = { DELETE: routeHandler(jobRoutes, "DELETE", "/api/jobs/:id"), PUT: routeHandler(jobRoutes, "PUT", "/api/jobs/:id") };
 
-const request = (method: string, body: unknown) => new NextRequest("http://dbackup.test/api/jobs", { method, body: JSON.stringify(body) });
+const request = (method: string, body: unknown) => new Request("http://dbackup.test/api/jobs", { method, body: JSON.stringify(body) });
 const update = (body: unknown) => job.PUT(request("PUT", body), { params: Promise.resolve({ id: "job-1" }) });
 const JOB = { name: "Nightly", schedule: "0 2 * * *", destinations: [{ configId: "acme-nas" }] };
 const FOREIGN = { set: "globex-record" };

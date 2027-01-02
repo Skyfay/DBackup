@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Hourglass, Loader2, Repeat, TriangleAlert } from "lucide-react";
 import { ExecutionStatusBadge } from "@/components/dashboard/widgets/execution-status";

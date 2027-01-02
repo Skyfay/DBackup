@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2 } from "lucide-react";
 import { namesFor } from "@/lib/core/tab-attention";
 import type { SharedServerTerms } from "@/services/sharing/shared-server-rows";

@@ -1,5 +1,3 @@
-"use client";
-
 import { CircleCheck, Download, Eye, TriangleAlert } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { Button } from "@/components/ui/button";

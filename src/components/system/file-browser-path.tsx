@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useState } from "react";
 import { ChevronRight, HardDrive, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

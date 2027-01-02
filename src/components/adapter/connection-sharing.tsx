@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext } from "react";
 import { ServerAssignments } from "@/components/dashboard/explorer/server-assignments";
 import { sharesSingleDatabases } from "@/lib/adapters/definitions";

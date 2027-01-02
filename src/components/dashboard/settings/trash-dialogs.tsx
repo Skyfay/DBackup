@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useRef, useState } from "react";
 import { ArchiveRestore, Loader2 } from "lucide-react";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DateDisplay } from "@/components/utils/date-display";

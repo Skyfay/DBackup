@@ -5,7 +5,7 @@ import { fetchMock, serve } from "./database-fixtures";
 
 let search = new URLSearchParams();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn() }),
     useSearchParams: () => search,
     usePathname: () => "/dashboard/explorer/server",

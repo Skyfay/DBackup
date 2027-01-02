@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { ArrowRight, Asterisk, Database, History, MoreHorizontal, Plus, Trash2, Zap } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

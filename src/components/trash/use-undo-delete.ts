@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { undoDeleteAction } from "@/app/actions/settings/trash";
+import { undoDeleteAction } from "@/client/actions/settings/trash";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
 import type { TrashKind, TrashRestoreResult } from "@/services/trash/trash-types";

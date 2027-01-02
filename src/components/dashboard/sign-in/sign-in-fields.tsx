@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { CircleCheck, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";

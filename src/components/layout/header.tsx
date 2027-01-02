@@ -1,8 +1,6 @@
-"use client"
-
-import { usePathname } from "next/navigation"
+import { usePathname } from "@/client/navigation"
 import { ChevronRight, Globe } from "lucide-react"
-import Link from "next/link"
+import { Link } from "@/client/link"
 import React from "react"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"

@@ -106,7 +106,7 @@ export async function countSignInAccounts(userId: string): Promise<number> {
 
 /**
  * Starts connecting another provider to a user. The callback URL carries a short-lived encrypted
- * token, which src/app/api/auth/sso-link-callback/route.ts checks against the session the
+ * token, which src/server/routes/sso-returns.ts checks against the session the
  * provider signs in, so a provider that answers with another registered email never switches
  * the browser to that account silently. The token also names the hash of `nonce`, which the caller
  * sets as a cookie of the browser that asked, so the callback acts only for that browser.

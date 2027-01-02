@@ -1,10 +1,8 @@
-"use client"
-
 /**
  * Shadcn sidebar (new-york-v4), adapted to DBackup:
  *
  * - The collapsed state lives in its own `dbackup_sidebar_state` cookie, so another shadcn app on the
- *   same host cannot flip it. `src/app/dashboard/layout.tsx` reads it for the first render.
+ *   same host cannot flip it. `sidebarWasOpen` reads it for the first render.
  * - `SidebarContent` scrolls through our `ScrollArea` instead of a native overflow container.
  * - Menu buttons show inactive entries muted with dimmer icons, and the active one at full contrast.
  * - Sizes follow the DBackup design: 13px entries, 34px rows with 2px gaps, 10px group padding and a
@@ -45,6 +43,11 @@ const SIDEBAR_WIDTH = "15rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3.375rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+
+/** Whether the sidebar was left open the last time, as it is for whoever never collapsed it. */
+function sidebarWasOpen(): boolean {
+  return !document.cookie.split("; ").includes(`${SIDEBAR_COOKIE_NAME}=false`)
+}
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -721,6 +724,7 @@ function SidebarMenuSubButton({
 }
 
 export {
+  sidebarWasOpen,
   Sidebar,
   SidebarContent,
   SidebarFooter,

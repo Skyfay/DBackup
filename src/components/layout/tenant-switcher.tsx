@@ -1,12 +1,10 @@
-"use client"
-
 import { useCallback, useState } from "react"
-import Image from "next/image"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { Link } from "@/client/link"
+import { usePathname, useRouter } from "@/client/navigation"
 import { ChevronsUpDown, Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { getTenantSummaries, switchTenant } from "@/app/actions/tenant/tenant"
+import { pagesChanged } from "@/client/page-changes"
+import { getTenantSummaries, switchTenant } from "@/client/actions/tenant/tenant"
 import { NewTenantDialog } from "@/components/dashboard/tenants/tenant-dialogs"
 import { announceTenantSwitch, TenantSync } from "@/components/tenant/tenant-sync"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -34,11 +32,11 @@ function HeadFace({ lines, switching }: { lines: HeadLines; switching: boolean }
                 <Avatar className="size-7.5 shrink-0 rounded-md">
                     <AvatarImage src={lines.logo} alt="" className="object-contain" />
                     <AvatarFallback className="rounded-md bg-transparent">
-                        <Image src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5" />
+                        <img src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5" />
                     </AvatarFallback>
                 </Avatar>
             ) : (
-                <Image src="/logo.svg" alt="DBackup Logo" width={30} height={30} priority className="size-7.5 shrink-0" />
+                <img src="/logo.svg" alt="DBackup Logo" width={30} height={30} className="size-7.5 shrink-0" />
             )}
             <span className="grid min-w-0 flex-1 text-left leading-tight">
                 <span className="truncate text-sm font-semibold text-sidebar-foreground">{lines.title}</span>
@@ -104,7 +102,7 @@ export function SidebarHead(input: HeadInput) {
             if (!result.success) {
                 toast.error(result.error)
                 // A tenant deleted or closed meanwhile leaves the list, which the layout reads again.
-                router.refresh()
+                pagesChanged()
                 return
             }
             // The tenant that applies, which for All tenants with one tenant left is the home tenant,
@@ -116,7 +114,7 @@ export function SidebarHead(input: HeadInput) {
             closeOnPhone()
             const target = pageAfterSwitch(pathname, appliedId === ALL_TENANTS)
             if (target) router.push(target)
-            router.refresh()
+            pagesChanged()
         } catch (error: unknown) {
             log.warn("Switching the tenant failed", { tenantId: id }, wrapError(error))
             toast.error("The tenant could not be opened.")
@@ -194,7 +192,7 @@ export function SidebarHead(input: HeadInput) {
                             closeOnPhone()
                             // A new tenant has nobody in it yet, so its members come next.
                             router.push(`/dashboard/platform/tenants?open=${encodeURIComponent(tenant.id)}`)
-                            router.refresh()
+                            pagesChanged()
                         }}
                     />
                 )}

@@ -1,9 +1,7 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { AlertTriangle, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { getEncryptionProfiles, getPlatformEncryptionProfiles, recoverEncryptionKeyAction } from "@/app/actions/backup/encryption";
+import { getEncryptionProfiles, getPlatformEncryptionProfiles, recoverEncryptionKeyAction } from "@/client/actions/backup/encryption";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";
 import { Button } from "@/components/ui/button";
 import { DIALOG_FOOTER, DIALOG_SURFACE, DialogHead, dialogNoteClass } from "@/components/ui/confirm-dialog";

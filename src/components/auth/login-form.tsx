@@ -1,10 +1,8 @@
-"use client"
-
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/client/navigation"
 import { Loader2 } from "lucide-react"
 import { signIn } from "@/lib/auth/client"
 import { ProviderTile } from "@/components/oidc/provider-logo"
@@ -216,10 +214,10 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
         setLoading(true)
         setProblem(null)
         try {
+            // Without a callbackURL, for which better-auth would load the page a second time as a new document.
             await signIn.email({
                 email,
                 password,
-                callbackURL: target,
                 fetchOptions: {
                     onSuccess: (context) => {
                         if (context.data?.twoFactorRedirect) {

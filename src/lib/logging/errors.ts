@@ -18,6 +18,24 @@
  * Provides consistent error structure across the application.
  */
 export class DBackupError extends Error {
+  /**
+   * Names the class in the whole process. `pnpm dev` loads this module anew after a change, each copy with
+   * classes of its own, and an error can be thrown in one copy and caught in another, like by a
+   * promise of `processState` two requests wait for. `instanceof` compares this name, so it holds
+   * across the copies. A class without a `kind` of its own is compared as usual.
+   */
+  static readonly kind: string = "DBackupError";
+
+  static [Symbol.hasInstance](value: unknown): boolean {
+    if (Function.prototype[Symbol.hasInstance].call(this, value)) return true;
+    if (!Object.hasOwn(this, "kind") || !(value instanceof Error)) return false;
+    for (let proto = Object.getPrototypeOf(value); proto; proto = Object.getPrototypeOf(proto)) {
+      const made = proto.constructor;
+      if (typeof made === "function" && Object.hasOwn(made, "kind") && made.kind === this.kind) return true;
+    }
+    return false;
+  }
+
   public readonly code: string;
   public readonly isOperational: boolean;
   public readonly timestamp: Date;
@@ -67,6 +85,8 @@ export class DBackupError extends Error {
  * Error thrown by database/storage/notification adapters
  */
 export class AdapterError extends DBackupError {
+  static readonly kind: string = "AdapterError";
+
   public readonly adapterId: string;
   public readonly operation: string;
 
@@ -89,6 +109,8 @@ export class AdapterError extends DBackupError {
  * Error thrown when adapter connection fails
  */
 export class ConnectionError extends AdapterError {
+  static readonly kind: string = "ConnectionError";
+
   constructor(
     adapterId: string,
     message: string,
@@ -103,6 +125,8 @@ export class ConnectionError extends AdapterError {
  * Error thrown when adapter configuration is invalid
  */
 export class ConfigurationError extends AdapterError {
+  static readonly kind: string = "ConfigurationError";
+
   constructor(
     adapterId: string,
     message: string,
@@ -121,6 +145,8 @@ export class ConfigurationError extends AdapterError {
  * Error thrown by service layer operations
  */
 export class ServiceError extends DBackupError {
+  static readonly kind: string = "ServiceError";
+
   public readonly service: string;
   public readonly operation: string;
 
@@ -147,6 +173,8 @@ export class ServiceError extends DBackupError {
  * Error thrown when a resource is not found
  */
 export class NotFoundError extends ServiceError {
+  static readonly kind: string = "NotFoundError";
+
   public readonly resource: string;
   public readonly identifier: string;
 
@@ -170,6 +198,8 @@ export class NotFoundError extends ServiceError {
  * Maps to HTTP 409 Conflict (e.g. trying to delete a resource that is still referenced).
  */
 export class ConflictError extends DBackupError {
+  static readonly kind: string = "ConflictError";
+
   constructor(
     message: string,
     options?: { cause?: Error; context?: Record<string, unknown> }
@@ -182,6 +212,8 @@ export class ConflictError extends DBackupError {
  * Error thrown when validation fails
  */
 export class ValidationError extends DBackupError {
+  static readonly kind: string = "ValidationError";
+
   public readonly field?: string;
   public readonly details?: Record<string, string[]>;
 
@@ -208,6 +240,8 @@ export class ValidationError extends DBackupError {
  * `ValidationError`, so its sentence reaches the person who acts like any other refusal.
  */
 export class HostKeyMismatchError extends ValidationError {
+  static readonly kind: string = "HostKeyMismatchError";
+
   public readonly host: string;
   public readonly port: number;
   /** The fingerprint DBackup trusts, `SHA256:...`. */
@@ -238,6 +272,8 @@ export function hostKeyMismatchMessage(mismatch: { host: string; port: number; e
  * Error thrown when user lacks required permission
  */
 export class PermissionError extends DBackupError {
+  static readonly kind: string = "PermissionError";
+
   public readonly requiredPermission: string;
 
   constructor(
@@ -259,6 +295,8 @@ export class PermissionError extends DBackupError {
  * Error thrown when user is not authenticated
  */
 export class AuthenticationError extends DBackupError {
+  static readonly kind: string = "AuthenticationError";
+
   constructor(message = "Authentication required") {
     super(message, "AUTHENTICATION_REQUIRED", { isOperational: true });
   }
@@ -272,6 +310,8 @@ export class AuthenticationError extends DBackupError {
  * Error thrown during backup operations
  */
 export class BackupError extends DBackupError {
+  static readonly kind: string = "BackupError";
+
   public readonly jobId?: string;
   public readonly executionId?: string;
   public readonly step?: string;
@@ -305,6 +345,8 @@ export class BackupError extends DBackupError {
  * Error thrown during restore operations
  */
 export class RestoreError extends DBackupError {
+  static readonly kind: string = "RestoreError";
+
   public readonly executionId?: string;
   public readonly sourcePath?: string;
 
@@ -338,6 +380,8 @@ export class RestoreError extends DBackupError {
  * Error thrown during encryption/decryption operations
  */
 export class EncryptionError extends DBackupError {
+  static readonly kind: string = "EncryptionError";
+
   public readonly operation: "encrypt" | "decrypt";
 
   constructor(
@@ -362,6 +406,8 @@ export class EncryptionError extends DBackupError {
  * which flow ran into it.
  */
 export class EncryptionKeyRequiredError extends DBackupError {
+  static readonly kind: string = "EncryptionKeyRequiredError";
+
   /** The profile the backup's metadata names, so the dialog can show what was looked for. */
   public readonly profileId?: string;
 
@@ -386,6 +432,8 @@ export class EncryptionKeyRequiredError extends DBackupError {
  * Error thrown during queue operations
  */
 export class QueueError extends DBackupError {
+  static readonly kind: string = "QueueError";
+
   public readonly queueOperation: string;
 
   constructor(
@@ -409,6 +457,8 @@ export class QueueError extends DBackupError {
  * Error thrown during API key authentication or management
  */
 export class ApiKeyError extends DBackupError {
+  static readonly kind: string = "ApiKeyError";
+
   public readonly reason: string;
 
   constructor(
@@ -433,6 +483,8 @@ export class ApiKeyError extends DBackupError {
  * bug, never for something the user did, since handing out every row instead would be a leak.
  */
 export class TenantScopeError extends DBackupError {
+  static readonly kind: string = "TenantScopeError";
+
   public readonly model: string;
 
   constructor(model: string, message = `${model} was queried outside a tenant`) {

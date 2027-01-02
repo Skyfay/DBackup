@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Trash } from "lucide-react";
-import { bulkDeleteUsers } from "@/app/actions/auth/user";
+import { pagesChanged } from "@/client/page-changes";
+import { bulkDeleteUsers } from "@/client/actions/auth/user";
 import { usePlatformAdminRole } from "@/components/dashboard/platform/platform-admin-role";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { useViewerPermissions } from "@/components/permissions/permissions-context";
@@ -76,7 +74,6 @@ interface UsersTabProps {
  * its group.
  */
 export function UsersTab({ ref, cards, canManage, initialLayout, source = "/api/users", withInvitations = true, platformRole = false }: UsersTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = usePageModel<UsersModel>(source, "The users could not be loaded.");
     const layout = useTableLayout(USERS_TABLE_ID, initialLayout);
     const [quick, setQuick] = useState<Quick>("all");
@@ -98,8 +95,8 @@ export function UsersTab({ ref, cards, canManage, initialLayout, source = "/api/
     const afterChange = useCallback(() => {
         void refresh();
         setVersion((current) => current + 1);
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     const viewerPlatformAdmin = model?.viewerPlatformAdmin ?? false;
     const allTenants = model?.allTenants ?? false;

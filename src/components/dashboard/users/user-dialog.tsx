@@ -1,11 +1,9 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Loader2, Pencil, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { updateUser, updateUserGroup } from "@/app/actions/auth/user";
+import { updateUser, updateUserGroup } from "@/client/actions/auth/user";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { PlatformAdminConfirmDialog } from "@/components/dashboard/platform/platform-admin-role";
 import { useViewerPermissions } from "@/components/permissions/permissions-context";

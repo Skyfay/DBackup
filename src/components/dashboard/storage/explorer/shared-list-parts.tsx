@@ -1,5 +1,3 @@
-"use client";
-
 import { Info, TriangleAlert } from "lucide-react";
 import type { SharedRow } from "@/components/dashboard/shared/shared-model";
 import { Button } from "@/components/ui/button";

@@ -8,7 +8,7 @@ const push = vi.fn();
 const replace = vi.fn();
 const back = vi.fn();
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace, back, refresh }),
     useSearchParams: () => search,
     usePathname: () => "/dashboard/history/run",
@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 const switchTenant = vi.hoisted(() => vi.fn());
-vi.mock("@/app/actions/tenant/tenant", () => ({ switchTenant }));
+vi.mock("@/client/actions/tenant/tenant", () => ({ switchTenant }));
 
 import { originOf, runHref } from "@/components/dashboard/history/run-links";
 import { RunPage } from "@/components/dashboard/history/run-page";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef } from "react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";

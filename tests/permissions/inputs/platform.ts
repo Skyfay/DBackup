@@ -42,7 +42,6 @@ export const platform: Inputs = {
     "tenant/invitation.ts acceptInvitation": call(INVITATION_TOKEN),
     "tenant/invitation.ts acceptInvitationWithNewAccount": call(INVITATION_TOKEN, person),
     "tenant/invitation.ts createInvitation": call({ groupId: "free-group" }),
-    "tenant/invitation.ts previewInvitation": call(INVITATION_TOKEN),
     "tenant/invitation.ts revokeInvitation": call("acme-invitation"),
     "tenant/members.ts getTenantMembers": call("acme"),
     "tenant/members.ts setPlatformAdmin": call("member", true),

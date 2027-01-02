@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity, Archive, Bell, CalendarClock, CircleX, Database, FolderTree, HardDrive, Layers, Send, Timer, type LucideIcon } from "lucide-react";
 import { ExplorerStrip, type StripCell } from "@/components/dashboard/storage/explorer/explorer-strip";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";

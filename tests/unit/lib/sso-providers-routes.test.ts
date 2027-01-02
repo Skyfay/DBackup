@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
@@ -10,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     seenReach: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 
 // The real checks, reduced to the permission list of the context, which a platform admin passes.
 vi.mock("@/lib/auth/access-control", () => ({
@@ -28,7 +29,9 @@ vi.mock("@/services/sso/sso-providers-model", () => ({ getSsoProvidersModel: (..
 vi.mock("@/services/user/platform-group-service", () => ({ platformGroupService: { reachOf: (...args: unknown[]) => mocks.reachOf(...args) } }));
 vi.mock("@/services/user/account-visibility", () => ({ accountsSeenReach: (...args: unknown[]) => mocks.seenReach(...args) }));
 
-import { GET } from "@/app/api/sso-providers/route";
+import { platformRoutes } from "@/server/routes/platform";
+import { routeHandler } from "../server/serve-routes";
+const GET = routeHandler(platformRoutes, "GET", "/api/sso-providers");
 
 const signedIn = (...permissions: string[]) =>
     mocks.getAuthContext.mockResolvedValue({ userId: "lena", permissions, isPlatformAdmin: false, authMethod: "session", tenantId: "default" });

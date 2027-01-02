@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { CalendarClock, Loader2, MoreHorizontal, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";

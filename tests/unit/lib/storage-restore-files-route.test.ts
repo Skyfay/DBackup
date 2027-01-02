@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PermissionError } from "@/lib/logging/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     auditLogFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 // The real checks, reduced to the permission list of the signed in user.
 vi.mock("@/lib/auth/access-control", () => ({
@@ -32,10 +32,12 @@ vi.mock("@/services/restore/file-restore", () => ({ planFileRestore: mocks.planF
 vi.mock("@/services/restore/archive-download", () => ({ planArchiveDownload: mocks.planArchiveDownload, openArchiveDownload: vi.fn() }));
 vi.mock("@/lib/auth/download-tokens", () => ({ generateSelectionDownloadToken: mocks.generateSelectionDownloadToken, consumeSelectionDownloadToken: vi.fn() }));
 
-const { POST } = await import("@/app/api/storage/[id]/restore-files/route");
+const { restoreRoutes } = await import("@/server/routes/restores");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(restoreRoutes, "POST", "/api/storage/:id/restore-files");
 
 const post = (body: unknown) => POST(
-    new NextRequest("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://localhost/api/storage/nas/restore-files", { method: "POST", body: JSON.stringify(body) }),
     { params: Promise.resolve({ id: "nas" }) }
 );
 const PICK = { file: "Media/backup.tar", selections: [{ src: "src-1" }], target: { kind: "download" } };

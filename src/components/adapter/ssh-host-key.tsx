@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
@@ -8,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { DateDisplay } from "@/components/utils/date-display";
-import { forgetSshHostKey, trustSshHostKey } from "@/app/actions/adapter/ssh-host-key";
+import { forgetSshHostKey, trustSshHostKey } from "@/client/actions/adapter/ssh-host-key";
 import { sshEndpointOf, VERIFY_HOST_KEY, verifiesHostKey } from "@/lib/transport/ssh-endpoint";
 import { parseMetadata, pinFor } from "@/lib/adapters/ssh-host-key-pins";
 import type { ConnectionTestState } from "./use-connection-form";

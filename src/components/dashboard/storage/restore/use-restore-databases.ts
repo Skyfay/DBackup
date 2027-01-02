@@ -1,11 +1,9 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdapterOption } from "@/components/dashboard/jobs/job-form-schema";
 import type { FileInfo } from "@/components/dashboard/storage/file-info";
 import { getAdapterDefinition } from "@/lib/adapters/definitions";
 import { compareVersions } from "@/lib/utils";
-import { getCustomerDatabases } from "@/app/actions/tenant/database-assignments";
+import { getCustomerDatabases } from "@/client/actions/tenant/database-assignments";
 import { isFileEngine } from "@/lib/core/restore-target-path";
 import { buildFileRows, copyPath, nameOfFile, ownPath } from "./file-target-model";
 import { buildDbRows, copyName, type CustomerHolders, type DbChoice, type ServerDatabase } from "./restore-model";

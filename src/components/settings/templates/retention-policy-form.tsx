@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { ChoiceCards, type ModeOption } from "@/components/adapter/connection-mode-choice";
 import { RETENTION_TIERS } from "@/components/templates/retention-words";

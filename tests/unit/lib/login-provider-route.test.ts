@@ -1,15 +1,16 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({ find: vi.fn() }));
 
 vi.mock("@/services/auth/login-page-service", () => ({ findDomainProvider: (...args: unknown[]) => mocks.find(...args) }));
 
-const { POST } = await import("@/app/api/login/provider/route");
+const { generalRoutes } = await import("@/server/routes/general");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(generalRoutes, "POST", "/api/login/provider");
 
 const ask = (body: unknown) =>
-    POST(new NextRequest("http://localhost/api/login/provider", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
+    POST(new Request("http://localhost/api/login/provider", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
 
 describe("the lookup of the login page for the provider of a domain", () => {
     beforeEach(() => vi.clearAllMocks());

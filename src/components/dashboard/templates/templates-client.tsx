@@ -1,8 +1,7 @@
-"use client";
-
 import { useCallback, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/client/navigation";
 import { Plus, type LucideIcon } from "lucide-react";
+import { pagesChanged } from "@/client/page-changes";
 import { Button } from "@/components/ui/button";
 import { PageHead } from "@/components/ui/page-head";
 import { PageTabs } from "@/components/ui/page-tabs";
@@ -82,8 +81,8 @@ export function TemplatesClient({ layouts, canManage }: TemplatesClientProps) {
 
     const afterChange = useCallback(() => {
         void refresh();
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
     // The dots come with the templates, so they follow every change at once.
     const attention = model ? templatesAttention(model) : {};
 

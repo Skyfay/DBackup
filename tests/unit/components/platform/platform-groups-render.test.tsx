@@ -9,15 +9,15 @@ import type { UserRow } from "@/services/user/users-types";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn(), setFor: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/app/actions/auth/platform-group", () => ({
+vi.mock("@/client/actions/auth/platform-group", () => ({
     createPlatformGroup: (...args: unknown[]) => mocks.create(...args),
     updatePlatformGroup: (...args: unknown[]) => mocks.update(...args),
     deletePlatformGroup: (...args: unknown[]) => mocks.remove(...args),
     setUserPlatformGroup: (...args: unknown[]) => mocks.setFor(...args),
 }));
-vi.mock("@/app/actions/tenant/members", () => ({ setPlatformAdmin: vi.fn() }));
+vi.mock("@/client/actions/tenant/members", () => ({ setPlatformAdmin: vi.fn() }));
 
 // cmdk scrolls the highlighted entry into view, which jsdom does not draw.
 Element.prototype.scrollIntoView = vi.fn();

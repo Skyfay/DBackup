@@ -7,7 +7,6 @@
  * logins, and the new token is in the audit log.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -22,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     getToken: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
     return {
@@ -69,21 +68,23 @@ vi.mock("googleapis", () => ({
 }));
 vi.stubGlobal("fetch", (...args: unknown[]) => mocks.fetch(...args));
 
-const routes = {
-    dropbox: { auth: await import("@/app/api/adapters/dropbox/auth/route"), callback: await import("@/app/api/adapters/dropbox/callback/route") },
-    "google-drive": { auth: await import("@/app/api/adapters/google-drive/auth/route"), callback: await import("@/app/api/adapters/google-drive/callback/route") },
-    onedrive: { auth: await import("@/app/api/adapters/onedrive/auth/route"), callback: await import("@/app/api/adapters/onedrive/callback/route") },
-};
+const { cloudDriveRoutes } = await import("@/server/routes/cloud-drives");
+const { routeHandler } = await import("../server/serve-routes");
+const routesOf = (provider: "dropbox" | "google-drive" | "onedrive") => ({
+    auth: { POST: routeHandler(cloudDriveRoutes, "POST", `/api/adapters/${provider}/auth`) },
+    callback: { GET: routeHandler(cloudDriveRoutes, "GET", `/api/adapters/${provider}/callback`) },
+});
+const routes = { dropbox: routesOf("dropbox"), "google-drive": routesOf("google-drive"), onedrive: routesOf("onedrive") };
 const { consumeOAuthState, createOAuthState } = await import("@/lib/auth/oauth-state");
 
 const ORIGIN = "https://dbackup.test";
 const admin = (tenantId = "acme", userId = "lena"): Ctx => ({ userId, tenantId, allTenants: false, isPlatformAdmin: false, permissions: [PERMISSIONS.CREDENTIALS.WRITE], authMethod: "session" });
 
 const startAuth = (provider: keyof typeof routes, credentialId = "cred-acme") =>
-    routes[provider].auth.POST(new NextRequest(`${ORIGIN}/api/adapters/${provider}/auth`, { method: "POST", body: JSON.stringify({ credentialId }) }));
+    routes[provider].auth.POST(new Request(`${ORIGIN}/api/adapters/${provider}/auth`, { method: "POST", body: JSON.stringify({ credentialId }) }));
 const stateOf = async (response: Response) => new URL((await response.json()).data.authUrl).searchParams.get("state")!;
 const callback = (provider: keyof typeof routes, state: string) =>
-    routes[provider].callback.GET(new NextRequest(`${ORIGIN}/api/adapters/${provider}/callback?code=the-code&state=${encodeURIComponent(state)}`));
+    routes[provider].callback.GET(new Request(`${ORIGIN}/api/adapters/${provider}/callback?code=the-code&state=${encodeURIComponent(state)}`));
 const outcomeOf = (response: Response) => new URL(response.headers.get("location")!).searchParams.get("oauth");
 
 describe.each(["dropbox", "google-drive", "onedrive"] as const)("the authorization of a %s login", (provider) => {

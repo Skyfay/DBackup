@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Building2 } from "lucide-react";
 import { TenantTileMark } from "@/components/tenant/tenant-pick";

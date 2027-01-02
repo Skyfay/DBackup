@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { Download, Import, KeyRound, Trash } from "lucide-react";
-import { bulkDeleteEncryptionProfiles } from "@/app/actions/backup/encryption";
+import { pagesChanged } from "@/client/page-changes";
+import { bulkDeleteEncryptionProfiles } from "@/client/actions/backup/encryption";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { EncryptionKeyDialog } from "@/components/settings/encryption-key-dialog";
 import { DataTable, type BulkAction } from "@/components/ui/data-table";
@@ -62,7 +60,6 @@ const QUICK: Record<KeyQuick, (key: VaultKey) => boolean> = {
  * panel for the details of a key, and every dialog of a key. A phone gets cards.
  */
 export function KeysTab({ ref, cards, canManage, initialLayout }: KeysTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = useVaultModel<VaultKeysModel>("/api/vault/keys");
     const layout = useTableLayout(VAULT_TABLE_IDS.keys, initialLayout);
     const [quick, setQuick] = useState<KeyQuick>("all");
@@ -84,8 +81,8 @@ export function KeysTab({ ref, cards, canManage, initialLayout }: KeysTabProps) 
     // The counts beside the tabs come from the server, so they are loaded again too.
     const afterChange = useCallback(() => {
         void refresh();
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     // The dialog opens at once and fills in when the server answers. A refusal closes it again.
     const reveal = useCallback((key: VaultKey) => {

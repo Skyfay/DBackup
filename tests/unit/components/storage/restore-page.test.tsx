@@ -5,7 +5,7 @@ import { encodeUrlPayload } from "@/lib/url-payload";
 
 let search = new URLSearchParams();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/client/navigation", () => ({
     useRouter: () => ({ push, replace: vi.fn() }),
     useSearchParams: () => search,
 }));
@@ -14,15 +14,15 @@ vi.mock("@/lib/auth/client", () => ({
     useSession: () => ({ data: { user: { timezone: "UTC", dateFormat: "yyyy-MM-dd", timeFormat: "HH:mm" } } }),
 }));
 vi.mock("@/hooks/use-user-preferences", () => ({ useUserPreferences: () => ({ autoRedirectOnJobStart: true }) }));
-vi.mock("@/app/actions/templates", () => ({ getExcludePatternPresets: vi.fn().mockResolvedValue({ success: true, data: [] }) }));
-vi.mock("@/app/actions/backup/config-management", () => ({ restoreFromStorageAction: vi.fn() }));
+vi.mock("@/client/actions/templates", () => ({ getExcludePatternPresets: vi.fn().mockResolvedValue({ success: true, data: [] }) }));
+vi.mock("@/client/actions/backup/config-management", () => ({ restoreFromStorageAction: vi.fn() }));
 // The dialogs and the tree have tests of their own. Here they only have to mount.
 vi.mock("@/components/common/encryption-key-resolution-dialog", () => ({ EncryptionKeyResolutionDialog: () => null }));
 vi.mock("@/components/dashboard/storage/archive-file-tree", () => ({ ArchiveFileTree: () => <p>The files of the folder</p> }));
 vi.mock("@/components/dashboard/storage/folder-picker-dialog", () => ({ FolderPickerDialog: () => null }));
 vi.mock("@/components/dashboard/storage/restore/redis-guide", () => ({ RedisGuide: () => <p>The Redis guide</p> }));
 
-import { RestoreClient } from "@/app/dashboard/backups/restore/restore-client";
+import { RestoreClient } from "@/components/dashboard/storage/restore/restore-client";
 
 // cmdk scrolls the highlighted row of a list into view, which jsdom cannot do.
 Element.prototype.scrollIntoView = vi.fn();

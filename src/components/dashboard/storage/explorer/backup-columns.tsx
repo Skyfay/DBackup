@@ -1,5 +1,3 @@
-"use client";
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { DumpSizeCell, ProviderChip } from "@/components/dashboard/shared/shared-cells";
 import { cn } from "@/lib/utils";

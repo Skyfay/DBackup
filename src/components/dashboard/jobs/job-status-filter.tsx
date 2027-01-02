@@ -1,5 +1,3 @@
-"use client";
-
 import { QuickFilter } from "@/components/ui/quick-filter";
 import { JOB_FILTERS, type JobFilter } from "./job-status";
 

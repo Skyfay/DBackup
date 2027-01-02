@@ -1,5 +1,3 @@
-"use client";
-
 import { ShieldCheck, XCircle } from "lucide-react";
 import { ConnectionPicker } from "@/components/dashboard/jobs/connection-picker";
 import { Button } from "@/components/ui/button";

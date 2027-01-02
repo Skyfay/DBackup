@@ -9,7 +9,7 @@ import { Form } from "@/components/ui/form";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const actions = vi.hoisted(() => ({ getNamingTemplates: vi.fn(), createNamingTemplate: vi.fn(), updateNamingTemplate: vi.fn() }));
-vi.mock("@/app/actions/templates", () => actions);
+vi.mock("@/client/actions/templates", () => actions);
 
 const template = (id: string, name: string, pattern: string, extra: Record<string, unknown> = {}) => ({
     id,

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
     ctx: { userId: "u1", permissions: ["settings:write"], isPlatformAdmin: false, authMethod: "session" },
@@ -17,7 +16,7 @@ vi.mock("@/lib/auth/access-control", () => ({
     getAuthContext: vi.fn(async () => mocks.ctx),
     checkPermissionWithContext: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: vi.fn().mockResolvedValue(new Headers()), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn().mockResolvedValue(undefined) } }));
 vi.mock("@/services/audit-service", () => ({ auditService: { log: (...args: unknown[]) => mocks.log(...args) } }));
 vi.mock("@/lib/prisma", () => ({ default: { user: { findUnique: vi.fn().mockResolvedValue({ name: "Ada" }) } } }));
@@ -41,12 +40,15 @@ vi.mock("@/services/system/system-task-service", () => {
     };
 });
 
-const { POST, PUT } = await import("@/app/api/settings/system-tasks/route");
+const { settingsRoutes } = await import("@/server/routes/settings");
+const { routeHandler } = await import("../server/serve-routes");
+const POST = routeHandler(settingsRoutes, "POST", "/api/settings/system-tasks");
+const PUT = routeHandler(settingsRoutes, "PUT", "/api/settings/system-tasks");
 
 /** A task belongs to the platform, so its entries go to the log of the home tenant. */
 const PLATFORM = { tenantId: "default", apiKeyId: null };
 
-const request = (method: string, body: unknown) => new NextRequest("http://localhost/api/settings/system-tasks", { method, body: JSON.stringify(body) });
+const request = (method: string, body: unknown) => new Request("http://localhost/api/settings/system-tasks", { method, body: JSON.stringify(body) });
 
 describe("the audit entries of system tasks", () => {
     beforeEach(() => {

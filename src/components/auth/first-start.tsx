@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ArrowRight, RotateCcw, ServerCog, UserPlus, type LucideIcon } from "lucide-react";
 import { toneAttribute, type Tone } from "@/components/ui/tone";

@@ -5,8 +5,8 @@ import { prismaMock } from "@/lib/testing/prisma-mock";
 vi.stubEnv("DBACKUP_CUSTOM_SERVER", "1");
 
 const request = vi.hoisted(() => ({ headers: null as Headers | null }));
-vi.mock("next/headers", () => ({
-    headers: async () => {
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: async () => {
         if (!request.headers) throw new Error("outside a request");
         return request.headers;
     },

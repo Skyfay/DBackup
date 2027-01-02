@@ -1,5 +1,3 @@
-"use client";
-
 import { ChevronDown, ChevronRight, Database } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { count } from "@/components/dashboard/storage/explorer/explorer-format";

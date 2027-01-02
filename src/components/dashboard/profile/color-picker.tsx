@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { ChevronDown, CircleCheck, Palette, TriangleAlert } from "lucide-react";

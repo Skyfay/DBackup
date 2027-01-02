@@ -1,5 +1,3 @@
-"use client";
-
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { RelativeTime } from "@/components/dashboard/widgets/relative-time";
 import { BackupFlags, IntegrityBadge } from "@/components/dashboard/storage/explorer/explorer-cells";

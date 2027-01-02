@@ -1,8 +1,7 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { pagesChanged } from "@/client/page-changes";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { logger } from "@/lib/logging/logger";
 import { runHref, type RunOrigin } from "@/components/dashboard/history/run-links";
@@ -32,7 +31,7 @@ export function useRunJob(from: RunOrigin = "overview") {
             if (data.executionId && autoRedirectOnJobStart) {
                 router.push(runHref(data.executionId, from));
             } else {
-                router.refresh();
+                pagesChanged();
             }
         } catch (error) {
             log.error("Starting a job from the dashboard failed", { jobId }, error instanceof Error ? error : undefined);

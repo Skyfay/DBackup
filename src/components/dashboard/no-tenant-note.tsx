@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/client/link";
 import { Building2, UserRound } from "lucide-react";
 import { PageProblem } from "@/components/layout/page-problem";
 import { Button } from "@/components/ui/button";

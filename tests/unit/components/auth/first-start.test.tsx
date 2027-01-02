@@ -6,7 +6,7 @@ import { LEVEL_RULES } from "@/lib/auth/password-policy";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), signUp: vi.fn(), keys: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/client/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/auth/client", () => ({ signUp: { email: mocks.signUp }, useSession: () => ({ data: null }) }));
 vi.mock("@/components/dashboard/vault/kit-file", () => ({ keysFromFile: (...args: unknown[]) => mocks.keys(...args) }));
 

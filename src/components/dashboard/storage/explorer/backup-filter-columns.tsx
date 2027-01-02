@@ -1,5 +1,3 @@
-"use client";
-
 import { Building2, Clock, KeyRound, Lock, MousePointerClick, Unlink, Unplug } from "lucide-react";
 import { AdapterIcon } from "@/components/adapter/adapter-icon";
 import { TENANT_COLUMN_ID, tenantFilterOptions, type NamedTenant } from "@/components/tenant/tenant-rows";

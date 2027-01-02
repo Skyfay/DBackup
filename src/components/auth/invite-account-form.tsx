@@ -1,13 +1,11 @@
-"use client";
-
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/client/navigation";
 import { Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { acceptInvitationWithNewAccount } from "@/app/actions/tenant/invitation";
+import { acceptInvitationWithNewAccount } from "@/client/actions/tenant/invitation";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";

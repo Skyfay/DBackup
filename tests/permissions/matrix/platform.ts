@@ -70,7 +70,6 @@ export const platform: Area = {
     "tenant/invitation.ts acceptInvitationWithNewAccount": { open: "whoever holds the link of an invitation makes an account with it" },
     "tenant/invitation.ts createInvitation": { needs: [USERS.WRITE] },
     "tenant/invitation.ts listInvitations": { needs: [USERS.READ] },
-    "tenant/invitation.ts previewInvitation": { open: "whoever holds the link of an invitation sees what it is for" },
     "tenant/invitation.ts revokeInvitation": { needs: [USERS.WRITE] },
     "tenant/members.ts getTenantMembers": { needs: [PLATFORM.TENANTS_READ], also: CANDIDATES },
     "tenant/members.ts setPlatformAdmin": { platformAdmin: true },

@@ -4,12 +4,16 @@
  * of every route, with the ids of another tenant in the path, the query and the body. Whatever a
  * route answers, nothing of the other tenant leaves, changes, or gets linked into the first. The
  * other tests of the tenants check one feature each, this one keeps a new route from slipping
- * past them. server-action-sweep.test.ts does the same for the Server Actions.
+ * past them. server-action-sweep.test.ts does the same for the actions.
  */
-import { readFileSync, readdirSync } from "fs";
+import { readFileSync } from "fs";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
+import type { ServerApp } from "@/server/app";
+import { entryPoints, readSources, type EntryPoint } from "../../permissions/inventory";
+import { answerProblems } from "../server/described-answer";
+import { inject } from "../server/serve-routes";
+import { freshLimiters, NO_CLIENT } from "../server/server-app";
 import { ACTORS, ALL_IDS, G, MARK, POISON, expectBoundaryKept, holdsRecords, openSweepDatabase, rowsOf, type SweepApp, type SweepDatabase } from "./tenant-sweep";
 
 const app: SweepApp = vi.hoisted(() => ({
@@ -23,12 +27,11 @@ const app: SweepApp = vi.hoisted(() => ({
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
-vi.mock("next/headers", () => ({
-    headers: async () => app.headers,
-    cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: vi.fn(), delete: vi.fn() }),
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
+vi.mock("@/lib/server/request-headers", () => ({
+    requestHeaders: async () => app.headers,
+    runWithRequestHeaders: (_own: unknown, run: () => unknown) => run(),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 // The session of the actor, or none when the request carries an API key. Every other call of the
 // sign-in library fails, no route of a tenant's data needs one.
 vi.mock("@/lib/auth", () => ({
@@ -61,8 +64,7 @@ vi.mock("child_process", async (importOriginal) => {
 vi.mock("@/lib/server/scheduler", () => ({ scheduler: { refresh: vi.fn(async () => undefined) } }));
 vi.mock("@/lib/execution/queue-manager", () => ({ processQueue: vi.fn(async () => undefined) }));
 
-const API = path.resolve(__dirname, "../../../src/app/api");
-const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+const SRC = path.resolve(__dirname, "../../../src");
 
 /**
  * The routes that never reach the data of a tenant, each with why. They are left out of the sweep.
@@ -73,19 +75,28 @@ const NOT_OF_A_TENANT: Record<string, string> = {
 
 let db: SweepDatabase;
 
-/** The handlers of a route file, with the path of the route like `jobs/[id]/runs`. */
-function routes() {
-    const found: { route: string; file: string }[] = [];
-    const walk = (dir: string) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) walk(full);
-            else if (entry.name === "route.ts") found.push({ route: path.relative(API, dir).split(path.sep).join("/"), file: full });
-        }
+/** Every route, as the permission matrix finds them. */
+const routes = entryPoints(readSources()).filter((entry) => entry.kind === "route");
+
+/** What the API reference says otherwise about the answers of the sweep. */
+const undescribed = new Set<string>();
+
+type Handler = (request: Request) => Promise<Response>;
+
+/** What answers a route: the whole server. */
+async function handlerOf({ name }: EntryPoint): Promise<Handler> {
+    const { fastify } = await server();
+    return async (request) => {
+        freshLimiters();
+        const { pathname, search } = new URL(request.url);
+        const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
+        const answer = await inject(fastify, name, pathname + search, { body, headers: Object.fromEntries(request.headers) });
+        for (const problem of await answerProblems(name, pathname, answer)) undescribed.add(problem);
+        return answer;
     };
-    walk(API);
-    return found.sort((a, b) => a.route.localeCompare(b.route));
 }
+let opened: Promise<ServerApp> | undefined;
+const server = () => (opened ??= import("@/server/app").then(({ createServerApp }) => createServerApp(NO_CLIENT)));
 
 /**
  * The ids of the other tenant a route is tried with, by the first part of its path. A route not
@@ -128,8 +139,8 @@ function paramsOf(route: string): Record<string, string | string[]>[] {
  * The fields the request names records by. A route that works with a saved login gets a second
  * pass with the OAuth login of the other tenant, since a login of the wrong type stops early.
  */
-function poisonsOf(file: string): Record<string, unknown>[] {
-    if (!/credential/i.test(readFileSync(file, "utf8"))) return [POISON];
+function poisonsOf({ file }: EntryPoint): Record<string, unknown>[] {
+    if (!/credential/i.test(readFileSync(path.join(SRC, file), "utf8"))) return [POISON];
     const oauth = Object.fromEntries(Object.keys(POISON).filter((key) => /credential/i.test(key)).map((key) => [key, G.oauth]));
     return [POISON, { ...POISON, ...oauth }];
 }
@@ -138,7 +149,7 @@ function requestFor(method: string, route: string, params: Record<string, string
     const pathname = route.replace(/\[(\.\.\.)?(\w+)\]/g, (_match, _dots, name: string) => [params[name]].flat().join("/"));
     const query = new URLSearchParams(Object.entries(poison).map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : String(value)]));
     const body = method === "GET" || method === "DELETE" ? undefined : JSON.stringify(poison);
-    return new NextRequest(`http://localhost/api/${pathname}?${query}`, {
+    return new Request(`http://localhost/api/${pathname}?${query}`, {
         method,
         headers: { ...Object.fromEntries(app.headers), ...(body ? { "content-type": "application/json" } : {}) },
         body,
@@ -146,10 +157,10 @@ function requestFor(method: string, route: string, params: Record<string, string
 }
 
 /** The answer of one call as text, with a call that throws or hangs reported as such. */
-async function call(handler: (...args: unknown[]) => Promise<Response>, request: NextRequest, params: object) {
+async function call(handler: Handler, request: Request) {
     const timeout = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("no answer within 10 s")), 10_000));
     try {
-        const response = await Promise.race([handler(request, { params: Promise.resolve(params) }), timeout]);
+        const response = await Promise.race([handler(request), timeout]);
         const text = response instanceof Response ? await Promise.race([response.text(), timeout]) : JSON.stringify(response ?? null);
         return { status: response instanceof Response ? response.status : 200, text };
     } catch (error) {
@@ -173,24 +184,21 @@ describe("every API route", () => {
         const broken: string[] = [];
 
         const statuses = new Map<number, number>();
-        for (const { route, file } of routes()) {
+        for (const entry of routes) {
+            const { route, name: method } = entry;
             if (route in NOT_OF_A_TENANT) continue;
-            const handlers = (await import(file)) as Partial<Record<(typeof METHODS)[number], (...args: unknown[]) => Promise<Response>>>;
-            for (const method of METHODS) {
-                const handler = handlers[method];
-                if (typeof handler !== "function") continue;
-                for (const params of paramsOf(route)) for (const [pass, poison] of poisonsOf(file).entries()) {
-                    db.actAs(actor);
-                    const label = `${method} /api/${route} ${JSON.stringify(params)}${pass > 0 ? " (OAuth login)" : ""}`;
-                    const { status, text } = await call(handler, requestFor(method, route, params, poison), params);
-                    if (text.includes(MARK)) leaks.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
-                    // A route that names a record of the other tenant in its path never hands one out.
-                    if (Object.keys(params).length > 0 && status >= 200 && status < 300 && !(route in NOT_OF_A_TENANT) && holdsRecords(text)) {
-                        answered.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
-                    }
-                    statuses.set(status, (statuses.get(status) ?? 0) + 1);
-                    if (status === -1) broken.push(`${label}: ${text}`);
+            const handler = await handlerOf(entry);
+            for (const params of paramsOf(route)) for (const [pass, poison] of poisonsOf(entry).entries()) {
+                db.actAs(actor);
+                const label = `${method} /api/${route} ${JSON.stringify(params)}${pass > 0 ? " (OAuth login)" : ""}`;
+                const { status, text } = await call(handler, requestFor(method, route, params, poison));
+                if (text.includes(MARK)) leaks.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
+                // A route that names a record of the other tenant in its path never hands one out.
+                if (Object.keys(params).length > 0 && status >= 200 && status < 300 && holdsRecords(text)) {
+                    answered.push(`${label} -> ${status}: ${text.slice(0, 300)}`);
                 }
+                statuses.set(status, (statuses.get(status) ?? 0) + 1);
+                if (status === -1) broken.push(`${label}: ${text}`);
             }
         }
 
@@ -201,4 +209,8 @@ describe("every API route", () => {
         process.stdout.write(`${actor}: ${JSON.stringify(Object.fromEntries([...statuses].sort((a, b) => a[0] - b[0])))}\n`);
         if (broken.length > 0) process.stdout.write(`${actor}: ${broken.length} calls threw\n${broken.join("\n")}\n`);
     }, 600_000);
+
+    it("answers what the API reference says", () => {
+        expect([...undescribed].sort()).toEqual([]);
+    });
 });

@@ -1,5 +1,3 @@
-"use client";
-
 import { Icon, type IconifyIcon } from "@iconify/react";
 // Bundled with the app, so they show without a connection to the internet.
 import chromeIcon from "@iconify-icons/logos/chrome";

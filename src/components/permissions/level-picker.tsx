@@ -1,5 +1,3 @@
-"use client";
-
 import { LEVEL_LABELS, LEVELS, levelsOf, type AreaLevel, type Level, type PermissionArea } from "@/lib/auth/permission-areas";
 import { cn } from "@/lib/utils";
 

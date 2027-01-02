@@ -1,5 +1,5 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError } from "@/lib/logging/errors";
 
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     logFor: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/adapters", () => ({ registerAdapters: vi.fn() }));
 
 // The real checks, reduced to the permission list of the context.
@@ -46,22 +46,24 @@ vi.mock("@/services/storage/explorer-plan-service", () => ({
     storageExplorerPlanService: { getPlan: (...args: unknown[]) => mocks.getPlan(...args) },
 }));
 
-import { GET as getIndex } from "@/app/api/storage/explorer/route";
-import { GET as getBackups } from "@/app/api/storage/explorer/runs/route";
-import { GET as getExecution } from "@/app/api/storage/explorer/execution/route";
-import { GET as getBackup } from "@/app/api/storage/explorer/backup/route";
-import { POST as refresh } from "@/app/api/storage/explorer/refresh/route";
-import { GET as getPlan } from "@/app/api/storage/explorer/plan/route";
+import { backupRoutes } from "@/server/routes/backups";
+import { routeHandler } from "../server/serve-routes";
+const getIndex = routeHandler(backupRoutes, "GET", "/api/storage/explorer");
+const getBackups = routeHandler(backupRoutes, "GET", "/api/storage/explorer/runs");
+const getExecution = routeHandler(backupRoutes, "GET", "/api/storage/explorer/execution");
+const getBackup = routeHandler(backupRoutes, "GET", "/api/storage/explorer/backup");
+const refresh = routeHandler(backupRoutes, "POST", "/api/storage/explorer/refresh");
+const getPlan = routeHandler(backupRoutes, "GET", "/api/storage/explorer/plan");
 
 const signedIn = (...permissions: string[]) => mocks.getAuthContext.mockResolvedValue({ userId: "u1", permissions, isPlatformAdmin: false, tenantId: "default" });
-const backups = () => getBackups(new NextRequest("http://localhost/api/storage/explorer/runs"));
-const plan = () => getPlan(new NextRequest("http://localhost/api/storage/explorer/plan"));
+const backups = () => getBackups(new Request("http://localhost/api/storage/explorer/runs"));
+const plan = () => getPlan(new Request("http://localhost/api/storage/explorer/plan"));
 const execution = (path?: string) =>
-    getExecution(new NextRequest(`http://localhost/api/storage/explorer/execution${path === undefined ? "" : `?path=${encodeURIComponent(path)}`}`));
+    getExecution(new Request(`http://localhost/api/storage/explorer/execution${path === undefined ? "" : `?path=${encodeURIComponent(path)}`}`));
 const backup = (path?: string) =>
-    getBackup(new NextRequest(`http://localhost/api/storage/explorer/backup${path === undefined ? "" : `?path=${encodeURIComponent(path)}`}`));
+    getBackup(new Request(`http://localhost/api/storage/explorer/backup${path === undefined ? "" : `?path=${encodeURIComponent(path)}`}`));
 const check = (body: unknown) =>
-    refresh(new NextRequest("http://localhost/api/storage/explorer/refresh", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
+    refresh(new Request("http://localhost/api/storage/explorer/refresh", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }));
 
 describe("Backups page API", () => {
     beforeEach(() => {
@@ -128,7 +130,7 @@ describe("Backups page API", () => {
     });
 
     it("names the tenant of the run only in All tenants, and only by an id", async () => {
-        const inTenant = (query: string) => getExecution(new NextRequest(`http://localhost/api/storage/explorer/execution?path=a.tar&${query}`));
+        const inTenant = (query: string) => getExecution(new Request(`http://localhost/api/storage/explorer/execution?path=a.tar&${query}`));
 
         signedIn(PERMISSIONS.STORAGE.READ);
         expect((await inTenant("tenant=globex")).status).toBe(200);

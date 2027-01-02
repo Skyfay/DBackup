@@ -15,6 +15,7 @@
 import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
+import { processState } from "@/lib/core/process-state";
 import { BackupMetadata } from "@/lib/core/interfaces";
 import { privateTempPath } from "@/lib/private-temp-dir";
 import { READ_NO_FOLLOW } from "@/lib/server/no-follow";
@@ -80,23 +81,25 @@ const CACHE_MAX_ENTRIES = 8;
  */
 export const CACHE_MAX_TEXT_BYTES = 256 * 1024 * 1024;
 
-export class ArchiveIndexService {
-    /**
-     * Caches the in-flight read, not just its result. The restore page asks for the same
-     * index several times at once (one file tree per directory source, plus the dry run),
-     * and caching only finished reads let all of them download and decrypt the sidecar
-     * separately - including logging the same failure once per caller. `bytes` is the NDJSON
-     * the index inflated to, set once the read finished.
-     */
-    private cache = new Map<string, { index: Promise<ArchiveIndex | null>; expiresAt: number; bytes?: number }>();
+/**
+ * Caches the in-flight read, not just its result. The restore page asks for the same
+ * index several times at once (one file tree per directory source, plus the dry run),
+ * and caching only finished reads let all of them download and decrypt the sidecar
+ * separately - including logging the same failure once per caller. `bytes` is the NDJSON
+ * the index inflated to, set once the read finished.
+ */
+type IndexCache = Map<string, { index: Promise<ArchiveIndex | null>; expiresAt: number; bytes?: number }>;
 
+export class ArchiveIndexService {
     /**
      * @param maxCachedTextBytes - The cap on what the cached indexes hold, `CACHE_MAX_TEXT_BYTES` unless a test sets one
      * @param parsing - The bound on the parses that run at once, that of the whole process unless a test sets one, see `index-parse-budget.ts`
+     * @param cache - Where the indexes are kept, a cache of its own unless it is the service of the process
      */
     constructor(
         private readonly maxCachedTextBytes: number = CACHE_MAX_TEXT_BYTES,
-        private readonly parsing: ParseBudget = parseWithinBudget
+        private readonly parsing: ParseBudget = parseWithinBudget,
+        private readonly cache: IndexCache = new Map()
     ) { }
 
     /**
@@ -444,4 +447,5 @@ export class ArchiveIndexService {
     }
 }
 
-export const archiveIndexService = new ArchiveIndexService();
+/** The cache is the one of the process, so `clear` after a change of the vault also reaches the API routes. */
+export const archiveIndexService = new ArchiveIndexService(undefined, undefined, processState<IndexCache>("archive.indexCache", () => new Map()));

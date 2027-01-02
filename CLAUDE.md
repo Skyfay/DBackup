@@ -1,6 +1,6 @@
 # DBackup
 
-Self-hosted web app for automating database and file backups with encryption, compression, and retention policies. Built with **Next.js 16 (App Router)**, **TypeScript**, **Prisma** (SQLite), and **Shadcn UI**.
+Self-hosted web app for automating database and file backups with encryption, compression, and retention policies. Built with **Fastify**, **React** (Vite, TanStack Router), **TypeScript**, **Prisma** (SQLite), and **Shadcn UI**.
 
 No list of adapters in a doc is complete. Run `ls src/lib/adapters/{database,storage,notification}/` before you say what is supported.
 
@@ -10,9 +10,9 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 
 | Working on | Guide |
 | :--- | :--- |
-| Services, Server Actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
+| Services, actions, API routes, runner pipeline | [src/CLAUDE.md](src/CLAUDE.md) |
 | UI components and the design system | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
-| Dashboard pages and their look | [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md) |
+| Dashboard pages and their look | [src/components/pages/CLAUDE.md](src/components/pages/CLAUDE.md) |
 | Database, storage, or notification adapters | [src/lib/adapters/CLAUDE.md](src/lib/adapters/CLAUDE.md) |
 | Wiki pages | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (dbackup.app) | [website/CLAUDE.md](website/CLAUDE.md) |
@@ -22,25 +22,26 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 ## Non-negotiable rules
 
 1. **Package manager is `pnpm`.** Never `npm install` or `yarn`. Prisma CLI calls go through `npx prisma ...`.
-2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in Client Components too.
+2. **Never use `console.log` / `console.error` / `console.warn`.** Use the logger from `@/lib/logging/logger`. This holds in the browser too.
 3. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>`, by the rules in [Releases and pull requests](#releases-and-pull-requests).
 4. **Typography**: No semicolons in text. Use a comma, or start a new sentence where a comma does not fit. This holds for docs, user-facing strings in every language, code comments, commit messages and pull requests, not for code. No em dashes either, use a hyphen.
 5. **Language**: all code, comments, and documentation in English.
 6. **Never run `prisma migrate dev` while `pnpm dev` is running**, and never use `prisma db push`. See [Prisma migrations](#prisma-migrations).
-7. **Every Server Action and API route starts with a permission check.** See [src/CLAUDE.md](src/CLAUDE.md).
+7. **Every action and API route starts with a permission check.** See [src/CLAUDE.md](src/CLAUDE.md).
 8. **Commit on the feature branch, never push or merge on your own.** Commit finished work with `git commit` once `pnpm validate` passes, in the style of `git log` (an imperative subject, no prefix). Never add a `Co-Authored-By` trailer or any other AI attribution. Never run `git push` or `git merge` unless the maintainer asks for it in that conversation, never commit on `dev` or `main`, and never force-push without asking first.
 9. **Branches: feature branch, then `dev`, then `main`.** Work happens on a feature branch off `dev`, its pull request goes into `dev`, and a release merges `dev` into `main`. A pull request or a base branch suggested to anyone points at `dev`, never at `main`.
 
-## Architecture (4 layers)
+## Architecture (5 layers)
 
 ```
-src/app/          Route definitions and Server Actions - NO business logic
+src/client/       The browser side: router, document start, how a page reads its data and calls an action
+src/server/       The Fastify server: documents, routes of the API, data of the pages and their actions - NO business logic
 src/services/     All business logic, organized by domain          <- core
 src/lib/adapters/ Plugin system for databases, storage, notifications
 src/lib/runner/   Step-based backup execution pipeline
 ```
 
-A Server Action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/app` imports `@/lib/prisma`, and nothing under `src/lib` or `src/services` imports Next.js except `src/lib/server/request-headers.ts`. Two lint guards check both.
+An action or API route that contains business logic is a bug. Move it into `src/services/`. Nothing under `src/server` imports `@/lib/prisma`, a lint guard checks it. The browser takes only types from `src/server`, and code that needs a module of Node ends its build.
 
 ## Tenants
 
@@ -51,7 +52,7 @@ Every connection, job, run, key, template, API key and log belongs to one tenant
 - The filter narrows queries, it does not check the ids a write links to. A write that links records checks them with `assertOwnRecords`. Raw SQL skips the filter: select ids only and read the rows through the client.
 - A cache in memory or in a global setting that holds data of tenants is keyed by tenant or filtered on the way out, see `src/services/dashboard/cache.ts` and `getStorageVolume`.
 - A platform admin (`User.platformRole`) passes every check in every tenant. A platform group (`User.platformGroupId`) adds rights on the platform (`PLATFORM_ONLY_PERMISSIONS`, never held by a group of a tenant) and rights in the tenants of its scope, both in `ctx.permissions`. Every tenant has its own groups, and a user holds one of them per tenant through `TenantMembership`. A lookup of a group for another tenant runs in `runAsTenant` of that tenant. Nothing checks a group by its name, the group with every permission of a tenant is `Group.fullAccess`.
-- Someone in All tenants (`ctx.allTenants`, no `tenantId`) reads every tenant and writes none, the scope `all` refuses it. How a page handles that is under All tenants in [src/app/dashboard/CLAUDE.md](src/app/dashboard/CLAUDE.md).
+- Someone in All tenants (`ctx.allTenants`, no `tenantId`) reads every tenant and writes none, the scope `all` refuses it. How a page handles that is under All tenants in [src/components/pages/CLAUDE.md](src/components/pages/CLAUDE.md).
 
 ## Commands
 
@@ -59,6 +60,7 @@ Every connection, job, run, key, template, API key and log belongs to one tenant
 pnpm dev                  # Dev server - auto-applies pending migrations on startup
 pnpm validate             # Lint + typecheck + unit tests (scripts/validate.sh), no build
 pnpm test:e2e             # End-to-end tests: the image of this checkout beside the dev lab (Playwright)
+pnpm api:reference        # Write the API reference from the routes, see docs/developer-guide/core/server.md
 pnpm lab                  # Menu of the dev lab commands, lab:status shows what runs and what is missing
 pnpm lab:up               # Start the dev lab: test DBs, storage servers, notification receivers
 pnpm lab:seed             # Fill the dev DB with the first user and every lab connection and job
@@ -87,7 +89,7 @@ Running `migrate dev` against a live dev server can trigger an interactive DB re
 This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
 Specific to this repository:
-- Scopes, version files (`package.json`, `docs/package.json` and both OpenAPI files) and images are in `.github/release.json`. Prereleases (`vX.Y.Z-beta.N`) are on.
+- Scopes, version files (`package.json`, `docs/package.json` and `api-docs/openapi.yaml`) and images are in `.github/release.json`. Prereleases (`vX.Y.Z-beta.N`) are on.
 - Images: `skyfay/dbackup` on Docker Hub and GHCR for amd64 and arm64. The CI image from `ci/` is pushed only as `skyfay/dbackup:ci` and only by stable releases.
 - A pull request into `main` runs Validate with the end-to-end tests (approval through the environment `e2e`) and the Docker Build of both images (approval through `docker-build`). The release on `main` runs Validate again and waits for the environment `production` before it pushes anything.
 - The docs changelog page loads the GitHub releases since v5.1.0 in the browser. `docs/changelog.md` keeps the older releases, never edit it for a new release.
@@ -104,8 +106,6 @@ Specific to this repository:
 
 Every variable is in [docs/developer-guide/reference/environment.md](docs/developer-guide/reference/environment.md). The app reads the address of a client from `clientAddress()` in `@/lib/core/client-address`, never from `X-Forwarded-For`. The custom server resolves it with `TRUSTED_PROXIES`, and a lint guard checks that.
 
-# This is NOT the Next.js you know
+## Next.js
 
-This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (in the website workspace the `next` package of `website/node_modules`) before writing any code. Heed deprecation notices.
-
-`agentRules: false` in both `next.config.ts` keeps `next dev` from writing this into an `AGENTS.md` of its own.
+Only the marketing website in `website/` uses Next.js, the app has none of it. That version differs from your training data, so read the guide in `website/node_modules/next/dist/docs/` before you write code there. `agentRules: false` in its `next.config.ts` keeps `next dev` from writing an `AGENTS.md` of its own.

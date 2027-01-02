@@ -1,11 +1,8 @@
-"use client";
-
 import { useRef, useState } from "react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { renameOwnTenant } from "@/app/actions/tenant/tenant-settings";
+import { pagesChanged } from "@/client/page-changes";
+import { renameOwnTenant } from "@/client/actions/tenant/tenant-settings";
 import { Field, PartFrame, SaveBar, usePartSave, usePartValues, useSettingsFrame } from "@/components/dashboard/settings/settings-frame";
 import { changesOf } from "@/components/dashboard/settings/settings-values";
 import { countLine } from "@/components/layout/tenant-switch";
@@ -33,7 +30,6 @@ async function sendLogo(tenantId: string, init: RequestInit): Promise<{ success:
 
 /** The logo of the tenant, uploaded or removed at once like a file, not through the save bar. */
 function LogoField({ model }: { model: TenantSettingsModel }) {
-    const router = useRouter();
     const { readOnly } = useSettingsFrame();
     const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
@@ -49,7 +45,7 @@ function LogoField({ model }: { model: TenantSettingsModel }) {
                 return;
             }
             toast.success(done);
-            router.refresh();
+            pagesChanged();
         } catch (error) {
             log.warn("Changing the logo of the tenant failed", { tenantId: tenant.id }, wrapError(error));
             toast.error(failed);
@@ -105,7 +101,7 @@ function LogoField({ model }: { model: TenantSettingsModel }) {
 
 /** The logo tile of a preview: the logo, else the DBackup tile like the head of the sidebar. */
 function HeadTile({ name, logo }: { name: string; logo: string | null }) {
-    if (!logo) return <Image src="/logo.svg" alt="" width={30} height={30} className="size-7.5 shrink-0" />;
+    if (!logo) return <img src="/logo.svg" alt="" width={30} height={30} className="size-7.5 shrink-0" />;
     return (
         <Avatar className="size-7.5 shrink-0 rounded-md">
             <AvatarImage src={logo} alt="" className="object-contain" />

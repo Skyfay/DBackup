@@ -1,5 +1,3 @@
-"use client";
-
 import { useTenantName } from "@/components/tenant/tenant-view";
 import { isPlainClick } from "@/components/ui/row-click";
 import type { UserRow } from "@/services/user/users-types";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { HardDrive, RotateCw } from "lucide-react";
 import { FileBrowserFilter, FileBrowserFooter, HiddenToggle } from "@/components/system/file-browser-parts";

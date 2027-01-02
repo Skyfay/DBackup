@@ -6,7 +6,6 @@
  * tenant, applies none.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { PermissionError, ValidationError } from "@/lib/logging/errors";
 
@@ -26,7 +25,7 @@ const mocks = vi.hoisted(() => ({
     rows: {} as Record<string, { adapterId: string; config: string; primaryCredentialId: string | null; sshCredentialId: string | null }>,
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/server/request-headers", () => ({ requestHeaders: async () => new Headers(), runWithRequestHeaders: (_own: unknown, run: () => unknown) => run() }));
 vi.mock("@/lib/auth/access-control", () => {
     const has = (ctx: Ctx, permission: string) => (ctx.isPlatformAdmin && !ctx.allTenants) || ctx.permissions.includes(permission);
     const check = (ctx: Ctx, permission: string) => {
@@ -80,14 +79,18 @@ vi.mock("@/services/adapters/location-browse-service", () => ({ browseLocation: 
 vi.mock("@/services/adapters/probe-audit", () => ({ auditedProbe: (_ctx: unknown, _action: unknown, _target: unknown, probe: () => Promise<unknown>) => probe() }));
 vi.mock("@/lib/adapters/location-browse", () => ({ locationBrowseOf: () => ({}) }));
 
-const testConnectionRoute = await import("@/app/api/adapters/test-connection/route");
-const accessCheckRoute = await import("@/app/api/adapters/access-check/route");
-const checkSnapshotRoute = await import("@/app/api/adapters/check-snapshot/route");
-const testSshRoute = await import("@/app/api/adapters/test-ssh/route");
-const remoteRoute = await import("@/app/api/system/filesystem/remote/route");
-const browseLocationRoute = await import("@/app/api/adapters/browse-location/route");
+const { connectionFormRoutes } = await import("@/server/routes/connection-forms");
+const { sshTestRoutes } = await import("@/server/routes/ssh-test");
+const { folderRoutes } = await import("@/server/routes/folders");
+const { routeHandler } = await import("../server/serve-routes");
+const testConnectionRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/test-connection") };
+const accessCheckRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/access-check") };
+const checkSnapshotRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/check-snapshot") };
+const testSshRoute = { POST: routeHandler(sshTestRoutes, "POST", "/api/adapters/test-ssh") };
+const remoteRoute = { POST: routeHandler(folderRoutes, "POST", "/api/system/filesystem/remote") };
+const browseLocationRoute = { POST: routeHandler(connectionFormRoutes, "POST", "/api/adapters/browse-location") };
 
-const post = (body: unknown) => new NextRequest("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const post = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 const someone = (...permissions: string[]): Ctx => ({ userId: "lena", tenantId: "t-acme", allTenants: false, isPlatformAdmin: false, permissions, authMethod: "session" });
 const allTenants = (): Ctx => ({ userId: "root", tenantId: null, allTenants: true, isPlatformAdmin: true, permissions: [PERMISSIONS.SOURCES.VIEW, PERMISSIONS.DESTINATIONS.READ, PERMISSIONS.SETTINGS.READ, PERMISSIONS.CREDENTIALS.READ], authMethod: "session" });
 

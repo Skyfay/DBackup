@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { useRouter } from "next/navigation";
 import { LockKeyhole, Trash } from "lucide-react";
+import { pagesChanged } from "@/client/page-changes";
 import { BackupContextMenu, BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { CredentialProfileDialog, type CredentialProfileSummary } from "@/components/settings/credential-profile-dialog";
 import { CREDENTIAL_TYPE_INFO } from "@/components/settings/credential-types";
@@ -66,7 +64,6 @@ const QUICK_OPTIONS: { value: CredentialQuick; label: string }[] = [
  * the details of a profile, and every dialog of a profile. A phone gets cards.
  */
 export function CredentialsTab({ ref, cards, access, initialLayout }: CredentialsTabProps) {
-    const router = useRouter();
     const { model, isLoading, refresh } = useVaultModel<VaultCredentialsModel>("/api/vault/credentials");
     const layout = useTableLayout(VAULT_TABLE_IDS.credentials, initialLayout);
     const [quick, setQuick] = useState<CredentialQuick>("all");
@@ -82,8 +79,8 @@ export function CredentialsTab({ ref, cards, access, initialLayout }: Credential
     // The counts beside the tabs come from the server, so they are loaded again too.
     const afterChange = useCallback(() => {
         void refresh();
-        router.refresh();
-    }, [refresh, router]);
+        pagesChanged();
+    }, [refresh]);
 
     // The dialog opens at once and fills in when the server answers. A refusal closes it again.
     const reveal = useCallback((profile: VaultCredential) => {

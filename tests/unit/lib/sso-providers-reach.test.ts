@@ -17,7 +17,7 @@ const app = vi.hoisted(() => ({ client: undefined as unknown }));
 vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
-vi.mock("@/lib/prisma", () => ({ get default() { return app.client; } }));
+vi.mock("@/lib/prisma", () => ({ get default() { return app.client; }, withOwnConnection: (run: (client: unknown) => unknown) => run(app.client) }));
 
 const { getSsoProvidersModel } = await import("@/services/sso/sso-providers-model");
 

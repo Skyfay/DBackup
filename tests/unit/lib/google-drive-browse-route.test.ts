@@ -1,11 +1,16 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
 import { PERMISSIONS } from "@/lib/auth/permissions";
-import { AuthenticationError, PermissionError } from "@/lib/logging/errors";
+import { PermissionError } from "@/lib/logging/errors";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), list: vi.fn(), checkPermission: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), list: vi.fn(), caller: null as object | null }));
 
-vi.mock("@/lib/auth/access-control", () => ({ checkPermission: (...args: unknown[]) => mocks.checkPermission(...args) }));
+vi.mock("@/lib/auth/access-control", () => ({
+    getAuthContext: async () => mocks.caller,
+    checkPermissionWithContext: (ctx: { permissions: string[] }, permission: string) => {
+        if (!ctx.permissions.includes(permission)) throw new PermissionError(permission);
+    },
+}));
 vi.mock("@/services/auth/credential-service", () => ({
     getDecryptedCredentialData: vi.fn(async () => ({ clientId: "id", clientSecret: "secret", refreshToken: "token" })),
 }));
@@ -22,9 +27,14 @@ vi.mock("@/lib/logging/logger", () => ({
     logger: { child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) },
 }));
 
-import { POST } from "@/app/api/system/filesystem/google-drive/route";
+import { folderRoutes } from "@/server/routes/folders";
+import { routeHandler } from "../server/serve-routes";
+const POST = routeHandler(folderRoutes, "POST", "/api/system/filesystem/google-drive");
 
-const request = (body: unknown) => new NextRequest("http://localhost/api/system/filesystem/google-drive", { method: "POST", body: JSON.stringify(body) });
+const request = (body: unknown) => new Request("http://localhost/api/system/filesystem/google-drive", { method: "POST", body: JSON.stringify(body) });
+
+/** A member with the right to change destinations, which is what browsing a drive takes. */
+const MEMBER = { userId: "ada", isPlatformAdmin: false, authMethod: "session", tenantId: "default", permissions: [PERMISSIONS.DESTINATIONS.WRITE] as string[] };
 
 /** A drive whose folders know their parents, with ROOT as My Drive. A folder not in it cannot be read. */
 function drive(folders: Record<string, { name: string; parents?: string[] }>) {
@@ -38,7 +48,7 @@ function drive(folders: Record<string, { name: string; parents?: string[] }>) {
 describe("POST /api/system/filesystem/google-drive", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.checkPermission.mockResolvedValue({ id: "ada", isPlatformAdmin: false });
+        mocks.caller = MEMBER;
     });
 
     it("gives the folders from the top of My Drive down to a folder, for the picker to open there", async () => {
@@ -47,7 +57,6 @@ describe("POST /api/system/filesystem/google-drive", () => {
 
         expect(await response.json()).toEqual({ success: true, data: { trail: [{ name: "Backups", path: "1AbC" }, { name: "Restores", path: "9XyZ" }] } });
         expect(mocks.list).not.toHaveBeenCalled();
-        expect(mocks.checkPermission).toHaveBeenCalledWith(PERMISSIONS.DESTINATIONS.WRITE);
     });
 
     it("lists nothing with the saved login of the configuration backup's destination for someone who is no platform admin", async () => {
@@ -101,10 +110,10 @@ describe("POST /api/system/filesystem/google-drive", () => {
     });
 
     it("answers a missing login with 401 and a missing permission with 403", async () => {
-        mocks.checkPermission.mockRejectedValueOnce(new AuthenticationError());
+        mocks.caller = null;
         expect((await POST(request({ credentialId: "oauth" }))).status).toBe(401);
 
-        mocks.checkPermission.mockRejectedValueOnce(new PermissionError(PERMISSIONS.DESTINATIONS.WRITE));
+        mocks.caller = { ...MEMBER, permissions: [] };
         expect((await POST(request({ credentialId: "oauth" }))).status).toBe(403);
         expect(mocks.list).not.toHaveBeenCalled();
     });

@@ -1,5 +1,3 @@
-"use client";
-
 import { useFormContext } from "react-hook-form";
 import { KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { ChoiceCards } from "@/components/adapter/connection-mode-choice";

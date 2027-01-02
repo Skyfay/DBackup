@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { Fingerprint, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { togglePasskeyTwoFactor } from "@/client/actions/auth/user";
+import { addressMessage } from "@/components/auth/address-problems";
 import { BackupRowMenu } from "@/components/dashboard/storage/explorer/backup-menus";
 import { DateDisplay } from "@/components/utils/date-display";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,9 @@ export function PasskeysSection({ userId, canManage, canEndFactor, passkeyFactor
         try {
             const result = await authClient.passkey.addPasskey({ name });
             if (result?.error) {
-                toast.error(String(result.error.message || "") || "The passkey could not be added.");
+                const address = addressMessage(result.error, "Passkeys work");
+                if (address) toast.error(address.title, { description: address.text });
+                else toast.error(String(result.error.message || "") || "The passkey could not be added.");
                 return false;
             }
             toast.success("Passkey added");

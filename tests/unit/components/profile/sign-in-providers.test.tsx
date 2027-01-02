@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     params: new URLSearchParams(),
     replace: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn() },
-    signInSso: vi.fn(async () => ({})),
+    signInSso: vi.fn(async (): Promise<unknown> => ({})),
 }));
 
 vi.mock("@/client/navigation", () => ({
@@ -46,6 +46,15 @@ describe("linking a provider under Profile", () => {
             errorCallbackURL: "/api/auth/error/error?next=profile",
             requestSignUp: false,
         }));
+    });
+
+    it("names the main address when a provider cannot be linked at the open one, and offers Link again", async () => {
+        mocks.signInSso.mockResolvedValueOnce({ error: { status: 403, code: "OTHER_ADDRESS", message: "refused", mainAddress: "https://backup.example.ch" } });
+        render(<SignInProviders canManage />);
+        await userEvent.click(await screen.findByRole("button", { name: "Link" }));
+
+        await waitFor(() => expect(mocks.toast.error).toHaveBeenCalledWith("Open DBackup at its main address", { description: "Pocket ID can be linked only at https://backup.example.ch." }));
+        expect(screen.getByRole("button", { name: "Link" })).toBeEnabled();
     });
 
     it("says why the link failed and takes the code off the address", async () => {

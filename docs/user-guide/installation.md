@@ -109,6 +109,7 @@ Access the application at [https://localhost:3000](https://localhost:3000) (acce
 | `PGID` | ❌ | Group ID the container runs as. Set it to the host's `docker` group to reach the [Docker socket](/user-guide/sources/docker-volumes). Default: `1001` |
 | `DISABLE_EMAIL_LOGIN` | ❌ | Set to `true` to switch off password sign-in, leaving SSO and passkeys. Default: `false` |
 | `OIDC_AUTO_REDIRECT` | ❌ | SSO provider ID to redirect to instead of showing the login page. |
+| `NODE_EXTRA_CA_CERTS` | ❌ | Path of a CA file in the container that DBackup trusts too, see [A provider with its own certificate](/user-guide/admin/sso#the-provider-could-not-be-reached). |
 
 → **[Full Environment Reference](/developer-guide/reference/environment)** for advanced configuration.
 
@@ -119,6 +120,7 @@ environment:
   - BETTER_AUTH_URL=https://backup.example.com       # Primary URL
   - TRUSTED_ORIGINS=https://192.168.1.10:3000,http://localhost:3000
 ```
+Password sign-in works at each of them. Signing in through a provider and passkeys work only at `BETTER_AUTH_URL`, since the provider sends people back to that address and a passkey belongs to its host name.
 :::
 
 ::: danger Critical Security Note
@@ -318,6 +320,8 @@ Traefik).
 ### The Address and the Session Cookie
 
 `BETTER_AUTH_URL` is the address people open in the browser. Behind a proxy that serves HTTPS, it starts with `https://`, like `https://backup.example.com`, even though the proxy talks plain HTTP to the container with `DISABLE_HTTPS=true`.
+
+DBackup runs only at the root of an address, like `https://backup.example.com`, never under a path like `https://example.com/dbackup`. It cuts a path off `BETTER_AUTH_URL` and says so in the log at the start. When the address differs from the one in the browser, the sign-in is refused until it is corrected or the other address is in `TRUSTED_ORIGINS`.
 
 The session cookie is marked `Secure` (and named `__Secure-better-auth.session_token`), so the browser sends it over HTTPS only, when either of these holds:
 

@@ -6,6 +6,7 @@ import { PROFILE_CHANGE_REFUSED, SERVER_ONLY_ENDPOINT_REFUSED, TRUSTED_DEVICE_RE
 import { refuseWeakPassword } from "@/lib/auth/password-guard";
 import { claimFirstSignUp, refuseLateSignUp } from "@/lib/auth/sign-up-guard";
 import { beforeUserUpdate } from "@/lib/auth/user-update-guard";
+import { refuseOtherAddress } from "@/lib/auth/main-address-guard";
 import { refusePasskeyFirstFactor } from "@/lib/auth/passkey-login-guard";
 import { keptSessionAge, refuseWithoutReauth } from "@/lib/auth/reauth-guard";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -144,6 +145,8 @@ const beforeAuth = createAuthMiddleware(async (ctx) => {
     if (ctx.request && (await foreignSsoTarget(ctx.path, ctx.body, ctx.request.headers))) {
         throw new APIError("FORBIDDEN", { code: "INVALID_ORIGIN", message: "Invalid origin" });
     }
+    // A provider and a passkey end at BETTER_AUTH_URL, so neither starts at another address.
+    refuseOtherAddress(ctx);
     // Providers are managed on the pages of DBackup, never through the endpoints of the SSO plugin.
     if (isSsoManagementRequest(ctx.path, Boolean(ctx.request))) throw new APIError("NOT_FOUND");
     // A provider that is off signs nobody in, not only on the login page.

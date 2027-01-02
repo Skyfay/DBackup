@@ -12,7 +12,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { wrapError } from "@/lib/logging/errors";
 import { logger } from "@/lib/logging/logger";
-import { BackHeading, PasswordInput } from "./login-parts";
+import { addressProblem } from "./address-problems";
+import { BackHeading, LoginNote, PasswordInput } from "./login-parts";
+import type { LoginProblem } from "./login-problems";
 import { AFTER_SIGN_IN } from "@/lib/auth/sign-in-target";
 
 const log = logger.child({ component: "first-account-form" });
@@ -37,11 +39,13 @@ type Values = z.infer<ReturnType<typeof schemaFor>>;
 export function FirstAccountForm({ rules, onBack }: { rules: PasswordRules | null; onBack: () => void }) {
     const router = useRouter();
     const [busy, setBusy] = useState(false);
+    const [problem, setProblem] = useState<LoginProblem | null>(null);
     const form = useForm<Values>({ resolver: zodResolver(schemaFor(rules)), defaultValues: { name: "", email: "", password: "" } });
     const [name, email, password] = useWatch({ control: form.control, name: ["name", "email", "password"] });
 
     const submit = form.handleSubmit(async ({ name, email, password }) => {
         setBusy(true);
+        setProblem(null);
         try {
             await signUp.email({
                 email,
@@ -53,6 +57,11 @@ export function FirstAccountForm({ rules, onBack }: { rules: PasswordRules | nul
                     onSuccess: () => router.push(AFTER_SIGN_IN),
                     onError: (context) => {
                         setBusy(false);
+                        const address = addressProblem(context.error);
+                        if (address) {
+                            setProblem(address);
+                            return;
+                        }
                         const field = /PASSWORD/.test(context.error.code ?? "") ? "password" : "email";
                         form.setError(field, { message: context.error.message || "The account could not be created." }, { shouldFocus: true });
                     },
@@ -68,6 +77,7 @@ export function FirstAccountForm({ rules, onBack }: { rules: PasswordRules | nul
     return (
         <div className="w-full max-w-sm">
             <BackHeading title="Create the first account" sub="The one that runs this DBackup." onBack={onBack} />
+            {problem && <LoginNote title={problem.title}>{problem.text}</LoginNote>}
             <Form {...form}>
                 <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
                     <FormField

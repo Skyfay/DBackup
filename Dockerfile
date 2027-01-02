@@ -240,10 +240,10 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Health check: verify app + database are reachable
 # Uses --insecure for self-signed certs; falls back to http if DISABLE_HTTPS=true
-# PORT env var is respected - defaults to 3000 if not set
+# PORT env var is respected - 3000 if it is not set or no port, like in custom-server.ts
 # It runs as root, so curl is called by its full path and never looked up on PATH
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD /usr/bin/curl -fk https://localhost:${PORT:-3000}/api/health 2>/dev/null || /usr/bin/curl -f http://localhost:${PORT:-3000}/api/health || exit 1
+    CMD { [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ]; } 2>/dev/null || PORT=3000; /usr/bin/curl -fk "https://localhost:$PORT/api/health" 2>/dev/null || /usr/bin/curl -f "http://localhost:$PORT/api/health" || exit 1
 
 EXPOSE 3000
 

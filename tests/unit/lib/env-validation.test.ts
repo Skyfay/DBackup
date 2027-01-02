@@ -123,27 +123,38 @@ describe('validateEnvironment', () => {
         expect(env.OIDC_AUTO_REDIRECT).toBe('authentik-742');
     });
 
-    it('rejects an OIDC_AUTO_REDIRECT that is not a provider ID', () => {
-        process.env.BETTER_AUTH_SECRET = VALID_SECRET;
-        process.env.ENCRYPTION_KEY = VALID_KEY;
-        // Uppercase and spaces are not valid in a providerId
-        process.env.OIDC_AUTO_REDIRECT = 'Authentik Main';
-        expect(() => validateEnvironment()).toThrow();
-    });
+    describe('an optional variable DBackup cannot use', () => {
+        const warnings = (key: string) => warn.mock.calls.map(([message]) => String(message)).filter((message) => message.includes(`${key} is ignored`));
 
-    it('rejects a non-boolean DISABLE_EMAIL_LOGIN', () => {
-        process.env.BETTER_AUTH_SECRET = VALID_SECRET;
-        process.env.ENCRYPTION_KEY = VALID_KEY;
-        process.env.DISABLE_EMAIL_LOGIN = 'yes';
-        expect(() => validateEnvironment()).toThrow();
-    });
+        beforeEach(() => {
+            process.env.BETTER_AUTH_SECRET = VALID_SECRET;
+            process.env.ENCRYPTION_KEY = VALID_KEY;
+        });
 
-    it('logs a warning and propagates when an optional field has an invalid value', () => {
-        process.env.BETTER_AUTH_SECRET = VALID_SECRET;
-        process.env.ENCRYPTION_KEY = VALID_KEY;
-        process.env.LOG_LEVEL = 'verbose'; // not in the allowed enum
-        // Non-critical failures still result in a thrown error (from the fallback re-parse)
-        expect(() => validateEnvironment()).toThrow();
+        it.each([
+            ['LOG_LEVEL', 'verbose', 'info'],
+            ['PORT', 'abc', '3000'],
+            ['PORT', '70000', '3000'],
+            ['DISABLE_HTTPS', '1', 'false'],
+            ['DISABLE_EMAIL_LOGIN', 'yes', 'false'],
+            ['SQLITE_WAL_MODE', 'off', 'true'],
+            ['OIDC_AUTO_REDIRECT', 'Authentik Main', undefined],
+            ['BETTER_AUTH_URL', 'backup.example.com', undefined],
+            ['BETTER_AUTH_URL', 'backup.example.com:3000', undefined],
+        ] as const)('starts with the default and a warning for %s=%s', (key, value, fallback) => {
+            process.env[key] = value;
+            expect(validateEnvironment()[key]).toBe(fallback);
+            // The rest of the app reads process.env itself.
+            expect(process.env[key]).toBeUndefined();
+            expect(warnings(key)).toHaveLength(1);
+        });
+
+        it.each(['LOG_LEVEL', 'PORT', 'DISABLE_HTTPS', 'OIDC_AUTO_REDIRECT', 'BETTER_AUTH_URL'])('takes an empty %s as not set, without calling it wrong', (key) => {
+            process.env[key] = '';
+            validateEnvironment();
+            expect(process.env[key]).toBeUndefined();
+            expect(warnings(key)).toEqual([]);
+        });
     });
 
     describe('BETTER_AUTH_URL', () => {
@@ -164,6 +175,25 @@ describe('validateEnvironment', () => {
             process.env.DISABLE_HTTPS = 'true';
             validateEnvironment();
             expect(warnings()).toEqual([expect.stringMatching(/http:\/\/backup\.example\.com.*without Secure/)]);
+        });
+
+        it('warns once about an address without http:// or https://, not also that none is set', () => {
+            process.env.BETTER_AUTH_URL = 'backup.example.com';
+            validateEnvironment();
+            expect(warnings()).toEqual([expect.stringContaining('BETTER_AUTH_URL is ignored')]);
+        });
+
+        it('leaves out a path, under which no sign-in would answer, and says so', () => {
+            process.env.BETTER_AUTH_URL = 'https://backup.example.com:8443/dbackup/';
+            expect(validateEnvironment().BETTER_AUTH_URL).toBe('https://backup.example.com:8443');
+            expect(process.env.BETTER_AUTH_URL).toBe('https://backup.example.com:8443');
+            expect(warnings()).toEqual([expect.stringContaining('names a path')]);
+        });
+
+        it('keeps an address with a slash at its end as it is', () => {
+            process.env.BETTER_AUTH_URL = 'https://backup.example.com/';
+            expect(validateEnvironment().BETTER_AUTH_URL).toBe('https://backup.example.com/');
+            expect(warnings()).toEqual([]);
         });
 
         it('says nothing for an https address or plain HTTP on localhost', () => {

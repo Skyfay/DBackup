@@ -17,6 +17,7 @@ import { SecondFactorStep } from "./second-factor-step"
 import { SignInStep, type LoginValues } from "./sign-in-step"
 import { useDomainProvider } from "./use-domain-provider"
 import { rememberedSsoNext, rememberSsoNext } from "./sign-in-next"
+import { passkeyBlocker } from "@/lib/auth/passkey-support"
 import { AFTER_SIGN_IN } from "@/lib/auth/sign-in-target"
 
 const log = logger.child({ component: "LoginForm" })
@@ -172,6 +173,12 @@ export function LoginForm({ instance, providers, domainRouting = false, emailLog
     }, [autoProvider, errorCode, sso])
 
     const passkey = async () => {
+        // better-auth reports this like a prompt the person closed, which leaves no note.
+        const blocker = passkeyBlocker()
+        if (blocker) {
+            setProblem({ title: "The passkey did not sign you in", text: blocker })
+            return
+        }
         setPasskeyBusy(true)
         setProblem(null)
         const failed = (message?: string) => {

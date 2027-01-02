@@ -56,6 +56,8 @@ describe("the sign-in of the login page", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.stubGlobal("sessionStorage", memoryStorage());
+        // jsdom has no WebAuthn, like a browser on a page without HTTPS.
+        vi.stubGlobal("PublicKeyCredential", class {});
         mocks.sso.mockResolvedValue({ error: null });
     });
 
@@ -197,6 +199,17 @@ describe("the sign-in of the login page", () => {
 
         await waitFor(() => expect(mocks.passkey).toHaveBeenCalled());
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("says that passkeys need HTTPS or localhost when the address blocks them", async () => {
+        vi.stubGlobal("PublicKeyCredential", undefined);
+        vi.stubGlobal("isSecureContext", false);
+        const user = renderForm();
+
+        await user.click(screen.getByRole("button", { name: "Sign in with a passkey" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Passkeys need HTTPS or localhost.");
+        expect(mocks.passkey).not.toHaveBeenCalled();
     });
 
     it("says how the admin gets back in when no way to sign in is left", () => {

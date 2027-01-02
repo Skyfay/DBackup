@@ -6,6 +6,7 @@ import { MAX_BODY_BYTES } from "@/server/hooks/body-limit";
 import { addRequestScope } from "@/server/hooks/request-scope";
 import { requestPath } from "@/server/request-path";
 import { requestHeaders } from "@/lib/server/request-headers";
+import { connect } from "node:net";
 import { freshLimiters, startApp, type RunningApp } from "./server-app";
 
 const authHandler = vi.hoisted(() => vi.fn(async (_request: Request) => Response.json({ from: "auth" })));
@@ -42,6 +43,27 @@ describe("a body", () => {
         expect((await app.send("/api/auth/sign-up/email", { ...post, chunks })).status).toBe(413);
         expect((await app.send("/api/auth/sign-up/email", { ...post, body: Buffer.alloc(30 * MB) })).status).toBe(413);
         expect((await app.send("/api/health")).status).toBe(200);
+    });
+
+    it("above the limit never reaches its reader as a whole one, and no client holds the connection open", async () => {
+        const read = vi.fn();
+        authHandler.mockImplementation(async (request) => {
+            await request.arrayBuffer().then(() => read("whole"), () => read("error"));
+            return Response.json({});
+        });
+        expect((await app.send("/api/auth/sign-up/email", { ...post, body: Buffer.alloc(30 * MB) })).status).toBe(413);
+        await vi.waitFor(() => expect(read).toHaveBeenCalledWith("error"));
+
+        // A client that stops in the middle of its body.
+        const socket = connect(app.port, "127.0.0.1");
+        const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
+        let answer = "";
+        socket.on("data", (part) => { answer += part; }).on("error", () => {});
+        socket.write(`POST /api/auth/sign-up/email HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${30 * MB}\r\n\r\n`);
+        socket.write(Buffer.alloc(MAX_BODY_BYTES + MB));
+        await closed;
+        expect(answer).toContain("413");
+        expect(read.mock.calls).toEqual([["error"], ["error"]]);
     });
 
     it("a route refuses by its length gets the answer of that route", async () => {

@@ -55,6 +55,10 @@ export async function startApp(files: Record<string, string> = { "assets/a.js": 
             });
             // The server may answer and hang up before it took the whole body.
             req.on("error", (error: NodeJS.ErrnoException) => { if (!["EPIPE", "ECONNRESET"].includes(error.code ?? "")) reject(error); });
+            let answered = false;
+            req.on("response", () => { answered = true; });
+            // Without an answer by then none comes.
+            req.on("close", () => { if (!answered) reject(new Error("The server hung up without an answer")); });
             for (const chunk of chunks ?? []) req.write(chunk);
             req.end(body);
         }),

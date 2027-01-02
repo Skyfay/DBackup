@@ -5,7 +5,7 @@
  */
 
 import { Dropbox, DropboxAuth } from "dropbox";
-import { google } from "googleapis";
+import { auth } from "@googleapis/drive";
 
 import type { OAuthProvider } from "@/lib/auth/oauth-state";
 import type { OAuthData } from "@/lib/core/credentials";
@@ -64,7 +64,7 @@ export const CLOUD_DRIVE_LOGINS: Record<OAuthProvider, CloudDriveLogin> = {
     },
     "google-drive": {
         incomplete: (login) => login.clientId && login.clientSecret ? null : "Client ID and Client Secret are required",
-        consentUrl: async ({ clientId, clientSecret }, redirectUri, state) => new google.auth.OAuth2(clientId, clientSecret, redirectUri).generateAuthUrl({
+        consentUrl: async ({ clientId, clientSecret }, redirectUri, state) => new auth.OAuth2(clientId, clientSecret, redirectUri).generateAuthUrl({
             access_type: "offline",
             // Create and read the own files, and browse the folders that are there.
             scope: ["https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/drive.readonly"],
@@ -72,9 +72,9 @@ export const CLOUD_DRIVE_LOGINS: Record<OAuthProvider, CloudDriveLogin> = {
             prompt: "consent",
             state,
         }),
-        exchange: async ({ clientId, clientSecret }, code, redirectUri) => (await new google.auth.OAuth2(clientId, clientSecret, redirectUri).getToken(code)).tokens.refresh_token ?? null,
+        exchange: async ({ clientId, clientSecret }, code, redirectUri) => (await new auth.OAuth2(clientId, clientSecret, redirectUri).getToken(code)).tokens.refresh_token ?? null,
         check: async ({ clientId, clientSecret, refreshToken }, redirectUri) => {
-            const client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+            const client = new auth.OAuth2(clientId, clientSecret, redirectUri);
             client.setCredentials({ refresh_token: refreshToken });
             await client.getAccessToken();
         },

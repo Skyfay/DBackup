@@ -50,8 +50,8 @@ export async function expectSameContentAfterRestore(app: App, target: Target, so
 }
 
 /** Runs a shell command inside DBackup, as root, and gives what it made to the user DBackup runs as. */
-export async function inApp(command: string, input?: string): Promise<string> {
-    const result = await execIn(lab, "app", command, input, 60_000);
+export async function inApp(command: string, input?: string, timeoutMs = 60_000): Promise<string> {
+    const result = await execIn(lab, "app", command, input, timeoutMs);
     expect(result.code, `${command}: ${result.stderr || result.stdout}`).toBe(0);
     return result.stdout;
 }

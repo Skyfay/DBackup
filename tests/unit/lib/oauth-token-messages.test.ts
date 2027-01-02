@@ -30,14 +30,12 @@ vi.mock("@/services/auth/credential-service", () => ({
     getDecryptedCredentialData: (...args: unknown[]) => mocks.credential(...args),
     updateCredentialProfile: vi.fn(),
 }));
-vi.mock("googleapis", () => ({
-    google: {
-        auth: {
-            OAuth2: class {
-                setCredentials() {}
-                getAccessToken() { return mocks.googleToken(); }
-                getToken() { return mocks.googleToken(); }
-            },
+vi.mock("@googleapis/drive", () => ({
+    auth: {
+        OAuth2: class {
+            setCredentials() {}
+            getAccessToken() { return mocks.googleToken(); }
+            getToken() { return mocks.googleToken(); }
         },
     },
 }));

@@ -17,8 +17,9 @@ A half-registered adapter looks fine in review and breaks at runtime. Work throu
 7. **`src/components/adapter/form-constants.ts`** - field keys in the relevant `*_CONNECTION_KEYS` / `*_CONFIG_KEYS` (and `STORAGE_LOCATION_KEYS` for a storage folder), plus `PLACEHOLDERS`. A key no list names still shows, in the form's Options part, so the lists decide where a field goes rather than whether it appears.
 8. **`src/lib/runner/steps/dump-databases.ts`** - database adapters only: an entry in `DB_FORMAT_BY_ADAPTER`, and `hasNativeCompression` if the dump is already compressed. The adapter itself implements `dumpOne()` and `restoreOne()`, plus `listDumpEntries()` when its snapshot cannot be split per database. `archive-capabilities.test.ts` fails without them.
 9. **Dev lab**, if the adapter can be self-hosted: a service in `lab/compose/`, and for a database engine a dataset and an engine file in `lab/src/engines/`, for a destination an entry in `lab/src/catalog.ts` and `lab/src/seed/destinations.ts`. Steps in `docs/developer-guide/reference/dev-lab.md`, proof with `pnpm lab:check --run`.
-10. **Docs**: a page under `docs/user-guide/{sources|destinations|notifications}/<name>.md` following the template in [docs/CLAUDE.md](../../../docs/CLAUDE.md), plus a row in the matching `docs/developer-guide/adapters/*.md` table.
-11. **Pull request**: label `changelog: feature` and a title like `sources: Back up Cloudflare D1 databases`, with the scope of the adapter's kind from `.github/release.json`.
+10. **Docker image**, if the adapter calls a program: install it in the `Dockerfile` and add it to `PROGRAMS` in `scripts/check-image.js`, which the build starts one by one. The image holds only what is listed, and `image-contents.test.ts` fails for a program the code calls that is not.
+11. **Docs**: a page under `docs/user-guide/{sources|destinations|notifications}/<name>.md` following the template in [docs/CLAUDE.md](../../../docs/CLAUDE.md), plus a row in the matching `docs/developer-guide/adapters/*.md` table.
+12. **Pull request**: label `changelog: feature` and a title like `sources: Back up Cloudflare D1 databases`, with the scope of the adapter's kind from `.github/release.json`.
 
 ## Transport (execution host)
 

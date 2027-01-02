@@ -52,17 +52,15 @@ vi.mock("dropbox", () => ({
         }
     },
 }));
-vi.mock("googleapis", () => ({
-    google: {
-        auth: {
-            OAuth2: class {
-                generateAuthUrl(options: { state: string }) {
-                    return `https://accounts.google.com/o/oauth2/auth?state=${encodeURIComponent(options.state)}`;
-                }
-                getToken(code: string) {
-                    return mocks.getToken(code);
-                }
-            },
+vi.mock("@googleapis/drive", () => ({
+    auth: {
+        OAuth2: class {
+            generateAuthUrl(options: { state: string }) {
+                return `https://accounts.google.com/o/oauth2/auth?state=${encodeURIComponent(options.state)}`;
+            }
+            getToken(code: string) {
+                return mocks.getToken(code);
+            }
         },
     },
 }));

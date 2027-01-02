@@ -66,7 +66,8 @@ describe("lint guard: root in the Docker image", () => {
         expect(dockerfile).not.toMatch(/\b(pnpm|npm|yarn)\s+(add|install|i)\s+(-g|--global)\b/);
         expect(dockerfile).not.toMatch(/\bpnpm\s+add\b/);
         expect(dockerfile).toContain("pnpm install --frozen-lockfile");
-        expect(dockerfile).toContain("COPY --from=prisma-cli --link /opt/prisma-cli /opt/prisma-cli");
+        expect(dockerfile).toContain("node scripts/copy-prisma-cli.js node_modules /out/opt/prisma-cli");
+        expect(instructions).toContain("COPY --from=prisma-cli --link /out/ /");
     });
 
     it("runs the migrations with the CLI copied out of the lockfile install", () => {

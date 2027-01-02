@@ -707,13 +707,15 @@ An adapter missing from the map gets no permission, so Test connection answers `
 
 #### 9. Dockerfile (if CLI tools needed)
 
-If your adapter depends on a system CLI tool (like `smbclient` for SMB), add it to the `Dockerfile`:
+If your adapter depends on a system CLI tool (like `smbclient` for SMB), add its package to the `base` stage of the `Dockerfile`:
 
 ```dockerfile
-RUN apk add --no-cache \
+    apt-get install -y --no-install-recommends \
     # ... existing packages
     your-package \
 ```
+
+Then add the program to `PROGRAMS` in `scripts/check-image.js`, with a call that prints its version. The image holds only what DBackup needs, so the build starts every program of that list, and a unit test fails when the code calls one that is missing in it.
 
 #### 10. macOS dev setup script (if CLI tools needed)
 
@@ -736,7 +738,7 @@ brew install your-package
 | 6 | `src/components/adapter/utils.ts` | `ADAPTER_ICON_MAP` + optional `ADAPTER_COLOR_MAP` ([Icon System](/developer-guide/core/icons)) |
 | 7 | `src/lib/adapters/connection-summary.ts` | `connectionAddress()` case for the Location column |
 | 8 | `src/lib/auth/adapter-permissions.ts` | Add ID to `ADAPTER_PERMISSIONS` |
-| 9 | `Dockerfile` | System CLI tools (if needed) |
+| 9 | `Dockerfile`, `scripts/check-image.js` | System CLI tools (if needed) |
 | 10 | `scripts/setup-dev-macos.sh` | Local dev CLI setup (if needed) |
 | 11 | `docs/` | User guide + developer guide |
 

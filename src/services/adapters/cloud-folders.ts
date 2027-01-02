@@ -5,7 +5,7 @@
 
 import { Client } from "@microsoft/microsoft-graph-client";
 import { Dropbox } from "dropbox";
-import { google, type drive_v3 } from "googleapis";
+import { auth as googleAuth, drive, type drive_v3 } from "@googleapis/drive";
 
 import type { OAuthProvider } from "@/lib/auth/oauth-state";
 import type { OAuthData } from "@/lib/core/credentials";
@@ -76,9 +76,9 @@ async function oneDriveFolders(login: OAuthData, folderPath: string): Promise<Cl
 }
 
 function googleDrive({ clientId, clientSecret, refreshToken }: OAuthData): drive_v3.Drive {
-    const auth = new google.auth.OAuth2(clientId, clientSecret);
+    const auth = new googleAuth.OAuth2(clientId, clientSecret);
     auth.setCredentials({ refresh_token: refreshToken });
-    return google.drive({ version: "v3", auth });
+    return drive({ version: "v3", auth });
 }
 
 /** A folder of Google Drive is named by its ID, `root` for My Drive. */

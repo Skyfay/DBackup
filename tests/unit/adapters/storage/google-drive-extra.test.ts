@@ -15,15 +15,13 @@ const { mockDrive, mockSetCredentials } = vi.hoisted(() => ({
     mockSetCredentials: vi.fn(),
 }));
 
-vi.mock("googleapis", () => {
+vi.mock("@googleapis/drive", () => {
     class MockOAuth2 {
         setCredentials = mockSetCredentials;
     }
     return {
-        google: {
-            auth: { OAuth2: MockOAuth2 },
-            drive: vi.fn(() => mockDrive),
-        },
+        auth: { OAuth2: MockOAuth2 },
+        drive: vi.fn(() => mockDrive),
     };
 });
 
